@@ -20,7 +20,8 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
 let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
-let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null;
+let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null, shop = null;
+const win0 = [];
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
 // Game pictures reach the window through this, so it never handles file paths.
@@ -43,6 +44,7 @@ function start() {
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
   care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
   frames = require('./frames')({ NATIVE, PS, psArgs, DEMO, send: (ch, v) => { send(ch, v); if (ch === 'fps') sh.fps(v); }, settings: () => sh.settings() }); repair = require('./repair')({ PS, psArgs, DEMO, send });
+  shop = require('./shop')({ get, load, save, send, DEMO, notify: (...a) => sh.notify(...a), open: (u) => shell.openExternal(u), steamHere: () => !!(rig && rig.steamPath), list: async (force) => (await lib.list(rig ? resOf() : '1080p', force)).games.map((g) => ({ key: g.key, name: g.name, store: g.store })) }); win0.push(() => shop.look().catch(() => {}));
   gear = require('./gear')({ prefs, savePrefs, load, save, send, contacts, notify: (...a) => sh.notify(...a), PS, psArgs, DEMO, steamRoot: () => (rig && rig.steamPath ? path.normalize(rig.steamPath) : null) }); gear.start();
   clips = require('./clips')({ app, prefs, savePrefs, win: () => win, PS, psArgs, DEMO });
   lib = require('./library')({ onGame: (on) => care.power.game(on), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
@@ -60,6 +62,7 @@ function start() {
   webSession.defaultSession.webRequest.onBeforeRequest((d, cb) => { contacts.note(d.url); cb({}); });
   win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#1b1547', title: 'RigScout', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  let backAt = 0; win.on('focus', () => { if (Date.now() - backAt > 15000) { backAt = Date.now(); for (const f of win0) f(); } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.on('will-attach-webview', (e) => e.preventDefault());
@@ -412,6 +415,7 @@ on('share', async (res) => {
   return shoot('share.html', data);
 });
 for (const [ch, fn] of Object.entries({ list: 'list', look: 'look', watch: 'watch', poke: 'poke', tracking: 'tracking', clear: 'clearLog', fix: 'fix', input: 'input', setinput: 'setInput', pads: 'pads', 'pad-save': 'padSave', 'pad-del': 'padDel', 'pad-apply': 'padApply', 'pad-use': 'padUse', 'pad-stop': 'padStop', 'desk-save': 'deskSave', 'desk-del': 'deskDel', 'desk-apply': 'deskApply', mic: 'mic', why: 'why', 'why-fix': 'whyFix', code: 'code' })) on('gear-' + ch, (...a) => gear[fn](...a));
+on('shop-top', (s) => shop.top(s)); on('shop-find', (s, q) => shop.find(s, q)); on('shop-open', (s, id, q) => shop.open(s, id, q)); on('shop-waiting', () => shop.waiting()); on('shop-stop', () => shop.stop());
 on('recap', async (res) => { await lib.list(resOf(res)).catch(() => {}); return shoot('recap.html', { ...lib.recapData(resOf(res)), url: SITE }); });
 on('share-copy', () => { if (!picture) throw new Error('Make the picture first.'); clipboard.writeImage(picture); return true; });
 on('share-save', () => { if (!picture) throw new Error('Make the picture first.'); return saveAs('My gaming PC.png', 'png', 'Picture', picture.toPNG()); });

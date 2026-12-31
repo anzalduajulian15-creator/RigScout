@@ -2,7 +2,7 @@
 const $ = (q) => document.querySelector(q), main = $('#main');
 // Build elements from data as text only, so names from Windows or the web can never run as code.
 function h(tag, props, ...kids) {
-  const svg = /^(svg|g|rect|circle|path|text|line|polyline|polygon)$/.test(tag), e = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  const svg = /^(svg|g|rect|circle|ellipse|path|text|line|polyline|polygon|defs|linearGradient|radialGradient|stop|pattern|clipPath|filter|feGaussianBlur)$/.test(tag), e = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'value') e.value = v; else e.setAttribute(k === 'cls' ? 'class' : k, v === true ? '' : v); }
   e.append(...kids.flat(9).filter((x) => x != null && x !== false)); return e;
 }

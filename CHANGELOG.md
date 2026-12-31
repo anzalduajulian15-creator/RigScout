@@ -1,6 +1,7 @@
 # Changes
 
 ## 6.3.0
+- **A shop for each store:** search games and sales for Steam, Epic, GOG, Ubisoft, EA and Battle.net, and see if a game will run on your PC first. Xbox searches open right in its store. You pay in the store itself, and RigScout tells you when the game is ready to play.
 - **Gear, a new home for what you play with:** see your controller live and test it for stick drift, range, worn buttons, vibration and a shaky connection. Each result says what to do about it.
 - **Save how your controller works:** change buttons and dead zones, then send the setup to Steam with one press. For Xbox, PlayStation and Switch, RigScout gives you the exact steps, because consoles do not let a PC change them.
 - **Mouse, keyboard, microphone, headphones and screen:** find double-clicking, stuck keys, a quiet or noisy microphone, swapped sides and dead pixels. Save your mouse and keyboard settings and bring them back with one press.
