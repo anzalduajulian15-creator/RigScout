@@ -18,7 +18,12 @@ Last changed 31 December 2026. Joining is optional. Everything else in RigScout 
 
 Press **Report** on any message, or open a player and press **Report or block**. If several players report someone in one day, that person cannot post or add friends until a moderator looks, for a day at most. Moderators can delete channel posts, pause accounts, or ban them. If you think a decision was wrong, open an [issue](https://github.com/anzalduajulian15-creator/RigScout/issues) without private details. If someone is in danger, contact your local emergency services first.
 
-When a moderator removes something or pauses you, the reason is recorded and you can ask for it to be looked at again. Decisions are made by people. The only automatic steps are blocking banned words, private details and unknown links, and hiding something three different people reported until a moderator looks.
+When a moderator removes something or pauses you, the reason is recorded and you can ask for it to be looked at again. Decisions are made by people. The only automatic steps are blocking banned words, private details and unknown links, the automatic check below, and hiding something three different people reported until a moderator looks.
+
+## The automatic check
+The server reads what people write in public: channel posts, video titles, names and bios. It looks for threats, danger to children, private pictures shared without consent, home addresses, signs of self-harm, harassment, scams, cheat sellers, illegal sales, copied work, and people who say they are under 13. What it finds goes to a moderator. The most serious kinds are hidden until a moderator decides. It never pauses or bans anyone, it makes mistakes, and a moderator can put a post back. It runs on our own server, and nothing is sent to another company.
+
+**It cannot read private messages.** They are locked on your PC. If someone sends you something wrong there, press **Report**.
 
 ## Ask for something to be removed
 Anyone can ask, with or without an account: press **Ask for something to be removed** on the community page, or use the [removal page](https://anzalduajulian15-creator.github.io/RigScout/remove.html). Private pictures shared without consent are removed within 48 hours, together with copies we know of. For copyright, tell us what the work is, where it is, and how to reach you. If we remove your post by mistake, you can answer through the same page. Anything that endangers a child is removed and reported to the [CyberTipline](https://report.cybertip.org).
@@ -47,7 +52,8 @@ What you write stays yours. You allow RigScout to store it and show it to the pe
 | Removal requests, with the name and contact you gave | Moderators | 2 years after they are settled |
 | Private messages | Only you and your friend. They are locked on your PC before they are sent. The server can see who wrote to whom and when, but not the words | 180 days, or sooner if you set them to disappear |
 | Actions a moderator took, with the reason | Moderators | 2 years |
-| Reports | Moderators, with the reported message | Until the reported player deletes their account |
+| Reports, and what the automatic check found | Moderators, with the message | Until the reported player deletes their account |
+| A copy of a post that may endanger a child, with the username | Moderators, and the CyberTipline if it is reported | 1 year, even if the account is deleted. Erased at once if a moderator finds nothing wrong |
 
 Your birth month and year are checked on your PC and are not saved or sent. If you are under 18, the app asks the server to start your account with safer settings: hidden from search, and requests only from friends of friends. The server is not told or asked why. Warnings about tricks in private messages are worked out on your PC, and nobody is told about them. Your PC's parts, files, game folders and photos are never uploaded. Your own backgrounds, profile picture and gamer card photo stay on your PC. There are no ads, and nobody's data is sold. If you link Discord, Discord's own terms and privacy policy apply there, and RigScout forgets the sign-in as soon as your username is confirmed. Payments happen on Ko-fi. RigScout never sees your card. Supporter perks are for looks only.
 
