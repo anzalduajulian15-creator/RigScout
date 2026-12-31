@@ -132,8 +132,8 @@ async function fetchGame(id) {
   if (hit && Date.now() - hit.at < 7 * 864e5) return hit.game;
   const r = await get(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=en`);
   const d = r && r[id] && r[id].success && r[id].data; if (!d) throw new Error('Steam has no details for this game.');
-  const b = builtIn(id), word = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ').filter((w) => w !== 'the')[0];
-  if (b && word(b.name) !== word(d.name)) throw new Error('Title mismatch.');
+  const b = builtIn(id), words = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ').filter((w) => w.length > 2 && w !== 'the');
+  if (b && !words(b.name).some((w) => words(d.name).includes(w))) throw new Error('Title mismatch.');
   const game = O.gameFromSteam(id, d, b);
   steamCache[id] = { at: Date.now(), game }; save('steam.json', steamCache);
   return game;
@@ -153,9 +153,9 @@ async function fillGames() {
 }
 function gameRow(g, res, installed) {
   const c = g.appid && steamCache[g.appid], x = c ? c.game : g;
-  const show = (k) => (typeof k === 'string' ? k.replace(/\b(rtx|gtx|gt|rx|hd|ti|xt)\b/g, (s) => s.toUpperCase()).replace('super', 'Super').replace('ryzen', 'Ryzen').replace('TI', 'Ti') : null);
+  const show = (k) => (typeof k === 'string' ? k.replace(/\b(rtx|gtx|gt|rx|hd|ti|xt)\b/g, (s) => s.toUpperCase()).replace('super', 'Super').replace('ryzen', 'Ryzen').replace(/(\d{4})x\b/, '$1X').replace('TI', 'Ti') : null);
   const asks = x.asks || { min: { gpu: show(g.minGpu), cpu: show(g.minCpu) }, rec: { gpu: show(g.recGpu), cpu: show(g.recCpu) } };
-  return { name: x.name || g.name, appid: g.appid || null, image: x.image || null, price: x.price || null, off: x.off || 0, live: !!x.live, asks, ram: [x.minRam, x.recRam], gb: x.gb, installed: !!installed, verdict: A.gameVerdict(x, rig, res) };
+  return { name: x.name || g.name, appid: g.appid || null, image: x.image || null, price: x.price || null, off: x.off || 0, live: !!x.live, asks, ram: [x.minRam, x.recRam], gb: x.gb ? Math.max(1, Math.round(x.gb)) : null, installed: !!installed, verdict: A.gameVerdict(x, rig, res) };
 }
 
 // ---- Deals ----
