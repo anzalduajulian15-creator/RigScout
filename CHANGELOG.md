@@ -1,6 +1,13 @@
 # Changes
 
 ## 6.3.0
+- **Gear, a new home for what you play with:** see your controller live and test it for stick drift, range, worn buttons, vibration and a shaky connection. Each result says what to do about it.
+- **Save how your controller works:** change buttons and dead zones, then send the setup to Steam with one press. For Xbox, PlayStation and Switch, RigScout gives you the exact steps, because consoles do not let a PC change them.
+- **Mouse, keyboard, microphone, headphones and screen:** find double-clicking, stuck keys, a quiet or noisy microphone, swapped sides and dead pixels. Save your mouse and keyboard settings and bring them back with one press.
+- **Keeps track of Bluetooth:** battery, how long it lasts, and how often each device drops out.
+- **Find out why the internet fails:** RigScout checks every link from your PC to your provider, names the one that broke, shows the proof, and fixes many with one press.
+- **Look up any error code:** over 3,000 Windows, blue screen, graphics and device codes, explained without internet.
+- **Works offline:** scans, tests, fixes, error codes, your library and the last news and deals are all there without a connection.
 - **Add friends like on Steam or Xbox:** search by username or name, swap friend codes, copy an invitation, and see people you may know.
 - **Friend requests that find you:** get told when someone asks or says yes. Your RigScout friends and requests are now on the Friends page too.
 - **You choose who reaches you:** hide from search, and take requests from everyone, friends of friends, or only people with your code.

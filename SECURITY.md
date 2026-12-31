@@ -37,3 +37,10 @@ The build attacks a real installed copy with most of these on every change. See 
 No program is unhackable. Private messages are safe from the server, but not from someone using your PC or from the person you are writing to. The server can see who writes to whom and when. RigScout's encryption uses standard methods, but no outside expert has reviewed it. Achievements are reported by each player's PC, so a determined cheater could fake them.
 
 RigScout cannot defend a PC that already has malware running as administrator, and a flaw in Windows, Electron or the sensor library could affect it. The installer is not code-signed yet, so download it only from this repository. Run RigScout as administrator only when you want processor temperature.
+
+## Microphone and devices
+RigScout's window may not use the microphone, camera, location or notifications. The one exception is the microphone, only while its test is running. The sound is measured on your PC, never saved, and never sent. The camera is always refused.
+
+The list of Bluetooth devices stays on your PC. Device addresses are turned into a fingerprint before the list is made, so they are never stored. You can clear the history or stop keeping track on the Devices page.
+
+"Find out why" reaches Cloudflare, Google, Quad9 and Microsoft's connection test to see which part of your connection works. It never reads your Wi-Fi name or password.
