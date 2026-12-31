@@ -62,6 +62,7 @@ function start() {
   win.webContents.on('will-attach-webview', (e) => e.preventDefault());
   win.once('ready-to-show', () => { if (!(process.argv.includes('--hidden') && sh.settings().tray)) win.show(); });
   win.on('close', (e) => { if (sh.settings().tray && !quitting) { e.preventDefault(); win.hide(); } });
+  for (const e of ['focus', 'blur', 'show', 'hide', 'minimize', 'restore']) win.on(e, () => setTimeout(pace, 50));
   win.on('closed', () => { win = null; sh.closeOverlay(); });
   sh.apply(); sh.hotkey();
   setInterval(checkWatches, 30 * 6e4); setTimeout(checkWatches, 20000);
@@ -73,7 +74,7 @@ function start() {
 }
 
 function gotLive(v) {
-  v = require('./lib/shape').live(v); if (!v) return;
+  v = require('./lib/shape').live(v); if (!v) return; pace();
   live = v; sensorError = null; sh.onLive(v);
   if (session) session.push(v); if (lib) lib.live(v);
   send('live', v);
@@ -84,9 +85,12 @@ function track(o) {
     if (e) { e[0] = Math.min(e[0], s.v); e[1] = Math.max(e[1], s.v); } else extremes.set(k, [s.v, s.v]);
   }
 }
+// Reads sensors every two seconds while someone is looking, and every six while RigScout is out of the way.
+let paceNow = 0; const paceFile = () => path.join(app.getPath('userData'), 'pace.txt');
+function pace() { if (DEMO || process.platform !== 'win32') return; const ms = (win && win.isVisible() && !win.isMinimized() && win.isFocused()) || sh.overlayOn() || session ? 2000 : 6000; if (ms !== paceNow) { paceNow = ms; try { fs.writeFileSync(paceFile(), String(ms)); } catch { /* two seconds is the fallback */ } } }
 function startSensors(tries = 0) {
   let buf = '', failed = null;
-  const p = sensorProc = spawn(PS, psArgs('sensors.ps1', '-ParentPid', String(process.pid)), { windowsHide: true });
+  const p = sensorProc = spawn(PS, psArgs('sensors.ps1', '-ParentPid', String(process.pid), '-Pace', paceFile()), { windowsHide: true });
   p.stdout.setEncoding('utf8');
   p.stdout.on('data', (d) => {
     buf += d; let i;
@@ -250,6 +254,7 @@ on('clip-remove', (id) => clips.remove(id));
 on('clip-folder', (clear) => clips.folder(!!clear));
 on('big', (yes) => { if (!win) return false; win.setFullScreen(!!yes); win.webContents.setZoomFactor(yes ? 1.3 : 1); return !!yes; });
 on('crashes', () => (DEMO ? explainCrashes(require('./lib/demo').crashes, (p) => p) : new Promise((ok, no) => { if (process.platform !== 'win32') return no(new Error('Only available on Windows.')); execFile(PS, psArgs('crashes.ps1'), { windowsHide: true, maxBuffer: 4e6, timeout: 60000 }, async (e, out) => { let j; try { j = A.normalize(JSON.parse(out.trim().split('\n').pop())); } catch { return no(new Error('Windows did not share its crash records.')); } await lib.list('1080p').catch(() => {}); ok(explainCrashes(j, (p) => lib.nameOf(p))); }); })));
+on('self-use', () => { const m = app.getAppMetrics(), cores = require('os').cpus().length || 1; return { mb: Math.round(m.reduce((n, x) => n + ((x.memory && (x.memory.privateBytes || x.memory.workingSetSize)) || 0), 0) / 1024), cpu: Math.round(m.reduce((n, x) => n + ((x.cpu && x.cpu.percentCPUUsage) || 0), 0) / cores * 10) / 10 }; });
 on('own-psu', (w, old) => { const n = +w; prefs.own = { psu: [350, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200].includes(n) ? n : 0, old: !!old }; savePrefs(); return prefs.own; });
 on('fps-status', () => frames.status());
 on('fps-allow', (yes) => frames.allow(yes !== false));

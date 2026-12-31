@@ -1,5 +1,5 @@
-# Streams one JSON line of live sensor values every two seconds. Reads only; never changes fan or clock settings.
-param([Parameter(Mandatory = $true)][int]$ParentPid)
+# Streams one JSON line of live sensor values every two seconds, or less often while nobody is looking. Reads only; never changes fan or clock settings.
+param([Parameter(Mandatory = $true)][int]$ParentPid, [string]$Pace)
 # Only load modules that ship with Windows, never ones another program left in the user's Documents.
 $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
@@ -58,14 +58,15 @@ function ReadSensors($hw) {
     [ordered]@{ t = $t; n = $s.Name; v = [math]::Round($v, 2) }
   }
 }
-$i = 0
+$i = 0; $drives = [Diagnostics.Stopwatch]::StartNew(); $first = $true
 try {
   while (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue) {
+    $wake = $first -or $drives.ElapsedMilliseconds -ge 30000; if ($wake) { $drives.Restart(); $first = $false }
     $list = @(foreach ($hw in $pc.Hardware) {
       $type = [string]$hw.HardwareType
       try {
         # Drives change slowly and waking them often is unkind, so read them every 30 seconds.
-        if ($type -ne 'Storage' -or $i % 15 -eq 0) { $hw.Update() }
+        if ($type -ne 'Storage' -or $wake) { $hw.Update() }
         $all = @(ReadSensors $hw)
         foreach ($sub in $hw.SubHardware) { $sub.Update(); $all += @(ReadSensors $sub) }
         [ordered]@{ type = $type; name = $hw.Name; sensors = $all }
@@ -73,6 +74,8 @@ try {
     })
     Emit ([ordered]@{ driver = $driver; hw = $list })
     $i++
-    Start-Sleep -Milliseconds 2000
+    $gap = 2000; if ($Pace) { try { $n = 0; if ([int]::TryParse([IO.File]::ReadAllText($Pace).Trim(), [ref]$n)) { $gap = [math]::Min(10000, [math]::Max(2000, $n)) } } catch { } }
+    # Short naps, so a change of pace is noticed quickly.
+    for ($t = 0; $t -lt $gap; $t += 1000) { Start-Sleep -Milliseconds 1000; if ($Pace -and $gap -gt 2000 -and $t -ge 1000) { try { if ([IO.File]::ReadAllText($Pace).Trim() -eq '2000') { break } } catch { } } }
   }
 } finally { $pc.Close() }
