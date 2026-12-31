@@ -1,7 +1,7 @@
 {
   "name": "rigscout",
   "productName": "RigScout",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "description": "PC health, temps, bottlenecks, game checks and upgrade deals in plain English",
   "main": "src/main.js",
   "author": "anzalduajulian15-creator",
@@ -52,9 +52,9 @@
       "onlyLoadAppFromAsar": true
     },
     "appx": {
-      "identityName": "RigScout.Preview",
-      "publisher": "CN=RigScout",
-      "publisherDisplayName": "RigScout",
+      "identityName": "RigScoutApp.RigScout",
+      "publisher": "CN=C7844211-2404-4B81-A8B9-D570D88E69F1",
+      "publisherDisplayName": "RigScout App",
       "displayName": "RigScout",
       "applicationId": "RigScout",
       "backgroundColor": "#1b1547",

@@ -335,7 +335,8 @@ on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorE
 // The support link lives in the repository, so it can be added later without a new version. Empty means no button.
 // It also holds the public ID that Microsoft gives RigScout for Xbox sign-in.
 async function online() { if (!services) { if (DEMO) services = { url: 'https://ko-fi.com/juliananzaldua', xbox: null, talk: true, discord: { client: '1', server: '1', invite: 'https://discord.gg/rigscout' } }; else { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`); services = { url: supportLink(j.url), xbox: isId(j.xbox) ? j.xbox : null, talk: j.community === true, discord: j.discord && typeof j.discord === 'object' ? { client: /^\d{15,22}$/.test(j.discord.client) ? j.discord.client : null, server: /^\d{15,22}$/.test(j.discord.server) ? j.discord.server : null, invite: /^https:\/\/discord\.gg\/[A-Za-z0-9-]{2,30}$/.test(j.discord.invite) ? j.discord.invite : null } : null }; } } return services; }
-on('support', async () => (await online()).url);
+// Microsoft does not allow a donation that comes with perks inside a Store app, so the Store version has no support link.
+on('support', async () => (process.windowsStore ? null : (await online()).url));
 
 // ---- Internet ----
 let netBusy = false, netWatch = false, pinging = false, spikes = null;

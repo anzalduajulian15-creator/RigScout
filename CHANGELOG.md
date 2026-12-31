@@ -1,5 +1,12 @@
 # Changes
 
+## 6.1.0
+- **A proper welcome:** the first time RigScout opens, it shows your score, what your PC can run and three places to start.
+- **Try it in your browser:** the website now has a "Can I run it" check for 34 popular games, with a link you can share.
+- **Fixed:** the list of settings levels on Can I run it was scrambled in version 6.0.
+- **Fixed:** Deals no longer says there are no deals when the deal sites could not be reached.
+- The Microsoft Store version has no Ko-fi link, as Microsoft requires.
+
 ## 6.0.0
 - **Friends page:** see which Steam and Xbox friends are online, what they are playing and on what. Message them, or press **Play it too** if you have the same game. Join someone's accounts into one friend, star your favorites, and add friends from other services by name.
 - **Achievements for every game:** 22 for each game you play, on any store, however new it is, plus 198 across your platforms and PC. Rarity comes live from Steam. Search any game to see its set, climb 500 levels, and share your best as a picture.
