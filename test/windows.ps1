@@ -136,7 +136,7 @@ $g3 = Start-Process "$game\HadesTest.exe" -PassThru; Start-Sleep 3; $csv = 'C:\R
 $list = node -e "console.log(require('./src/lib/frames').args(+process.argv[1],true).join(' '))" $g3.Id
 $pr = Start-Process $pm -ArgumentList "$list --timed 6 --terminate_after_timed" -RedirectStandardOutput $csv -RedirectStandardError 'C:\RigScoutTest\frames.err' -PassThru -WindowStyle Hidden; Start-Sleep 10
 Get-Content $csv -TotalCount 3; "window: $((Get-Process -Id $g3.Id -ErrorAction SilentlyContinue).MainWindowTitle)"; Get-Content 'C:\RigScoutTest\frames.err' -ErrorAction SilentlyContinue
-$said = node -e "const F=require('./src/lib/frames'),r=F.reader(),t=F.tally();for(const l of require('fs').readFileSync(process.argv[1],'utf8').split(/\r?\n/)){const f=r(l);if(f)t.add(f)}console.log(JSON.stringify(t.get()))" $csv; "frames: $said"
+$said = node -e "const F=require('./src/lib/frames'),r=F.reader(),t=F.tally();for(const l of F.decoder()(require('fs').readFileSync(process.argv[1])).split(/\r?\n/)){const f=r(l);if(f)t.add(f)}console.log(JSON.stringify(t.get()))" $csv; "frames: $said"
 Stop-Process -Id $g3.Id -Force -ErrorAction SilentlyContinue; if (-not $pr.HasExited) { $pr.Kill() }
 Check ($said -ne 'null' -and ($said | ConvertFrom-Json).fps -gt 20 -and ($said | ConvertFrom-Json).fps -lt 90) 'real frames are counted, close to the 60 the test game draws'
 

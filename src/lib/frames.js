@@ -1,5 +1,11 @@
 // Turns PresentMon's list of frames into the numbers players know: frame rate and the slowest 1%.
+const { StringDecoder } = require('string_decoder');
 const STEP = 0.1, BINS = 10000;
+// PresentMon writes two bytes for each letter on some paths and one on others, so look before reading.
+function decoder() {
+  let d = null, held = Buffer.alloc(0);
+  return (bytes) => { if (!d) { held = Buffer.concat([held, bytes]); if (held.length < 4) return ''; const wide = (held[0] === 0xff && held[1] === 0xfe) || held[1] === 0 || held[3] === 0; d = new StringDecoder(wide ? 'utf16le' : 'utf8'); bytes = held; held = null; } return d.write(bytes).replace(/^\ufeff/, ''); };
+}
 function reader() {
   let at = null;
   return (line) => {
@@ -25,4 +31,4 @@ const args = (pid, light) => ['--process_id', String(pid), '--output_stdout', '-
 // No frames for a while: go light. Light sees frames: the game was only loading, so give full mode one more try.
 const PATIENCE = 6;
 function nextMode({ light, again, seen, quiet }) { if (!light && !seen && quiet >= PATIENCE) return { light: true, again }; if (light && seen && !again) return { light: false, again: true }; return null; }
-module.exports = { reader, tally, args, nextMode };
+module.exports = { decoder, reader, tally, args, nextMode };
