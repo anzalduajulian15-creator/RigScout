@@ -5,10 +5,21 @@ $setup = (Resolve-Path (Join-Path $PSScriptRoot '..\dist\RigWingman-Setup.exe'))
 gh release download v2.0.0 --repo anzalduajulian15-creator/RigScout --pattern RigScout-Setup.exe --dir old
 Start-Process -Wait old\RigScout-Setup.exe -ArgumentList '/S'
 Check (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe") 'version 2 is installed'
+# Version 7.0, the last one called RigScout, goes over it, and then this build. That is the road most people take.
+gh release download v7.0.0 --repo anzalduajulian15-creator/RigScout --pattern RigScout-Setup.exe --dir seven
+Start-Process -Wait seven\RigScout-Setup.exe -ArgumentList '/S'
+Check (Test-Path "$env:ProgramFiles\RigScout\RigScout.exe") 'version 7.0 is installed'
+Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe")) 'the version 2 copy is gone'
+New-Item -ItemType Directory -Force "$env:APPDATA\RigScout" | Out-Null; Set-Content "$env:APPDATA\RigScout\keep-me.txt" 'mine'
 Start-Process -Wait $setup -ArgumentList '/S'
-$dir = "$env:ProgramFiles\RigWingman"; $exe = "$dir\RigWingman.exe"
-Check (Test-Path $exe) 'the new version installs into Program Files'
-Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe")) 'the old copy is gone'
+$exe = @("$env:ProgramFiles\RigWingman\RigWingman.exe", "$env:ProgramFiles\RigScout\RigWingman.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+Check $exe 'RigWingman installs into Program Files'; $dir = Split-Path $exe; "installed in $dir"
+Check (-not (Test-Path "$env:ProgramFiles\RigScout\RigScout.exe")) 'RigScout itself is gone'
+$links = @(Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu", "$env:APPDATA\Microsoft\Windows\Start Menu", "$env:PUBLIC\Desktop", "$env:USERPROFILE\Desktop" -Recurse -Filter 'Rig*.lnk' -ErrorAction SilentlyContinue | ForEach-Object Name)
+Check (($links -contains 'RigWingman.lnk') -and -not ($links -contains 'RigScout.lnk')) "shortcuts carry the new name ($($links -join ', '))"
+$apps = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Rig*' } | ForEach-Object DisplayName)
+Check ($apps.Count -eq 1 -and $apps[0] -like 'RigWingman*') "Windows lists the app once ($($apps -join ', '))"
+Check (Test-Path "$env:APPDATA\RigScout\keep-me.txt") 'settings are kept'
 $want = (Get-Content -Raw (Join-Path $PSScriptRoot '..\package.json') | ConvertFrom-Json).version
 Check ((Get-Item $exe).VersionInfo.ProductVersion -like "$want*") "version $want is in place"
 
