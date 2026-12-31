@@ -1,5 +1,14 @@
 # Changes
 
+## 6.3.0
+- **Add friends like on Steam or Xbox:** search by username or name, swap friend codes, copy an invitation, and see people you may know.
+- **Friend requests that find you:** get told when someone asks or says yes. Your RigScout friends and requests are now on the Friends page too.
+- **You choose who reaches you:** hide from search, and take requests from everyone, friends of friends, or only people with your code.
+- **Safer for under 18s:** new accounts start hidden from search, with requests only from friends of friends.
+- **Warnings about tricks:** RigScout warns you when a private message asks for a code, a password, money or personal details. This happens on your PC, so your messages stay private.
+- **Stronger chat rules:** disguised links, email addresses, phone numbers and banned words are stopped before they are posted. Someone reported by several players is paused until a moderator looks.
+- **No means no:** someone you ignore cannot ask again for 30 days, and you can now see and unblock people you blocked.
+
 ## 6.2.0
 - **Your real frame rate, live:** frames per second, average and slowest 1% in the overlay, on Temps and saved with every session. It works with any brand of graphics card and never touches the game. Windows asks for your approval once.
 - **Advice for every part inside your PC:** graphics card, processor, memory, storage, motherboard, power supply, cooler and case fans. Each one says keep it, fix it for free, or buy, and why.

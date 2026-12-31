@@ -284,3 +284,9 @@ t('PresentMon text is read whichever way it is written', () => {
 });
 
 t('memory with no name stays quiet about it', () => { const m = require('../src/lib/shape').scan({ ram: { totalGB: 16, sticks: [{ gb: 8, part: 'None', maker: 'Unknown' }, { gb: 8, part: 'F5-6000J3038F16G', maker: 'G.Skill' }] } }).ram.sticks; a.equal(m[0].part + m[0].maker, ''); a.equal(m[1].part, 'F5-6000J3038F16G'); });
+
+t('private messages warn about tricks, and leave normal talk alone', () => {
+  const { careful } = require('../src/lib/careful');
+  for (const m of ['send me your steam guard code', 'what is your password', 'can you tell me the code from your email', 'buy me a gift card and I pay you back', 'free robux, just send your login', 'how old are you', 'dont tell your parents', 'where do you live', 'send me a pic of you', 'http://steamcommunlty.com/gift', 'vote for my team at free-skins.ru/vote', 'discord.gift.xyz']) a.ok(careful(m), m);
+  for (const m of ['gg last night', 'same time tomorrow?', 'the code in my mod is broken', 'https://store.steampowered.com/app/730', 'youtube.com/watch?v=1', 'I bought the 4070, 144.5 fps now', 'my address bar is stuck', 'cs2 or halo?', 'I got the gold skin for free', 'v1.2.3 is out', '']) a.equal(careful(m), null, m);
+});
