@@ -66,7 +66,7 @@ cmd /c rmdir (Join-Path $temp 'rigscout-link')
 
 # A stand-in game, registered the way GOG does it, plus entries that must be left alone.
 $game = 'C:\RigScoutTest\Hades'; New-Item -ItemType Directory -Force $game | Out-Null
-Add-Type -OutputAssembly "$game\HadesTest.exe" -OutputType WindowsApplication -TypeDefinition 'class P { static void Main() { System.Threading.Thread.Sleep(80000); } }'
+Add-Type -OutputAssembly "$game\HadesTest.exe" -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition (Get-Content -Raw (Join-Path $PSScriptRoot 'game.cs'))
 $gog = 'HKLM:\SOFTWARE\WOW6432Node\GOG.com\Games\1'; New-Item $gog -Force | Out-Null
 foreach ($v in @{ gameID = '1'; gameName = 'Hades'; path = $game; exe = "$game\HadesTest.exe" }.GetEnumerator()) { New-ItemProperty $gog -Name $v.Key -Value $v.Value -Force | Out-Null }
 $epic = "$env:ProgramData\Epic\EpicGamesLauncher\Data\Manifests"; New-Item -ItemType Directory -Force $epic | Out-Null
@@ -131,6 +131,13 @@ $cred = New-Object Management.Automation.PSCredential 'framer', $pw; $d = 'C:\Ri
 try { Start-Process "$d\PresentMon.exe" -Credential $cred -WorkingDirectory $d -ArgumentList '--output_stdout --no_console_stats --session_name RigScoutTest --timed 2 --terminate_after_timed' -RedirectStandardError "$d\err.txt" -RedirectStandardOutput "$d\out.txt" -Wait } catch { "note  $($_.Exception.Message)" }
 $err = [string](Get-Content -Raw "$d\err.txt" -ErrorAction SilentlyContinue); "refusal: $err"; Check ($err -match 'access.{0,3}denied|administrator|privilege|performance log') 'without permission the refusal is understood'
 Remove-LocalUser 'framer'
+
+$g3 = Start-Process "$game\HadesTest.exe" -PassThru; Start-Sleep 3; $csv = 'C:\RigScoutTest\frames.csv'
+$pr = Start-Process $pm -ArgumentList "--process_id $($g3.Id) --output_stdout --no_console_stats --session_name RigScout --stop_existing_session --terminate_on_proc_exit --no_track_input --timed 6 --terminate_after_timed" -RedirectStandardOutput $csv -RedirectStandardError 'C:\RigScoutTest\frames.err' -PassThru -WindowStyle Hidden; Start-Sleep 10
+Get-Content $csv -TotalCount 3; "window: $((Get-Process -Id $g3.Id -ErrorAction SilentlyContinue).MainWindowTitle)"; Get-Content 'C:\RigScoutTest\frames.err' -ErrorAction SilentlyContinue
+$said = node -e "const F=require('./src/lib/frames'),r=F.reader(),t=F.tally();for(const l of require('fs').readFileSync(process.argv[1],'utf8').split(/\r?\n/)){const f=r(l);if(f)t.add(f)}console.log(JSON.stringify(t.get()))" $csv; "frames: $said"
+Stop-Process -Id $g3.Id -Force -ErrorAction SilentlyContinue; if (-not $pr.HasExited) { $pr.Kill() }
+Check ($said -ne 'null' -and ($said | ConvertFrom-Json).fps -gt 20 -and ($said | ConvertFrom-Json).fps -lt 90) 'real frames are counted, close to the 60 the test game draws'
 
 # Repairs that are quick and safe to run on a test machine.
 foreach ($r in @('dns', 10), @('sound', 10), @('drive', 0)) { RunScript 'repair.ps1' @('-Action', $r[0]) | Out-Null; "repair $($r[0]): $LASTEXITCODE" }
