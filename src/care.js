@@ -21,7 +21,7 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
       scan = { kind, at: Date.now() }; stopped = false; send('guard', { scan });
       (async () => {
         let r; try { r = DEMO ? (await pause(1500), { threats: [], seconds: 94 }) : await run('guard.ps1', ['-Action', 'scan', ...pack(target ? { kind: 'file', path: target } : { kind })], 12 * 36e5); } catch (e) { r = { error: e.message, threats: [] }; }
-        const found = [].concat(r.threats || []); last = { at: Date.now(), kind, target, seconds: r.seconds || Math.round((Date.now() - scan.at) / 1000), found, error: stopped ? 'You stopped this scan.' : r.error || null }; scan = null; send('guard', { scan: null, result: last });
+        const found = [].concat(r.threats || []); last = { at: Date.now(), kind, target, seconds: r.seconds || Math.round((Date.now() - scan.at) / 1000), found, skipped: [].concat(r.skipped || []).slice(0, 5), error: stopped ? 'You stopped this scan.' : r.error || null }; scan = null; send('guard', { scan: null, result: last });
         if (!last.error && (found.length || !win() || !win().isFocused())) notify(found.length ? `${found.length} threat${found.length > 1 ? 's' : ''} found` : 'Scan finished', found.length ? 'Open RigScout to see what Windows did about it.' : 'No threats found.', 'guard');
       })();
       return true;

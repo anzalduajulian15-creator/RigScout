@@ -54,10 +54,12 @@ try {
       Reply @{ items = @($out) }
     }
     'scan' {
-      $from = Get-Date; $kind = [string]$req.kind
+      $from = Get-Date; $kind = [string]$req.kind; $skipped = @()
+      # A scan quietly passes over excluded places, so say so instead of calling them clean.
+      try { $skipped = @((Get-MpPreference).ExclusionPath | Where-Object { $_ -and $_ -notmatch 'administrator' }); if ($kind -eq 'file') { $skipped = @($skipped | Where-Object { ($req.path.TrimEnd('\') + '\').StartsWith(($_.TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase) }) } } catch { }
       if ($kind -eq 'file') { if (-not (Test-Path -LiteralPath $req.path)) { throw 'That file or folder is not there any more.' }; Start-MpScan -ScanType CustomScan -ScanPath $req.path }
       elseif ($kind -eq 'full') { Start-MpScan -ScanType FullScan } else { Start-MpScan -ScanType QuickScan }
-      Start-Sleep 2; Reply @{ done = $true; threats = @(Threats $from.AddSeconds(-5)); seconds = [int]((Get-Date) - $from).TotalSeconds }
+      Start-Sleep 2; Reply @{ done = $true; skipped = $skipped; threats = @(Threats $from.AddSeconds(-5)); seconds = [int]((Get-Date) - $from).TotalSeconds }
     }
     'cancel' { $e = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'; [void](& $e -Scan -Cancel); Reply @{ done = $LASTEXITCODE -eq 0 } }
     'update' { Update-MpSignature; Reply @{ done = $true } }

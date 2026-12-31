@@ -101,13 +101,20 @@ Check ($f.why -contains 'pretend' -and $f.why -contains 'unsigned' -and $f.why -
 Remove-ItemProperty $key -Name 'Fake service'; Remove-Item $fake -Force
 $bad = 'C:\RigScoutTest\eicar'; New-Item -ItemType Directory -Force $bad | Out-Null; [IO.File]::WriteAllText("$bad\test.com", ('X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'))
 $sc = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); $sc
+if (($g | ConvertFrom-Json).exclusions -contains 'C:\') {
+  # This test machine skips its own drives. RigScout must admit that, then find the file once the drive counts again.
+  Check (($sc | ConvertFrom-Json).skipped -contains 'C:\') 'a scan of a skipped place says so'
+  Remove-MpPreference -ExclusionPath 'C:\', 'D:\'; Start-Sleep 3; $sc = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); $sc
+}
 if (($g | ConvertFrom-Json).defender.on) { Check (@(($sc | ConvertFrom-Json).threats | Where-Object { $_.name -match 'EICAR' }).Count -ge 1) 'a scan finds the test virus' } else { 'note  the antivirus is switched off on this test machine, so the scan could not be proven' }
 
 # The same scripts for someone who is not an administrator, as most people run RigScout.
 $pw = ConvertTo-SecureString ([guid]::NewGuid().ToString() + 'aA1!') -AsPlainText -Force; New-LocalUser 'plainuser' -Password $pw | Out-Null; Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'plainuser' -ErrorAction SilentlyContinue
 $share = 'C:\RigScoutTest\plain'; New-Item -ItemType Directory -Force $share | Out-Null; Copy-Item (Join-Path $native '*.ps1') $share; icacls $share /grant 'plainuser:(OI)(CI)M' | Out-Null; icacls $bad /grant 'plainuser:(OI)(CI)R' | Out-Null
 $cred = New-Object Management.Automation.PSCredential 'plainuser', $pw
+[IO.File]::WriteAllText("$bad\test2.com", ('X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'))
 foreach ($a in @('status', 'guard.ps1 -Action status'), @('mode', 'power.ps1 -Action set -Mode performance'), @('scan', ('guard.ps1 -Action scan -Data ' + (Pack @{ kind = 'file'; path = $bad })))) {
   try { Start-Process powershell.exe -Credential $cred -WorkingDirectory $share -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"& $share\$($a[1]) *> $share\$($a[0]).txt`"" ; for ($i = 0; $i -lt 60 -and -not ((Test-Path "$share\$($a[0]).txt") -and (Get-Item "$share\$($a[0]).txt").Length -gt 10); $i++) { Start-Sleep 2 }; "plain user, $($a[0]): " + (Get-Content -Raw "$share\$($a[0]).txt") } catch { "plain user, $($a[0]): could not run, $($_.Exception.Message)" }
 }
 RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'own', '-Back', $own) | Out-Null; RunScript 'power.ps1' @('-Action', 'remove') | Out-Null; Remove-LocalUser 'plainuser'
+Add-MpPreference -ExclusionPath 'C:\', 'D:\'
