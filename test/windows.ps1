@@ -8,7 +8,7 @@ function Check($ok, $what) { if (-not $ok) { throw "FAILED: $what" } else { "ok 
 $raw = RunScript 'scan.ps1' @(); $scan = $raw | ConvertFrom-Json
 $raw
 Check ($scan.cpu.name) 'scan names the processor'
-Check ($scan.ram.totalGB -gt 0 -or $scan.errors.Count -ge 0) 'scan answers about memory'
+Check ($scan.ram.totalGB -gt 0) 'scan reads memory size'
 Check ($scan.system.os) 'scan names Windows'
 $raw | Set-Content -Encoding UTF8 (Join-Path $PSScriptRoot 'scan.json')
 

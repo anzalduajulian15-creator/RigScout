@@ -29,6 +29,10 @@ jobs:
       - name: Open the installed app and visit every page
         shell: powershell
         run: node test/smoke.js "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe"
+      - name: Show what each page said
+        if: always()
+        shell: bash
+        run: cat shots/text.json
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pages, path: shots/, if-no-files-found: ignore }
