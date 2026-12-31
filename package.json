@@ -52,9 +52,9 @@
       "onlyLoadAppFromAsar": true
     },
     "appx": {
-      "identityName": "RigScout.Preview",
-      "publisher": "CN=RigScout",
-      "publisherDisplayName": "RigScout",
+      "identityName": "RigScoutApp.RigScout",
+      "publisher": "CN=C7844211-2404-4B81-A8B9-D570D88E69F1",
+      "publisherDisplayName": "RigScout App",
       "displayName": "RigScout",
       "applicationId": "RigScout",
       "backgroundColor": "#1b1547",
