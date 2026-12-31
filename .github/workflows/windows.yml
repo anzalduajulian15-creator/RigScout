@@ -22,6 +22,8 @@ jobs:
       - name: Hardware scripts on real Windows
         shell: powershell
         run: ./test/windows.ps1
+      - name: Power modes with Windows approval
+        run: node test/approve.js
       - name: Build installer
         run: npm run dist
       - name: Install over version 2 and attack it

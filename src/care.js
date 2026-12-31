@@ -5,7 +5,7 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
   const isWin = process.platform === 'win32', demo = DEMO ? require('./lib/demo').care : null, pause = (ms) => new Promise((r) => setTimeout(r, ms));
   const run = (file, args, timeout = 120000) => new Promise((ok, no) => {
     if (!isWin) return no(new Error('Only available on Windows.'));
-    execFile(PS, psArgs(file, ...args), { windowsHide: true, maxBuffer: 8e6, timeout }, (e, out, err) => { let j; try { j = A.normalize(JSON.parse(out.trim().split('\n').pop())); } catch { return no(new Error((err || (e && e.message) || 'Windows did not answer.').slice(0, 300))); } if (j.error) { const x = new Error(j.admin ? 'This needs administrator access. Restart RigScout as administrator, then try again.' : j.error.slice(0, 300)); no(x); } else ok(j); });
+    execFile(PS, psArgs(file, ...args), { windowsHide: true, maxBuffer: 8e6, timeout }, (e, out, err) => { let j; try { j = A.normalize(JSON.parse(out.trim().split('\n').pop())); } catch { return no(new Error((err || (e && e.message) || 'Windows did not answer.').slice(0, 300))); } if (j.error) { const x = new Error(j.admin && j.error !== 'NEEDADMIN' ? 'This needs administrator access. Restart RigScout as administrator, then try again.' : j.error.slice(0, 300)); no(x); } else ok(j); });
   });
   const pack = (o) => ['-Data', Buffer.from(JSON.stringify(o)).toString('base64')];
 
@@ -34,12 +34,17 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
   const MODES = ['own', 'economy', 'balanced', 'performance']; let mode = 'own', autoFrom = null;
   const power = {
     async get() { if (DEMO) return { mode }; if (!isWin) return { mode: 'own' }; const s = await run('power.ps1', ['-Action', 'get']); mode = s.mode; if (mode === 'own' && prefs.ownPlan !== s.id) { prefs.ownPlan = s.id; savePrefs(); } return { mode, max: s.max }; },
-    async set(m) {
-      if (!MODES.includes(m)) throw new Error('Unknown mode'); await power.get(); if (DEMO) mode = m; else if (m !== mode) mode = (await run('power.ps1', ['-Action', 'set', '-Mode', m, ...(m === 'own' && prefs.ownPlan ? ['-Back', prefs.ownPlan] : [])])).mode;
+    // Windows shows its own approval box for this, and only if a normal switch was refused.
+    approve: (m) => new Promise((ok, no) => {
+      const q = (s) => `'${String(s).replace(/'/g, "''")}'`, list = ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', `"${psArgs('power.ps1').pop()}"`, '-Action', 'set', '-Mode', m, '-All', ...(prefs.ownPlan ? ['-Back', prefs.ownPlan] : [])];
+      execFile(PS, ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; Start-Process -FilePath ${q(PS)} -ArgumentList ${list.map(q).join(',')} -Verb RunAs -WindowStyle Hidden -Wait`], { windowsHide: true, timeout: 120000 }, (e) => (e ? no(new Error('Windows did not get your approval, so nothing changed.')) : ok()));
+    }),
+    async set(m, quiet) {
+      if (!MODES.includes(m)) throw new Error('Unknown mode'); await power.get(); if (DEMO) mode = m; else if (m !== mode) { try { mode = (await run('power.ps1', ['-Action', 'set', '-Mode', m, ...(m === 'own' && prefs.ownPlan ? ['-Back', prefs.ownPlan] : [])])).mode; } catch (e) { if (e.message !== 'NEEDADMIN' || quiet) throw e; await power.approve(m); await power.get(); if (mode !== m) throw new Error('Windows refused to change the power plan. Your workplace or school may control it.'); } }
       send('power', mode); return { mode };
     },
     async choose(m) { autoFrom = null; return power.set(m); },
-    async game(on) { try { if (on) { if (!settings().autoPerf) return; await power.get(); if (mode !== 'performance') { const was = mode; await power.set('performance'); autoFrom = was; } } else if (autoFrom) { const back = autoFrom; autoFrom = null; await power.set(back); } } catch (e) { console.error(e.message); } },
+    async game(on) { try { if (on) { if (!settings().autoPerf) return; await power.get(); if (mode !== 'performance') { const was = mode; await power.set('performance', true); autoFrom = was; } } else if (autoFrom) { const back = autoFrom; autoFrom = null; await power.set(back, true); } } catch (e) { console.error(e.message); } },
     async forget() { autoFrom = null; if (!DEMO) await run('power.ps1', ['-Action', 'remove']); mode = 'own'; send('power', mode); return { mode }; },
   };
 

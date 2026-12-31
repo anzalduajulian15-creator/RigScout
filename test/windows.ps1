@@ -116,5 +116,7 @@ $cred = New-Object Management.Automation.PSCredential 'plainuser', $pw
 foreach ($a in @('status', 'guard.ps1 -Action status'), @('mode', 'power.ps1 -Action set -Mode performance'), @('scan', ('guard.ps1 -Action scan -Data ' + (Pack @{ kind = 'file'; path = $bad })))) {
   try { Start-Process powershell.exe -Credential $cred -WorkingDirectory $share -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"& $share\$($a[1]) *> $share\$($a[0]).txt`"" ; for ($i = 0; $i -lt 60 -and -not ((Test-Path "$share\$($a[0]).txt") -and (Get-Item "$share\$($a[0]).txt").Length -gt 10); $i++) { Start-Sleep 2 }; "plain user, $($a[0]): " + (Get-Content -Raw "$share\$($a[0]).txt") } catch { "plain user, $($a[0]): could not run, $($_.Exception.Message)" }
 }
+$s = RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'economy', '-All'); $s; Check (([regex]::Matches(((powercfg /list) -join ' '), 'RigScout')).Count -eq 3) 'one approval sets up all three modes'
+Remove-Item "$share\mode.txt" -Force; Start-Process powershell.exe -Credential $cred -WorkingDirectory $share -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"& $share\power.ps1 -Action set -Mode performance *> $share\mode.txt`""; Start-Sleep 12; 'plain user, mode after setup: ' + (Get-Content -Raw "$share\mode.txt")
 RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'own', '-Back', $own) | Out-Null; RunScript 'power.ps1' @('-Action', 'remove') | Out-Null; Remove-LocalUser 'plainuser'
 Add-MpPreference -ExclusionPath 'C:\', 'D:\'

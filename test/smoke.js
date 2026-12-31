@@ -6,7 +6,7 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
   const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(exe ? [] : [path.join(__dirname, '..')]), ...(demo ? ['--demo'] : [])];
   const app = await _electron.launch({ executablePath: exe || require('electron'), args, timeout: 60000 });
   const p = await app.firstWindow(); p.on('pageerror', (e) => bad.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/net::|Failed to load resource/.test(m.text())) bad.push(m.text()); });
-  const ready = () => p.waitForFunction('!!S.a && S.page', null, { timeout: 150000 }), open = (id) => p.evaluate(`show('${id}')`); await ready(); await p.waitForTimeout(demo ? 3000 : 25000);
+  const until = async (test, ms) => { for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(300)) if (await p.evaluate(test)) return; throw new Error('Waited too long for ' + test); }, ready = () => until('!!S.a && !!S.page', 150000), open = (id) => p.evaluate(`show('${id}')`); await ready(); await p.waitForTimeout(demo ? 3000 : 25000);
   const text = {};
   if (process.argv.includes('--parts')) {
     // Stand-in parts for a test machine that has no graphics card, so live Steam data gets real answers.
@@ -37,7 +37,7 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
       } }
       if (demo) { await p.screenshot({ path: path.join(out, 'library-all.png') }); await p.click('.tname >> nth=0'); await p.waitForTimeout(500); } }
     if (n === 'Security') { await p.waitForSelector('.shield, #guard .notice', { timeout: 120000 }).catch(() => bad.push('security did not load')); await p.click('text=Check them'); await p.waitForSelector('text=/worth a look|come from makers/', { timeout: 180000 }).catch(() => bad.push('startup check did not finish')); if (demo) { await p.click('text=Quick scan'); await p.waitForSelector('text=No threats found', { timeout: 20000 }).catch(() => bad.push('demo scan did not finish')); } }
-    if (n === 'Performance') { for (const [m, label] of [['economy', 'Economy'], ['performance', 'Performance']]) { await p.click(`.mode:has-text("${label}")`); await p.waitForFunction(`mode === '${m}'`, null, { timeout: 30000 }).catch(() => bad.push(label + ' mode did not turn on')); } if (demo) { await p.click('.big2'); await p.click('text=Turn on the boost >> nth=-1'); await p.waitForSelector('.boost.on'); } }
+    if (n === 'Performance') { for (const [m, label] of [['economy', 'Economy'], ['performance', 'Performance']]) { await p.click(`.mode:has-text("${label}")`); await until(`mode === '${m}'`, 30000).catch(() => bad.push(label + ' mode did not turn on')); } if (demo) { await p.click('.big2'); await p.click('text=Turn on the boost >> nth=-1'); await p.waitForSelector('.boost.on'); } }
     if (n === 'Fix it') { await p.click('.ask button >> nth=0'); await p.waitForTimeout(500); }
     if (n === 'Internet') { await p.click('text=Test my internet'); await p.waitForSelector('text=Ping by game region', { timeout: 120000 }).catch(() => bad.push('internet test did not finish')); await p.waitForTimeout(3000); }
     if (n === 'Temps') { await p.click('button:text-is("Show")'); await p.waitForTimeout(2500); }
