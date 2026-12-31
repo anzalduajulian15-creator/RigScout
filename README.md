@@ -41,6 +41,8 @@ Windows may warn about an unknown publisher because the installer is not code-si
 
 ![The achievements page with a level and a set for each game](docs/achievements.png)
 
+![Avatars on the profile page](docs/avatars.png)
+
 ![A chat channel with the emote keyboard open](docs/community.png)
 
 ![The planner comparing a sample PC with a new graphics card](docs/planner.png)
@@ -87,7 +89,7 @@ Found a part it does not recognise, or a wrong estimate? [Open an issue](https:/
 
 ## License
 
-The code is open source under the [MIT License](LICENSE.txt). The RigScout name, logo, avatars and emotes are not: see [ART-LICENSE.md](ART-LICENSE.md). Parts made by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+RigScout is free to use. Copyright (c) 2026 Julian Anzaldua, all rights reserved. The code is public so anyone can check that it is safe, but it may not be copied into other products, sold or republished. See [LICENSE.txt](LICENSE.txt). Versions before 6.0 stay under the MIT License. Parts made by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Support RigScout
 

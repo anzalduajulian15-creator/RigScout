@@ -26,6 +26,8 @@ jobs:
         run: node test/approve.js
       - name: Build installer
         run: npm run dist
+      - name: Build the Microsoft Store package
+        run: npm run store
       - name: Install over version 2 and attack it
         shell: powershell
         env: { GH_TOKEN: '${{ github.token }}' }

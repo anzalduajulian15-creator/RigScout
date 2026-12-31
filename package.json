@@ -5,12 +5,13 @@
   "description": "PC health, temps, bottlenecks, game checks and upgrade deals in plain English",
   "main": "src/main.js",
   "author": "anzalduajulian15-creator",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE.txt",
   "scripts": {
     "start": "electron .",
     "demo": "electron . --demo",
     "test": "node --test test/logic.test.js test/community.test.js",
-    "dist": "electron-builder --win nsis --x64"
+    "dist": "electron-builder --win nsis --x64",
+    "store": "electron-builder --win appx --publish never"
   },
   "build": {
     "appId": "app.rigscout.desktop",
@@ -19,7 +20,6 @@
       "src/**/*",
       "package.json",
       "LICENSE.txt",
-      "ART-LICENSE.md",
       "THIRD-PARTY.md"
     ],
     "extraResources": [
@@ -43,13 +43,25 @@
       "license": "LICENSE.txt",
       "allowElevation": true
     },
-    "copyright": "Copyright (c) 2026 anzalduajulian15-creator",
+    "copyright": "Copyright (c) 2026 Julian Anzaldua",
     "electronFuses": {
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
       "enableNodeCliInspectArguments": false,
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true
+    },
+    "appx": {
+      "identityName": "RigScout.Preview",
+      "publisher": "CN=RigScout",
+      "publisherDisplayName": "RigScout",
+      "displayName": "RigScout",
+      "applicationId": "RigScout",
+      "backgroundColor": "#1b1547",
+      "languages": [
+        "en-US"
+      ],
+      "artifactName": "RigScout-Store.appx"
     }
   },
   "devDependencies": {

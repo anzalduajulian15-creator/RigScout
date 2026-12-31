@@ -1,21 +1,40 @@
-MIT License
+RigScout License
+Copyright (c) 2026 Julian Anzaldua (github.com/anzalduajulian15-creator). All rights reserved.
 
-Copyright (c) 2026 anzalduajulian15-creator
+This license applies to RigScout version 6.0 and later: the app, its code, name, logo, avatars, emotes, pictures and text ("RigScout"). By installing or using RigScout you agree to it.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. What you may do, for free
+   - Install and use RigScout on any PC you own or are allowed to manage, at home or at work.
+   - Post pictures, videos, streams and reviews of RigScout, and share pictures it makes for you.
+   - Share the official download link.
+   - Read the source code to learn how RigScout works, check that it is safe, build it for your own private use, and report problems or suggest changes.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. What you may not do without written permission from the copyright owner
+   - Sell, rent, sublicense or charge for RigScout.
+   - Publish or hand out copies of RigScout or changed versions of it, except the forking and viewing that GitHub's terms allow.
+   - Use its code, art, name or logo in another app, game, website or product, or use its art to train an AI model.
+   - Remove this notice, or present RigScout as your own work or as connected to you.
+   - Use RigScout to break the law, attack its servers or other people, or get around its limits.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. Changes you send in
+   If you send code, art or ideas for RigScout, you keep your own copyright, and you give the copyright owner a permanent, worldwide, free right to use, change, sell and license them as part of RigScout. Only send work that is yours to give.
+
+4. Parts made by others
+   RigScout includes parts made by other people under their own licenses, listed in THIRD-PARTY.md. Those licenses apply to those parts, and nothing here limits the rights they give you.
+
+5. Earlier versions
+   Versions before 6.0 were released under the MIT License. That license still applies to those versions.
+
+6. Community, payments and other services
+   The optional RigScout community has its own rules in COMMUNITY.md. Services such as Steam, Xbox, Discord, Ko-fi, Cloudflare and Supabase have their own terms.
+
+7. No warranty
+   RigScout is provided "as is", without any warranty, express or implied, as far as the law allows. Readings, scores, frame rates and advice are estimates. Overclocking and changing system settings are your choice and at your own risk.
+
+8. Limit of liability
+   As far as the law allows, the copyright owner is not liable for any damages that come from using or not being able to use RigScout. Some places do not allow these limits, so they may not all apply to you.
+
+9. Ending
+   This license ends if you break it. You must then stop using RigScout and delete your copies.
+
+For permission to do more, open an issue at https://github.com/anzalduajulian15-creator/RigScout/issues
