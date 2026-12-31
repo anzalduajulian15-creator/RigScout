@@ -63,3 +63,24 @@ Check (Test-Path $new) 'new temp file is kept'
 Check (Test-Path $kept) 'file behind a link is kept'
 Check ((RunScript 'tools.ps1' @('-Action', 'close', '-Data', (Pack @{ name = 'explorer' })) | ConvertFrom-Json).error) 'refuses to close Explorer'
 cmd /c rmdir (Join-Path $temp 'rigscout-link')
+
+# A stand-in game, registered the way GOG does it, plus entries that must be left alone.
+$game = 'C:\RigScoutTest\Hades'; New-Item -ItemType Directory -Force $game | Out-Null
+Add-Type -OutputAssembly "$game\HadesTest.exe" -OutputType WindowsApplication -TypeDefinition 'class P { static void Main() { System.Threading.Thread.Sleep(80000); } }'
+$gog = 'HKLM:\SOFTWARE\WOW6432Node\GOG.com\Games\1'; New-Item $gog -Force | Out-Null
+foreach ($v in @{ gameID = '1'; gameName = 'Hades'; path = $game; exe = "$game\HadesTest.exe" }.GetEnumerator()) { New-ItemProperty $gog -Name $v.Key -Value $v.Value -Force | Out-Null }
+$epic = "$env:ProgramData\Epic\EpicGamesLauncher\Data\Manifests"; New-Item -ItemType Directory -Force $epic | Out-Null
+@{ AppName = 'Sugar'; DisplayName = 'Rocket League'; InstallLocation = 'C:\nowhere'; LaunchExecutable = 'x.exe'; CatalogNamespace = 'ns'; CatalogItemId = 'ci'; MainGameAppName = 'Sugar'; AppCategories = @('public', 'games') } | ConvertTo-Json | Set-Content "$epic\a.item"
+@{ AppName = 'Pack'; DisplayName = 'An add-on'; MainGameAppName = 'Sugar'; AppCategories = @('games') } | ConvertTo-Json | Set-Content "$epic\b.item"; 'broken {' | Set-Content "$epic\c.item"
+$riot = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Riot Game valorant.live'; New-Item $riot -Force | Out-Null
+New-ItemProperty $riot -Name DisplayName -Value 'VALORANT' -Force | Out-Null; New-ItemProperty $riot -Name UninstallString -Value '"C:\Riot Games\Riot Client\RiotClientServices.exe" --uninstall-product=valorant --uninstall-patchline=live' -Force | Out-Null
+$l = RunScript 'library.ps1' @(); $l; $lib = $l | ConvertFrom-Json
+Check (@($lib.errors).Count -eq 0) "game stores are read without errors ($($lib.errors -join '; '))"
+Check (($lib.games | Where-Object { $_.name -eq 'Hades' }).exe -eq "$game\HadesTest.exe") 'GOG game is found'
+Check (($lib.games | Where-Object { $_.store -eq 'epic' }).key -eq 'ns:ci:Sugar') 'Epic game is found, and its add-on is not listed'
+Check (($lib.games | Where-Object { $_.store -eq 'riot' }).key -eq 'live') 'Riot game is found'
+
+Add-VpnConnection -Name 'RigScout test VPN' -ServerAddress 'vpn.example.com' -TunnelType Ikev2 -Force
+$v = RunScript 'vpn.ps1' @(); $v; Check (($v | ConvertFrom-Json).saved | Where-Object { $_.name -eq 'RigScout test VPN' -and -not $_.on }) 'a VPN saved in Windows is listed as off'
+$job = Start-Job { param($n, $p) powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $n 'vpn.ps1') -Action watch -ParentPid $p } -ArgumentList (Resolve-Path $native).Path, $PID
+Start-Sleep 9; $lines = @(Receive-Job $job); Stop-Job $job; $lines[-1]; Check ($lines.Count -ge 2 -and $null -ne ($lines[-1] | ConvertFrom-Json).links) 'VPN traffic counter streams'

@@ -1,8 +1,8 @@
-const { app, BrowserWindow, ipcMain, shell, net, safeStorage, Menu, clipboard, globalShortcut, dialog, session: webSession } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net, safeStorage, Menu, clipboard, globalShortcut, dialog, protocol, session: webSession } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
-const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score');
+const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { sameGame } = require('./lib/library');
 const REPO = 'anzalduajulian15-creator/RigScout';
 
 const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
@@ -17,8 +17,12 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 // Write beside the old file, then swap, so a crash cannot leave half a file and a planted link is replaced instead of followed.
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
+let lib = null, vpn = null;
 let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false;
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
+
+// Game pictures reach the window through this, so it never handles file paths.
+protocol.registerSchemesAsPrivileged([{ scheme: 'rigart', privileges: { standard: true, secure: true } }]);
 
 // A debugging port would let any other program drive this window, so an installed copy refuses to open with one.
 const debugged = app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk'].some((x) => app.commandLine.hasSwitch(x));
@@ -29,12 +33,14 @@ else {
 }
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
-app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (sensorProc) sensorProc.kill(); });
+app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (sensorProc) sensorProc.kill(); });
 
 function start() {
   steamCache = load('steam.json', {}); prefs = load('prefs.json', {}); history = DEMO ? require('./lib/demo').history : load('history.json', []);
   app.setAppUserModelId('app.rigscout.desktop');
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
+  lib = require('./library')({ app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  vpn = require('./vpn')({ prefs, savePrefs, send, get, PS, psArgs, DEMO, closeSockets: () => webSession.defaultSession.closeAllConnections() });
   Menu.setApplicationMenu(null);
   webSession.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
   webSession.defaultSession.setPermissionCheckHandler(() => false);
@@ -50,14 +56,14 @@ function start() {
   setInterval(checkWatches, 30 * 6e4); setTimeout(checkWatches, 20000);
   setInterval(() => { if (!DEMO) save('history.json', history); }, 5 * 6e4);
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
-  if (SELF_TEST) win.webContents.once('did-finish-load', selfTest);
+  if (SELF_TEST) win.webContents.once('did-finish-load', selfTest); else vpn.start();
   if (DEMO) setInterval(() => gotLive(require('./lib/demo').live()), 2000);
   else if (process.platform === 'win32') startSensors(); else sensorError = 'Live sensors need Windows.';
 }
 
 function gotLive(v) {
   live = v; sensorError = null; sh.onLive(v);
-  if (session) session.push(v);
+  if (session) session.push(v); if (lib) lib.live(v);
   send('live', v);
 }
 function track(o) {
@@ -130,7 +136,7 @@ function steamLibrary() {
     let list = []; try { list = fs.readdirSync(path.join(d, 'steamapps')); } catch { continue; }
     for (const f of list.filter((x) => /^appmanifest_\d+\.acf$/.test(x))) {
       const t = read(path.join(d, 'steamapps', f)), v = (k) => (new RegExp(`"${k}"\\s+"([^"]*)"`).exec(t) || [])[1];
-      const name = v('name'); if (name && !/redistributable|proton|steam linux|steamworks|SteamVR/i.test(name)) out.push({ appid: v('appid'), name });
+      const name = v('name'); if (name && !/redistributable|proton|steam linux|steamworks|SteamVR/i.test(name)) out.push({ appid: v('appid'), name, dir: /^[^\\/:*?"<>|]+$/.test(v('installdir') || '') && !/^\.+$/.test(v('installdir')) ? path.join(d, 'steamapps', 'common', v('installdir')) : null });
     }
   }
   return out;
@@ -150,11 +156,11 @@ async function fetchGame(id) {
 let filling = false;
 async function fillGames() {
   if (filling) return; filling = true;
-  const ids = [...new Set([...GAMES.map((g) => g.appid), ...steamLibrary().slice(0, 80).map((g) => g.appid)].filter(Boolean))];
+  const ids = [...new Set([...GAMES.map((g) => g.appid), ...steamLibrary().slice(0, 80).map((g) => g.appid), ...(lib ? lib.twins().slice(0, 80) : [])].filter(Boolean))];
   let misses = 0;
   for (const id of ids) {
     const hit = steamCache[id]; if (hit && Date.now() - hit.at < 7 * 864e5) continue;
-    try { await fetchGame(id); misses = 0; send('games-changed'); } catch (e) { if (e.message !== 'Title mismatch.' && !/no details/.test(e.message) && ++misses >= 4) break; }
+    try { await fetchGame(id); misses = 0; send('games-changed'); if (lib && lib.twins().includes(String(id))) send('library-changed'); } catch (e) { if (e.message !== 'Title mismatch.' && !/no details/.test(e.message) && ++misses >= 4) break; }
     // Steam limits how fast it can be asked.
     await new Promise((r) => setTimeout(r, 1600));
   }
@@ -194,7 +200,7 @@ async function priceFor(name) {
   return out;
 }
 
-// Lets people name a part RigScout did not recognise.
+// Lets people name a part RigScout did not recognize.
 function applyOverride(x) {
   const s = sh.settings(); x.detected = { gpu: !!(x.gpu && x.gpu.match), cpu: !!x.cpu.match };
   if (s.gpuAs || s.cpuAs) { const y = P.withParts(x, { gpu: s.gpuAs, cpu: s.cpuAs }); if (s.gpuAs) x.gpu = { ...y.gpu, name: (x.gpu && x.gpu.name) || y.gpu.name }; x.cpu.match = y.cpu.match; }
@@ -254,7 +260,7 @@ on('restart-admin', () => new Promise((ok, no) => {
   });
 }));
 
-on('settings', (c) => sh.change(c));
+on('settings', (c) => { const s = sh.change(c); lib.watch(); return s; });
 on('overlay', () => sh.toggleOverlay());
 on('screen', (id) => sh.openScreen(String(id)));
 on('tools', () => tools('list'));
@@ -349,15 +355,41 @@ on('net-live', (yes) => { netWatch = !!yes; if (yes) livePing(); });
 
 // ---- Shareable picture ----
 let picture = null;
+async function shoot(page, data) {
+  const w = new BrowserWindow({ show: false, width: 1200, height: 675, useContentSize: true, frame: false, webPreferences: { offscreen: true, sandbox: true, contextIsolation: true } });
+  try { w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); await w.loadFile(path.join(__dirname, 'ui', page)); await w.webContents.executeJavaScript(`fill(${JSON.stringify(data).replace(/\u2028|\u2029/g, '')})`); await new Promise((x) => setTimeout(x, 250)); picture = await w.webContents.capturePage(); } finally { w.destroy(); }
+  if (picture.isEmpty()) throw new Error('Windows returned an empty picture. Try again.');
+  return picture.toDataURL();
+}
 const tidy = (t) => String(t || '').replace(/\((R|TM|C)\)|[®™]/gi, '').replace(/^NVIDIA |^AMD |^Intel |\d+th Gen Intel |\s+\d+-Core Processor|\s+CPU.*$| w\/.*$| with Radeon.*$/g, '').replace(/\s+/g, ' ').trim();
 on('share', async (res) => {
   const z = score(rig); if (!z) throw new Error('RigScout needs to know your graphics card and processor first. Pick them in Settings.');
   const r = resOf(res), all = GAMES.map((g) => A.gameVerdict(g.appid && steamCache[g.appid] ? steamCache[g.appid].game : g, rig, r).level), can = all.filter((x) => !['no', 'unknown'].includes(x)).length, n = Math.min(4, rig.ram.sticks.length || 2);
   const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: `github.com/${REPO}`, parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
-  const w = new BrowserWindow({ show: false, width: 1200, height: 675, useContentSize: true, frame: false, webPreferences: { offscreen: true, sandbox: true, contextIsolation: true } });
-  try { w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); await w.loadFile(path.join(__dirname, 'ui', 'share.html')); await w.webContents.executeJavaScript(`fill(${JSON.stringify(data)})`); await new Promise((x) => setTimeout(x, 250)); picture = await w.webContents.capturePage(); } finally { w.destroy(); }
-  if (picture.isEmpty()) throw new Error('Windows returned an empty picture. Try again.');
-  return picture.toDataURL();
+  return shoot('share.html', data);
 });
 on('share-copy', () => { if (!picture) throw new Error('Make the picture first.'); clipboard.writeImage(picture); return true; });
 on('share-save', () => { if (!picture) throw new Error('Make the picture first.'); return saveAs('My gaming PC.png', 'png', 'Picture', picture.toPNG()); });
+
+// ---- Library ----
+const K = (k) => String(k || '').slice(0, 220);
+on('library', (res, force) => lib.list(resOf(res), force));
+on('play', (k) => lib.play(K(k)));
+on('library-bg', (k, clear) => lib.background(K(k), !!clear));
+on('library-add', () => lib.add());
+on('library-rename', (k, n) => lib.rename(K(k), n));
+on('library-remove', (k) => lib.drop(K(k)));
+on('library-forget', () => lib.forget());
+on('card-save', (p) => lib.profile(p || {}));
+on('card-picture', (clear) => lib.picture(!!clear));
+on('card-score', (s) => lib.score(s || {}));
+on('card-score-remove', (i) => lib.dropScore(i));
+on('card-xbox', (key) => lib.xbox(key));
+on('card-share', (res) => shoot('card.html', { ...lib.cardData(resOf(res)), url: `github.com/${REPO}` }));
+
+// ---- VPN ----
+on('vpn-get', () => vpn.get());
+on('vpn-set', (yes) => vpn.set(!!yes));
+on('vpn-watch', (yes) => vpn.watch(yes));
+on('vpn-choose', (c) => vpn.choose({ ...(c && c.with !== undefined && { with: String(c.with).slice(0, 200) }), ...(c && c.auto !== undefined && { auto: !!c.auto }) }));
+on('vpn-app', () => vpn.openApp());

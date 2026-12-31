@@ -11,7 +11,7 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
   if (process.argv.includes('--parts')) {
     // Stand-in parts for a test machine that has no graphics card, so live Steam data gets real answers.
     await p.evaluate(() => window.rig.call('settings', { gpuAs: 'rtx 3060', cpuAs: 'Ryzen 5 5600X' })); await p.click('text=Scan again'); await p.waitForSelector('.map', { timeout: 150000 });
-    await p.click('nav > button:text-is("Games")'); await p.waitForTimeout(75000);
+    await p.click('nav > button:text-is("Can I run it")'); await p.waitForTimeout(75000);
     text['Every game'] = (await p.evaluate(() => window.rig.call('games', '1080p'))).map((g) => [g.name, g.live ? 'live' : 'built-in', g.verdict.label, g.verdict.fps, g.price, g.off, JSON.stringify(g.asks), g.ram, g.gb].join(' | '));
     text.Search = await p.evaluate(() => window.rig.call('game-search', 'hades')); text.Price = await p.evaluate(() => window.rig.call('price', 'GeForce RTX 5070')); text.Share = await p.evaluate(() => window.rig.call('share', '1080p').then((u) => u.slice(0, 22) + ' ' + u.length)); text.Update = await p.evaluate(() => window.rig.call('update').catch((e) => e.message));
   }
@@ -19,10 +19,25 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
     await p.click(`nav > button:text-is("${n}")`); await p.waitForTimeout(demo ? 900 : 5000);
     if (n === 'Planner') { await p.selectOption('#pg', 'rtx 5070'); await p.waitForTimeout(800); }
     if (n === 'Speed test' && !process.argv.includes('--quick')) { await p.click('text=Run speed test'); await p.waitForSelector('text=/^Finished|could not|cannot/', { timeout: 90000 }).catch(() => bad.push('speed test did not finish')); }
+    if (n === 'VPN') { if (demo) { await p.click('.power'); await p.waitForSelector('text=Should you game with it on?'); await p.waitForTimeout(4500); } else await p.waitForTimeout(8000); }
+    if (n === 'Library') { await p.waitForSelector('.blades', { timeout: 100000 }).catch(() => bad.push('library did not load')); if (process.argv.includes('--parts')) {
+      // The stand-in game that test/windows.ps1 installed. Find it, dress it up, start it, and check that the session is saved.
+      const see = () => p.evaluate(() => window.rig.call('library', '1080p')), one = async () => (await see()).games.find((g) => g.name === 'Hades'), g = await one(); text['Library data'] = await see();
+      if (!g) bad.push('the stand-in game was not found'); else {
+        await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, path.join(__dirname, '..', 'docs', 'overview.png'));
+        await p.click('.tile:has-text("Hades")'); await p.click('text=Change background'); await p.waitForTimeout(3000);
+        const art = await p.evaluate(() => { const i = document.querySelector('.hero img'); return i && [i.src.slice(0, 40), i.naturalWidth]; }); if (!art || !art[0].startsWith('rigart:') || !art[1]) bad.push('background did not show: ' + art);
+        await p.click('.play'); await p.waitForSelector('text=Playing now', { timeout: 60000 }).catch(() => bad.push('the running game was not noticed')); await p.screenshot({ path: path.join(out, 'playing.png') });
+        for (let i = 0; i < 30 && !(await one()).sessions.length; i++) await p.waitForTimeout(5000);
+        const ses = (await one()).sessions[0]; text.Session = ses; if (!ses || ses.mins < 1 || ses.n < 10) bad.push('the session was not saved: ' + JSON.stringify(ses)); await p.waitForTimeout(1500);
+        const card = await p.evaluate(() => window.rig.call('card-share', '1080p').then((u) => u.length)); text.Card = card; if (card < 50000) bad.push('gamer card picture is empty');
+        const key = await p.evaluate(() => window.rig.call('card-xbox', 'not-a-real-key-000').then(() => 'accepted', (e) => e.message)); text['Wrong Xbox key'] = key;
+      } }
+      if (demo) { await p.screenshot({ path: path.join(out, 'library-all.png') }); await p.click('.tile >> nth=0'); await p.waitForTimeout(500); } }
     if (n === 'Fix it') { await p.click('.ask button >> nth=0'); await p.waitForTimeout(500); }
     if (n === 'Internet') { await p.click('text=Test my internet'); await p.waitForSelector('text=Ping by game region', { timeout: 120000 }).catch(() => bad.push('internet test did not finish')); await p.waitForTimeout(3000); }
     if (n === 'Temps') { await p.click('button:text-is("Show")'); await p.waitForTimeout(2500); }
-    if (n === 'Games' && !demo) await p.waitForTimeout(12000);
+    if (n === 'Can I run it' && !demo) await p.waitForTimeout(12000);
     text[n] = await p.innerText('main'); const wide = await p.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth - m.clientWidth; }); if (wide > 0) bad.push(`${n} is ${wide}px too wide`);
     await p.screenshot({ path: path.join(out, n.toLowerCase().replace(/ /g, '-') + '.png') });
   }

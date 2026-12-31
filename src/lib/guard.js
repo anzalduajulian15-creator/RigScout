@@ -1,5 +1,5 @@
 // Sites the app may open in the browser. Links from deal feeds go through this too.
-const SITES = ['tomshardware.com', 'slickdeals.net', 'bestbuy.com', 'newegg.com', 'amazon.com', 'pcpartpicker.com', 'steampowered.com', 'github.com', 'pawnio.eu', 'nvidia.com', 'amd.com', 'intel.com', 'microsoft.com', 'ko-fi.com', 'buymeacoffee.com'];
+const SITES = ['tomshardware.com', 'slickdeals.net', 'bestbuy.com', 'newegg.com', 'amazon.com', 'pcpartpicker.com', 'steampowered.com', 'github.com', 'pawnio.eu', 'nvidia.com', 'amd.com', 'intel.com', 'microsoft.com', 'xbl.io', 'one.one.one.one', 'ko-fi.com', 'buymeacoffee.com'];
 function linkAllowed(u) {
   let x; try { x = new URL(String(u)); } catch { return false; }
   return x.protocol === 'https:' && !x.username && !x.password && !x.port && SITES.some((s) => x.hostname === s || x.hostname.endsWith('.' + s));

@@ -1,5 +1,13 @@
 # Changes
 
+## 5.0.0
+- **Library:** every game on your PC in one place, with a panel for each store: Steam, Xbox, Epic Games, GOG, Ubisoft, EA, Battle.net and Riot. You can also add any other game yourself.
+- **A page for each game** with its own background, a **Play** button, how well it runs on your PC, time played and achievements. Pick your own picture for any background.
+- **Play sessions:** RigScout notices when a game is running and saves how long you played, how hot your PC got and what held it back. It all stays under the store the game came from.
+- **Gamer card:** your name, picture, motto and scores from every platform, plus a picture of it to share. Steam links itself with no password. Xbox Gamerscore works through a free xbl.io key, or type any score in.
+- **VPN page:** turn Cloudflare WARP or a VPN saved in Windows on and off, see its speed, data used and time connected, and find out if it is good for gaming. It can turn on and off with RigScout.
+- The game checker is now called **Can I run it**, and each game there has its own background too.
+
 ## 4.0.0
 - **Internet page:** one press answers "is it good enough for gaming?" See ping, lost data, download and upload, and a grade for shooters, casual games, cloud gaming, streaming, 4K video and calls.
 - **It finds the cause of lag:** your Wi-Fi, your router, a slow cable, a busy connection or your provider, each with steps to fix it.

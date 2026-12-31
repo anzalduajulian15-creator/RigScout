@@ -101,3 +101,31 @@ t('gaming score', () => {
   const of = (g, c) => Z.score(A.describe({ gpus: [{ name: g, vramGB: 16 }], cpu: { name: c } })); const lo = of('NVIDIA GeForce GTX 1050', 'Intel(R) Core(TM) i5-6500'), mid = of('NVIDIA GeForce RTX 3060', 'AMD Ryzen 5 3600'), hi = of('NVIDIA GeForce RTX 5090', 'AMD Ryzen 7 9800X3D');
   a.ok(lo.points < mid.points && mid.points < hi.points && hi.points <= 1000 && hi.points > 900, [lo.points, mid.points, hi.points].join()); a.equal(hi.tier, '4K ready'); a.equal(mid.tier, '1080p ready'); a.equal(of('Mystery', 'AMD Ryzen 5 3600'), null);
 });
+const L = require('../src/lib/library'), V = require('../src/lib/vpn');
+t('Steam files', () => {
+  const u = L.steamUser('"users"\n{\n"76561197960287930"\n{\n"AccountName"\t"secretlogin"\n"PersonaName"\t"Night \\"Owl\\""\n"MostRecent"\t"1"\n"Timestamp"\t"5"\n}\n"76561197960287931"\n{\n"PersonaName"\t"Other"\n"mostrecent"\t"0"\n"Timestamp"\t"9"\n}\n}');
+  a.deepEqual(u, { id: '76561197960287930', name: 'Night "Owl"', folder: '22202' }); a.ok(!JSON.stringify(u).includes('secretlogin')); a.equal(L.steamUser(''), null); a.equal(L.steamUser('"users" { "__proto__" { "PersonaName" "x" } }'), null);
+  a.deepEqual(L.steamTimes('"UserLocalConfigStore" { "Software" { "Valve" { "Steam" { "apps" { "730" { "LastPlayed" "100" "Playtime" "61" } "7" { } "x" { "Playtime" "3" } } } } } }'), { 730: { mins: 61, last: 100000 } });
+  a.deepEqual(L.steamAchievements(JSON.stringify({ nVersion: 2, mapCache: [[730, { appid: 730, unlocked: 1, total: 1 }], [5, { appid: 5, unlocked: 9, total: 3 }], [6, { appid: 6, unlocked: 0, total: 0 }], null] })), { 730: { got: 1, of: 1 }, 5: { got: 3, of: 3 } }); a.deepEqual(L.steamAchievements('{'), {});
+  L.vdf('{'.repeat(500)); L.vdf('"a" {'.repeat(500)); L.vdf('} } "x'); a.equal({}.polluted, undefined);
+  const big = '"a" "b" '.repeat(3e5), from = Date.now(); L.vdf(big); L.vdf('"' + '\\'.repeat(1e6)); a.ok(Date.now() - from < 1500);
+});
+t('games start safely', () => {
+  const l = (store, o) => L.launch({ store, ...o });
+  a.deepEqual(l('steam', { id: '730' }), { url: 'steam://rungameid/730' }); a.deepEqual(l('epic', { id: 'x', key: 'fn:4fe75bbc:Fortnite' }), { url: 'com.epicgames.launcher://apps/fn%3A4fe75bbc%3AFortnite?action=launch&silent=true' });
+  a.deepEqual(l('xbox', { id: 'x', key: 'Microsoft.Halo_8wekyb3d8bbwe!Game' }), { app: 'Microsoft.Halo_8wekyb3d8bbwe!Game' }); a.deepEqual(l('riot', { id: 'valorant', key: 'live', exe: 'C:/Riot Games/Riot Client/RiotClientServices.exe' }).args, ['--launch-product=valorant', '--launch-patchline=live']);
+  a.deepEqual(l('gog', { id: '1', exe: 'D:\\GOG\\w3.exe' }), { exe: 'D:\\GOG\\w3.exe', args: [] }); a.deepEqual(l('ubisoft', { id: '635' }), { url: 'uplay://launch/635/0' });
+  for (const [s, o] of [['steam', { id: '730 -applaunch' }], ['steam', { id: '730/../x' }], ['epic', { id: 'x', key: 'a&action=uninstall' }], ['epic', { id: 'x', key: '' }], ['xbox', { key: '..\\evil!App' }], ['riot', { id: 'valorant', key: 'live', exe: 'C:\\evil.exe' }], ['riot', { id: 'a b', key: 'live', exe: 'C:\\RiotClientServices.exe' }], ['gog', { exe: '\\\\evil\\share\\x.exe' }], ['other', { exe: 'C:\\x.bat' }], ['other', { exe: 'C:\\x.exe" --a' }], ['other', { exe: 'https://evil.io/x.exe' }], ['battlenet', { id: 'constructor!' }], ['nope', {}]]) a.equal(l(s, o), null, s + JSON.stringify(o));
+  a.ok(L.sameGame('Halo Infinite', 'HALO Infinite™')); a.ok(L.sameGame('Forza Horizon 5 Standard Edition', 'Forza Horizon 5')); a.ok(!L.sameGame('Halo', 'Halo Infinite')); a.ok(!L.sameGame('', ''));
+});
+t('Xbox answers', () => {
+  const p = { profileUsers: [{ id: '1', settings: [{ id: 'Gamerscore', value: '48215' }, { id: 'Gamertag', value: 'Owl' }] }] }; a.deepEqual(L.xboxAccount(p), { name: 'Owl', score: 48215 }); a.deepEqual(L.xboxAccount({ content: p, code: 200 }), { name: 'Owl', score: 48215 }); for (const x of [null, {}, [], { a: 1 }, 'x']) { a.equal(L.xboxAccount(x), null); a.deepEqual(L.xboxTitles(x), []); }
+  a.deepEqual(L.xboxTitles({ titles: [{ name: 'Halo', achievement: { currentAchievements: 3, currentGamerscore: 50, totalGamerscore: 1000 }, titleHistory: { lastTimePlayed: '2026-01-01T00:00:00Z' } }, { name: 'x' }] })[0].score, 50);
+  const s = L.sessionRow('steam:1', 0, 36e5, 9, A.judgeSession(Array.from({ length: 30 }, () => ({ cpuTemp: 70.4, gpuTemp: 66, cpuLoad: 40, gpuLoad: 97 })))); a.equal(s.mins, 60); a.equal(s.limit, 'gpu'); a.equal(s.cpuTemp, 70); a.equal(L.sessionRow('x', 0, 7e4, 0, A.judgeSession([])).cpuTemp, null);
+});
+t('VPN answers', () => {
+  const W = V.warpStatus; a.equal(W('Status update: Connected\nNetwork: healthy'), 'on'); a.equal(W('Status update: Disconnected\nReason: Manual Disconnection'), 'off'); a.equal(W('Status update: Connecting'), 'starting'); a.equal(W('{"status":"Connected"}'), 'on'); a.equal(W('Please accept the WARP Terms of Service'), 'setup'); a.equal(W('Status update: Unable. Reason: Registration Missing'), 'setup'); a.equal(W('Unable to connect to the CloudflareWARP daemon'), 'stopped'); a.equal(W(''), 'unknown');
+  a.deepEqual(V.warpStats('Tunnel Protocol: MASQUE\nEstimated latency: 22ms\nEstimated loss: 0.10%;'), { protocol: 'MASQUE', latency: 22, loss: .1 });
+  const T = V.trace('ip=73.112.44.9\nloc=US\ncolo=EWR\nwarp=off'); a.deepEqual(T, { country: 'US', city: 'EWR', warp: false, address: '73.112.x.x' }); a.ok(!JSON.stringify(V.trace('ip=2606:4700:aaaa::9\nloc=<b>')).match(/aaaa|<b>/));
+  a.equal(V.verdict(20, 22).grade, 'great'); a.equal(V.verdict(20, 35).grade, 'ok'); a.equal(V.verdict(20, 90).grade, 'poor'); a.equal(V.verdict(null, null), null); a.match(V.verdict(60, 40).text, /saves you 20/);
+});

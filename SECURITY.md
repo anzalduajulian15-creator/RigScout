@@ -15,6 +15,8 @@ Only the newest version gets fixes.
 | Harmful links in deal posts | Links open only for a short list of known sites, over HTTPS |
 | Broken or oversized replies from websites | Replies are size-limited and parsed in linear time |
 | The window asking for more than it should | The window has no direct system access. It can request a fixed list of actions, and each one is checked again |
+| A planted game entry that starts something else | Start commands are rebuilt from checked pieces, network locations are refused, and games never inherit administrator rights from RigScout |
+| Someone reading your screen or saved files | Your internet address is shortened before it is shown, your Steam login name is never kept, and keys are encrypted by Windows |
 | A tampered download | Each release has a SHA-256 checksum and a signed record of the exact code and build it came from. Check it with `gh attestation verify RigScout-Setup.exe --repo anzalduajulian15-creator/RigScout` |
 
 The build attacks a real installed copy with most of these on every change. See `test/installed.ps1` and `test/windows.ps1`.

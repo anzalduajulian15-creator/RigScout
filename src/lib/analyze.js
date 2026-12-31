@@ -35,7 +35,7 @@ function describe(rawScan) {
 
 function balance(s, res) {
   const g = s.gpu && s.gpu.match, c = s.cpu.match;
-  if (!g || !c) return { known: false, title: 'Balance unknown', text: `RigScout does not recognise your ${!g ? 'graphics card' : 'processor'} yet, so it cannot compare the two. Pick the closest match under Settings, or use "Check while I play" under Temps.` };
+  if (!g || !c) return { known: false, title: 'Balance unknown', text: `RigScout does not recognize your ${!g ? 'graphics card' : 'processor'} yet, so it cannot compare the two. Pick the closest match under Settings, or use "Check while I play" under Temps.` };
   const gf = g.fps[RES[res]], cf = cpuCap(c.score);
   const limiter = gf <= cf ? 'gpu' : 'cpu';
   const gap = 1 - Math.min(gf, cf) / Math.max(gf, cf);
@@ -139,7 +139,7 @@ function upgrades(s, res, budget) {
   if (s.bootDisk && /hdd/i.test(s.bootDisk.media)) out.groups.push({ part: 'disk', first: true, title: 'Move Windows to an SSD', why: 'Your PC starts from a hard drive. An SSD makes everything load faster.', items: [{ name: '1TB NVMe SSD', tag: 'Best first upgrade', detail: 'If your motherboard has no M.2 slot, get a 2.5-inch SATA SSD instead.' }] });
   if (s.ram.totalGB && s.ram.totalGB < 16) out.groups.push({ part: 'ram', first: true, title: 'Add memory', why: `You have ${s.ram.totalGB} GB. 16 GB is the working minimum for new games.`, items: [{ name: `16GB (2x8GB) ${s.ram.kind || ''} memory kit`.replace('  ', ' '), tag: 'Enough for most games', detail: 'Match the type your motherboard takes. DDR4 and DDR5 do not fit each other.' }, { name: `32GB (2x16GB) ${s.ram.kind || ''} memory kit`.replace('  ', ' '), tag: 'Room to spare', detail: 'Better if you stream or keep many apps open.' }] });
   if (s.system.laptop) { out.note = 'This is a laptop, so the processor and graphics card are fixed in place. Memory and storage are often the only parts you can change. Check your model before buying.'; return out; }
-  if (!g || !c) { out.note = 'RigScout does not recognise one of your main parts, so it cannot estimate gains from a new graphics card or processor.'; return out; }
+  if (!g || !c) { out.note = 'RigScout does not recognize one of your main parts, so it cannot estimate gains from a new graphics card or processor.'; return out; }
   const now = systemFps(g, c, res);
   const mk = (x, fps, extra) => ({ name: x.name, usd: x.usd || null, fps: Math.round(fps), gain: Math.round((fps / now - 1) * 100), ...extra });
   const cards = GPU_SHOP.map((x) => mk(x, systemFps(GPUS[x.key], c, res), { detail: `Look for a ${x.psu} W or larger power supply.`, wasted: GPUS[x.key].fps[RES[res]] > cpuCap(c.score) * 1.15 })).filter((x) => x.gain >= 20 && x.usd <= cap);

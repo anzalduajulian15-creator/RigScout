@@ -52,4 +52,4 @@ async function test({ local, onStep }) {
   try { step('up', 0); const u = await transfer(true, { ms: 7000, cap: 170e6, streams: 4, onSpeed: (v) => step('up', v) }); out.up = u.mbps; out.used += u.bytes; } catch (e) { notes.push('Upload: ' + e.message); }
   return { ...out, notes };
 }
-module.exports = { test, knock, REGIONS };
+module.exports = { test, knock, regions, REGIONS };
