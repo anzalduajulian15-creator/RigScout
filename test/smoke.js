@@ -6,7 +6,7 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
   const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(exe ? [] : [path.join(__dirname, '..')]), ...(demo ? ['--demo'] : [])];
   const app = await _electron.launch({ executablePath: exe || require('electron'), args, timeout: 60000 });
   const p = await app.firstWindow(); p.on('pageerror', (e) => bad.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/net::|Failed to load resource/.test(m.text())) bad.push(m.text()); });
-  const until = async (test, ms) => { for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(300)) if (await p.evaluate(test)) return; throw new Error('Waited too long for ' + test); }, ready = () => until('!!S.a && !!S.page', 150000), open = (id) => p.evaluate(`show('${id}')`); await ready(); await p.waitForTimeout(demo ? 3000 : 25000);
+  const until = async (test, ms) => { for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(300)) if (await p.evaluate(test).catch((e) => { if (/is not defined|context was destroyed/i.test(e.message)) return false; throw e; })) return; throw new Error('Waited too long for ' + test); }, ready = () => until('!!S.a && !!S.page', 150000), open = (id) => p.evaluate(`show('${id}')`); await ready(); await p.waitForTimeout(demo ? 3000 : 25000);
   const text = {};
   if (process.argv.includes('--parts')) {
     // Stand-in parts for a test machine that has no graphics card, so live Steam data gets real answers.
