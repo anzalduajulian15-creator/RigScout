@@ -21,6 +21,13 @@ jobs:
       - run: npm test
       - name: Press every button
         run: node test/monkey.js
+      # The buttons open Windows tools and restart RigScout. Close them and forget their settings, so the next checks start clean.
+      - name: Tidy up after the buttons
+        if: always()
+        shell: powershell
+        run: |
+          Get-Process electron, mmc, cleanmgr, dfrgui, MdSched, Taskmgr, msinfo32, SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep 2; Remove-Item "$env:APPDATA\RigScout" -Recurse -Force -ErrorAction SilentlyContinue; exit 0
       - name: Hardware scripts on real Windows
         shell: powershell
         run: ./test/windows.ps1

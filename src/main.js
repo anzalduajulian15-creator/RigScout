@@ -356,7 +356,7 @@ async function selfTest() {
   const js = (code) => win.webContents.executeJavaScript(code), wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = { pages: {}, errors: [] };
   win.webContents.on('console-message', (e) => { if (e.level === 'error' && !/net::|Failed to load/.test(e.message)) out.errors.push(e.message); });
   for (let i = 0; i < 120 && !(await js('!!S.a')); i++) await wait(1000);
-  for (const [id, n] of await js('PAGES')) { await js(`show(${JSON.stringify(id)})`); await wait(2500); out.pages[n] = await js("document.querySelector('main').innerText"); }
+  for (const [id, n] of await js('PAGES')) { try { await js(`show(${JSON.stringify(id)})`); await wait(2500); out.pages[n] = await js("document.querySelector('main').innerText"); } catch (e) { out.errors.push(`${n}: ${e.message}`); } }
   save('self-test.json', out); app.exit(Object.keys(out.pages).length > 8 && !out.errors.length ? 0 : 1);
 }
 on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });
