@@ -46,10 +46,10 @@ async function test({ local, onStep }) {
   step('regions'); out.regions = await regions(); const seen = out.regions.map((x) => x.ping).filter((x) => x != null); out.gamePing = seen.length ? Math.min(...seen) : null;
   if (out.ping == null && out.gamePing == null) return { ...out, notes };
   const busy = []; let going = true; const idle = median((await knocks('1.1.1.1', 5)).filter((x) => x != null));
-  try { step('down', 0); const watch = (async () => { await wait(1500); while (going) { const v = await knock('1.1.1.1'); if (v != null) busy.push(v); await wait(180); } })(); const d = await transfer(false, { ms: 9000, cap: 500e6, streams: 6, onSpeed: (v) => step('down', v) }); going = false; await watch; out.down = d.mbps; out.used += d.bytes; } catch (e) { going = false; notes.push('Download: ' + e.message); }
+  try { step('down', 0); const watch = (async () => { await wait(1500); while (going) { const v = await knock('1.1.1.1'); if (v != null) busy.push(v); await wait(180); } })(); const d = await transfer(false, { ms: 9000, cap: 420e6, streams: 6, onSpeed: (v) => step('down', v) }); going = false; await watch; out.down = d.mbps; out.used += d.bytes; } catch (e) { going = false; notes.push('Download: ' + e.message); }
   // Same method before and during the download, so the difference is fair.
   if (busy.length > 4 && idle != null) out.loadedPing = Math.max(out.ping ?? idle, (out.ping ?? idle) + median(busy) - idle);
-  try { step('up', 0); const u = await transfer(true, { ms: 7000, cap: 200e6, streams: 4, onSpeed: (v) => step('up', v) }); out.up = u.mbps; out.used += u.bytes; } catch (e) { notes.push('Upload: ' + e.message); }
+  try { step('up', 0); const u = await transfer(true, { ms: 7000, cap: 170e6, streams: 4, onSpeed: (v) => step('up', v) }); out.up = u.mbps; out.used += u.bytes; } catch (e) { notes.push('Upload: ' + e.message); }
   return { ...out, notes };
 }
 module.exports = { test, knock, REGIONS };
