@@ -22,14 +22,21 @@ async function renew(ask, id, refresh) {
   const { json: j = {} } = await ask(LOGIN + 'token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form({ client_id: id, grant_type: 'refresh_token', refresh_token: refresh, scope: SCOPE }) });
   if (!j.access_token) { const e = new Error('Your Xbox sign-in ended. Sign in again.'); e.ended = j.error === 'invalid_grant'; throw e; } return { access: j.access_token, refresh: j.refresh_token || refresh };
 }
-async function profile(ask, access) {
+async function enter(ask, access) {
   const post = (u, b) => ask(u, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'x-xbl-contract-version': '1' }, body: JSON.stringify(b) });
   const u = await post('https://user.auth.xboxlive.com/user/authenticate', { RelyingParty: 'http://auth.xboxlive.com', TokenType: 'JWT', Properties: { AuthMethod: 'RPS', SiteName: 'user.auth.xboxlive.com', RpsTicket: 'd=' + access } }); if (!u.json || !u.json.Token) throw new Error('Xbox did not accept the sign-in. Try again.');
   const x = await post('https://xsts.auth.xboxlive.com/xsts/authorize', { RelyingParty: 'http://xboxlive.com', TokenType: 'JWT', Properties: { UserTokens: [u.json.Token], SandboxId: 'RETAIL' } }), c = x.json && x.json.DisplayClaims && x.json.DisplayClaims.xui && x.json.DisplayClaims.xui[0];
   if (!x.json || !x.json.Token || !c) throw new Error(WHY[x.json && x.json.XErr] || 'Xbox did not accept the sign-in. Try again.');
   const h = { Authorization: `XBL3.0 x=${c.uhs};${x.json.Token}`, 'x-xbl-contract-version': '2', Accept: 'application/json', 'Accept-Language': 'en-US' };
-  const p = await ask('https://profile.xboxlive.com/users/me/profile/settings?settings=Gamertag,Gamerscore,GameDisplayPicRaw', { headers: h }), id = /^\d{10,20}$/.test(c.xid || '') ? c.xid : null;
+  return { h, id: /^\d{10,20}$/.test(c.xid || '') ? c.xid : null };
+}
+async function profile(ask, access) {
+  const { h, id } = await enter(ask, access);
+  const p = await ask('https://profile.xboxlive.com/users/me/profile/settings?settings=Gamertag,Gamerscore,GameDisplayPicRaw', { headers: h });
   const t = id ? await ask(`https://titlehub.xboxlive.com/users/xuid(${id})/titles/titlehistory/decoration/achievement`, { headers: h }).catch(() => ({})) : {};
   return { profile: p.json, titles: t.json };
 }
-module.exports = { begin, wait, renew, profile, isId };
+async function friends(ask, h) {
+  const r = await ask('https://peoplehub.xboxlive.com/users/me/people/social/decoration/presenceDetail,detail', { headers: { ...h, 'x-xbl-contract-version': '5' } }); if (r.status === 401 || r.status === 403) { const e = new Error('Xbox did not share your friends list.'); e.stale = r.status === 401; throw e; } if (!r.json || !Array.isArray(r.json.people)) throw new Error('Xbox did not answer. It will try again in a few minutes.'); return r.json;
+}
+module.exports = { enter, friends, begin, wait, renew, profile, isId };

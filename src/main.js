@@ -17,7 +17,7 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 // Write beside the old file, then swap, so a crash cannot leave half a file and a planted link is replaced instead of followed.
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
-let lib = null, vpn = null, care = null, services = null;
+let lib = null, vpn = null, care = null, friends = null, services = null;
 let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false;
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
@@ -41,6 +41,7 @@ function start() {
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
   care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
   lib = require('./library')({ onGame: (on) => care.power.game(on), xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
   vpn = require('./vpn')({ prefs, savePrefs, send, get, PS, psArgs, DEMO, closeSockets: () => webSession.defaultSession.closeAllConnections() });
   Menu.setApplicationMenu(null);
   webSession.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
@@ -411,3 +412,15 @@ on('boost-get', () => care.boost.get());
 on('boost-set', (yes) => care.boost.set(!!yes));
 on('xbox-start', () => lib.signIn());
 on('xbox-cancel', () => lib.signCancel());
+
+// ---- Friends ----
+on('friends', () => friends.get());
+on('friends-watch', (yes) => friends.watch(yes));
+on('friends-check', () => friends.check());
+on('friends-star', (k) => friends.star(k));
+on('friends-hide', (k) => friends.hide(k));
+on('friends-join', (a, b) => friends.join(a, b));
+on('friends-split', (k) => friends.split(k));
+on('friends-add', (f) => friends.add(f || {}));
+on('friends-remove', (k) => friends.remove(k));
+on('friends-message', (k) => friends.message(k));

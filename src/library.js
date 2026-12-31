@@ -1,7 +1,7 @@
 // The game library: finds games, starts them, records each session, and keeps the gamer card.
 const { shell, dialog, nativeImage, protocol, safeStorage } = require('electron');
 const { spawn, execFile } = require('child_process'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const L = require('./lib/library'), A = require('./lib/analyze'), { readCapped } = require('./lib/guard'), X = require('./lib/xbox');
+const L = require('./lib/library'), A = require('./lib/analyze'), { readCapped } = require('./lib/guard'), X = require('./lib/xbox'), FR = require('./lib/friends');
 const SYS = process.env.SystemRoot || 'C:\\Windows';
 
 module.exports = function makeLibrary(x) {
@@ -126,6 +126,13 @@ module.exports = function makeLibrary(x) {
     return { code: s.code };
   }
   async function refreshXbox() { const p = pass(); if (p) { const id = await x.xboxId(); if (!id) return; try { const t = await X.renew(ask, id, p); keep(t.refresh); await fromMicrosoft(t.access); } catch (e) { if (e.ended) keep(null); } } else { const k = xkey(); if (k) await readXbox(k); } }
+  // Friends need a fresh Xbox pass now and then. One lasts long enough to reuse for most of an hour.
+  let entry = null;
+  async function xboxFriends() {
+    if (pass()) { if (!entry || Date.now() - entry.at > 45 * 6e4) { const id = await x.xboxId(); if (!id) return null; const t = await X.renew(ask, id, pass()).catch((e) => { if (e.ended) keep(null); throw e; }); keep(t.refresh); entry = { at: Date.now(), ...(await X.enter(ask, t.access)) }; } try { return await X.friends(ask, entry.h); } catch (e) { if (e.stale) entry = null; throw e; } }
+    const k = xkey(); if (!k) return null; const r = await ask('https://xbl.io/api/v2/friends', { headers: { 'X-Authorization': k, Accept: 'application/json' } }); if (r.status !== 200) throw new Error('xbl.io did not share your friends list right now.'); return r.json;
+  }
+  function friendBase() { const root = steamRoot(); if (root && !me) readSteam(); return { steam: root && me ? FR.steamFriends(read(path.join(root, 'userdata', me.folder, 'config', 'localconfig.vdf')), me.folder) : [], steamReady: !!(root && me), xboxReady: !!(prefs.xboxPass || prefs.xboxKey) }; }
   async function readXbox(key) {
     const askOne = async (u) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 20000); try { const r = await net.fetch('https://xbl.io/api/v2/' + u, { signal: c.signal, headers: { 'X-Authorization': key, Accept: 'application/json' } }); if (r.status === 401 || r.status === 403) throw new Error('xbl.io did not accept that key. Copy it again from your xbl.io page.'); if (!r.ok) throw new Error(r.status === 429 ? 'xbl.io says you asked too often. Try again in an hour.' : 'xbl.io is not answering right now.'); return JSON.parse(await readCapped(r, 8e6)); } finally { clearTimeout(t); } };
     const account = L.xboxAccount(await askOne('account')); if (!account) throw new Error('xbl.io answered without an Xbox account. Check that you signed in there.');
@@ -172,11 +179,11 @@ module.exports = function makeLibrary(x) {
     score(s) { const o = profile(), store = clean(s.store, 24), who = clean(s.who, 40), value = Math.max(0, Math.min(1e9, Math.round(+s.value || 0))); if (!store || !who) throw new Error('Fill in the platform and your name there.'); o.scores = [...(o.scores || []).filter((y) => y.store !== store || y.who !== who), { store, who, value, what: clean(s.what, 24) || 'points' }].slice(-8); savePrefs(); },
     dropScore(i) { const o = profile(); o.scores = (o.scores || []).filter((_, n) => n !== +i); savePrefs(); },
     async xbox(key) {
-      if (!key) { keep(null); fs.rmSync(artFile('xbox'), { force: true }); delete prefs.xboxKey; xbox = null; save('xbox.json', null); savePrefs(); return; }
+      if (!key) { keep(null); entry = null; fs.rmSync(artFile('xbox'), { force: true }); delete prefs.xboxKey; xbox = null; save('xbox.json', null); savePrefs(); return; }
       key = String(key).trim(); if (!/^[\w-]{16,80}$/.test(key)) throw new Error('That does not look like an xbl.io key.'); if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows could not encrypt the key, so it was not saved.');
       await readXbox(key); prefs.xboxKey = safeStorage.encryptString(key).toString('base64'); savePrefs();
     },
-    signIn, signCancel() { if (signing) signing.off = true; signing = null; },
+    xboxFriends, friendBase, signIn, signCancel() { if (signing) signing.off = true; signing = null; },
     forget() { plays = []; save('plays.json', plays); },
     cardData(res) { const c = card(), rows = (games || []).map((g) => row(g, res)).sort((a, b) => b.mins - a.mins); return { ...c, top: rows.slice(0, 4).filter((r) => r.mins).map((r) => ({ name: r.name, hours: hours(r.mins), cover: r.cover, store: L.STORES[r.store] })), bg: rows[0] ? rows[0].bg : [], games: rows.length }; },
     stop() { end(); if (watcher) watcher.kill(); },
