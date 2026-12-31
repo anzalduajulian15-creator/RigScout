@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "demo": "electron . --demo",
-    "test": "node --test test/logic.test.js",
+    "test": "node --test test/logic.test.js test/community.test.js",
     "dist": "electron-builder --win nsis --x64"
   },
   "build": {
@@ -59,5 +59,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/anzalduajulian15-creator/RigScout.git"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
   }
 }

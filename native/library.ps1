@@ -61,7 +61,8 @@ Try-Store 'Xbox' {
     try { if (-not [IO.File]::Exists($cfg)) { continue }; [xml]$x = [IO.File]::ReadAllText($cfg); $m = Get-AppxPackageManifest $p } catch { continue }
     $app = @($m.Package.Applications.Application)[0]; if (-not $app) { continue }
     $n = [string]$x.Game.ShellVisuals.DefaultDisplayName; if (-not $n -or $n -like 'ms-resource:*') { $n = [string]$m.Package.Properties.DisplayName }; if ($n -like 'ms-resource:*') { $n = $p.Name -replace '^[^.]+\.', '' }
-    Add-Game 'xbox' $p.PackageFamilyName $n $p.InstallLocation $null "$($p.PackageFamilyName)!$($app.Id)"
+    $pic = $null; foreach ($a in 'Square480x480Logo', 'SplashScreenImage', 'Square150x150Logo') { $f = [string]$x.Game.ShellVisuals.$a; if ($f -and $f -match '^[\w .\\/-]+\.png$' -and $f -notmatch '\.\.') { $f = Join-Path $p.InstallLocation $f; if ([IO.File]::Exists($f)) { $pic = $f; break } } }
+    Add-Game 'xbox' $p.PackageFamilyName $n $p.InstallLocation $pic "$($p.PackageFamilyName)!$($app.Id)"
   }
 }
 [ordered]@{ games = @($games); stores = @($stores | Select-Object -Unique); errors = @($errors) } | ConvertTo-Json -Depth 4 -Compress

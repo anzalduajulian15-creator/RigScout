@@ -31,6 +31,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: ./test/installed.ps1
       - name: Visit every page with live data
+        env: { RIGSCOUT_TEST: '1' }
         run: node test/smoke.js --parts
       - name: Show what each page said
         if: always()

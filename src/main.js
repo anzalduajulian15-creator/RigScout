@@ -17,7 +17,7 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 // Write beside the old file, then swap, so a crash cannot leave half a file and a planted link is replaced instead of followed.
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
-let lib = null, vpn = null, care = null, friends = null, services = null;
+let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, services = null;
 let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false;
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
@@ -33,7 +33,7 @@ else {
 }
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
-app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (care) care.stop(); if (sensorProc) sensorProc.kill(); });
+app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (care) care.stop(); if (talk) talk.close(); if (sensorProc) sensorProc.kill(); });
 
 function start() {
   steamCache = load('steam.json', {}); prefs = load('prefs.json', {}); history = DEMO ? require('./lib/demo').history : load('history.json', []);
@@ -42,6 +42,9 @@ function start() {
   care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
   lib = require('./library')({ onGame: (on) => care.power.game(on), xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
+  talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
+  journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', friends: () => talk.friendCount(), claim: (ids) => talk.claim(ids), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
+  if (!DEMO) { online().then(() => talk.start()).catch(() => {}); if (process.env.RIGSCOUT_TEST !== '1') setTimeout(() => journey.look().catch(() => {}), 45000); setInterval(() => { try { journey.check(); } catch { /* next time */ } }, 5 * 6e4); }
   vpn = require('./vpn')({ prefs, savePrefs, send, get, PS, psArgs, DEMO, closeSockets: () => webSession.defaultSession.closeAllConnections() });
   Menu.setApplicationMenu(null);
   webSession.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
@@ -329,7 +332,7 @@ async function selfTest() {
 on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });
 // The support link lives in the repository, so it can be added later without a new version. Empty means no button.
 // It also holds the public ID that Microsoft gives RigScout for Xbox sign-in.
-async function online() { if (!services) { if (DEMO) services = { url: null, xbox: null }; else { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`); services = { url: supportLink(j.url), xbox: isId(j.xbox) ? j.xbox : null }; } } return services; }
+async function online() { if (!services) { if (DEMO) services = { url: null, xbox: null, talk: true }; else { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`); services = { url: supportLink(j.url), xbox: isId(j.xbox) ? j.xbox : null, talk: j.community === true }; } } return services; }
 on('support', async () => (await online()).url);
 
 // ---- Internet ----
@@ -424,3 +427,17 @@ on('friends-split', (k) => friends.split(k));
 on('friends-add', (f) => friends.add(f || {}));
 on('friends-remove', (k) => friends.remove(k));
 on('friends-message', (k) => friends.message(k));
+
+// ---- Community, achievements and news ----
+for (const [ch, fn] of Object.entries({ status: 'status', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct' })) on('c-' + ch, (...a) => talk[fn](...a));
+on('c-export', async () => { const d = await talk.exportMe(); return saveAs('My RigScout data.json', 'json', 'Data', JSON.stringify(d, null, 2)); });
+on('journey', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); journey.check(); if (process.env.RIGSCOUT_TEST !== '1') journey.look().catch(() => {}); } return journey.view(await Promise.resolve(talk.stats()).catch(() => null)); });
+const news = {}, NW = require('./lib/news');
+on('news', async (id) => {
+  if (process.env.RIGSCOUT_TEST === '1') return { items: [], failed: [], names: NW.NAMES };
+  id = Object.hasOwn(NW.NAMES, id) ? id : 'all'; if (DEMO) return { items: require('./lib/demo').news[id] || require('./lib/demo').news.all, failed: [], names: NW.NAMES }; const hit = news[id]; if (hit && Date.now() - hit.at < 10 * 6e4) return hit;
+  const failed = [], pull = async (f) => (await Promise.all(f.map(([n, u]) => get(u, 'text').then((x) => NW.parse(x, n)).catch(() => { failed.push(n); return []; })))).flat(); let items = NW.FEEDS[id] ? await pull(NW.FEEDS[id]) : [];
+  if (!NW.FEEDS[id] || (NW.WORDS[id] && items.length < 6)) items.push(...(await pull(NW.FEEDS.all)).filter((x) => NW.WORDS[id].test(x.title)));
+  if (id === 'steam') for (const g of lib.topSteam()) items.push(...(await get(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${+g.id}&count=3&maxlength=1`).then((j) => NW.steamGame(j, g.name)).catch(() => [])));
+  const seen = new Set(); items = items.filter((x) => linkAllowed(x.link) && !seen.has(x.link) && seen.add(x.link)).sort((a, b) => b.date - a.date).slice(0, 40); const r = { at: Date.now(), items, failed: [...new Set(failed)], names: NW.NAMES }; if (items.length) news[id] = r; return r;
+});

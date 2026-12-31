@@ -33,16 +33,19 @@ module.exports = function makeLibrary(x) {
     return busy;
   }
   // Games from other stores borrow their pictures and requirements from the same game on Steam.
+  const gogArt = {};
+  async function gogPics(g) { if (!/^\d{5,12}$/.test(g.id) || gogArt[g.id]) return; try { const j = await get(`https://api.gog.com/products/${g.id}`), fix = (u) => { u = String(u || '').replace(/^\/\//, 'https://'); return /^https:\/\/images(-\d)?\.gog-statics\.com\/[\w./-]+$/.test(u) ? u : null; }, i = j.images || {}; gogArt[g.id] = { bg: fix(i.background), cover: fix(i.logo2x) || fix(i.logo) }; } catch { gogArt[g.id] = {}; } }
   const steamId = (g) => (g.store === 'steam' ? String(g.id) : (prefs.twin || {})[L.plain(g.name)] || (x.builtIn(g.name) || {}).appid || null);
   let filling = false;
   async function fillArt() {
     if (filling || DEMO) return; filling = true; prefs.twin ||= {}; let misses = 0;
     for (const g of games.filter((y) => y.store !== 'steam')) {
       const k = L.plain(g.name); if (!k || k in prefs.twin) continue;
-      try { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(g.name.slice(0, 60))), hit = (r.items || []).find((i) => i.type === 'app' && L.sameGame(i.name, g.name)); prefs.twin[k] = hit ? String(hit.id) : null; savePrefs(); send('library-changed'); } catch { if (++misses > 2) break; }
+      try { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(g.name.slice(0, 60))), hit = L.bestMatch(g.name, (r.items || []).filter((i) => i.type === 'app')); prefs.twin[k] = hit ? String(hit.id) : null; savePrefs(); send('library-changed'); } catch { if (++misses > 2) break; }
       await new Promise((r) => setTimeout(r, 1500));
     }
-    filling = false; x.fillGames();
+    for (const g of games.filter((y) => y.store === 'gog')) { await gogPics(g); }
+    filling = false; send('library-changed'); x.fillGames();
   }
 
   // ---- Pictures ----
@@ -64,6 +67,8 @@ module.exports = function makeLibrary(x) {
       const [, kind, raw] = new URL(req.url).pathname.split('/'), k = decodeURIComponent(raw || ''); let f = null;
       if (kind === 'me' || kind === 'xbox') f = artFile(kind); else if (kind === 'steam' && me && steamRoot()) f = path.join(steamRoot(), 'config', 'avatarcache', me.id + '.png');
       else { const g = byKey(k); if (!g) return none(); f = kind === 'bg' ? artFile(k) : NAMES[kind] && steamId(g) ? steamArt(steamId(g), kind) : null; }
+      // Last resort: the picture that came with the game itself.
+      if (kind === 'icon') { const g = byKey(k), at = g && (g.store === 'xbox' ? g.exe : /\.exe$/i.test(g.exe || '') ? path.isAbsolute(g.exe) ? g.exe : path.join(g.dir || '', g.exe) : null); if (!at || !fs.existsSync(at)) return none(); const i = /\.(png|jpe?g)$/i.test(at) ? nativeImage.createFromPath(at) : await nativeImage.createThumbnailFromPath(at, { width: 256, height: 256 }); return i.isEmpty() ? none() : new Response(i.toPNG(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=3600' } }); }
       if (!f) return none(); const st = await fs.promises.stat(f); if (!st.isFile() || st.size > 12e6) return none();
       return new Response(await fs.promises.readFile(f), { headers: { 'Content-Type': /\.png$/.test(f) ? 'image/png' : 'image/jpeg', 'Cache-Control': 'max-age=3600' } });
     } catch { return none(); }
@@ -146,7 +151,7 @@ module.exports = function makeLibrary(x) {
     const own = ses.reduce((n, p) => n + p.mins, 0), mins = t ? t.mins : own, custom = DEMO ? g.bg : fs.existsSync(artFile(k)) ? `rigart://a/bg/${encodeURIComponent(k)}?${(prefs.bgv || {})[k] || 0}` : null;
     const steam = (n) => (sid ? [`rigart://a/${n === 'library_hero.jpg' ? 'hero' : 'cover'}/${encodeURIComponent(k)}`, `https://cdn.cloudflare.steamstatic.com/steam/apps/${sid}/${n}`] : []), base = x.gameRow({ ...(x.builtIn(g.name, sid) || {}), name: g.name, appid: sid }, res, true);
     const header = base.image ? [base.image] : [];
-    return { ...base, name: g.name, key: k, store: g.store, steam: sid, mins, last: Math.max((t && t.last) || 0, ses[0] ? ses[0].at : 0, (xt && xt.last) || 0), ach: g.store === 'steam' ? ach[g.id] || null : null, gs: xt ? { got: xt.score, of: xt.max } : null, sessions: ses.slice(0, 20), custom: !!custom, bg: [...(custom ? [custom] : []), ...(DEMO ? [] : [...steam('library_hero.jpg'), ...header])], cover: DEMO ? [] : [...steam('library_600x900.jpg'), ...header], ready: !!L.launch(g), mine: g.store === 'other' };
+    return { ...base, name: g.name, key: k, store: g.store, steam: sid, mins, last: Math.max((t && t.last) || 0, ses[0] ? ses[0].at : 0, (xt && xt.last) || 0), ach: g.store === 'steam' ? ach[g.id] || null : null, gs: xt ? { got: xt.score, of: xt.max } : null, sessions: ses.slice(0, 20), custom: !!custom, bg: [...(custom ? [custom] : []), ...(DEMO ? [] : [...steam('library_hero.jpg'), ...header, ...(g.store === 'gog' ? [(gogArt[g.id] || {}).bg].filter(Boolean) : [])])], icon: !DEMO && g.exe && g.store !== 'riot' ? `rigart://a/icon/${encodeURIComponent(k)}` : null, cover: DEMO ? [] : [...steam('library_600x900.jpg'), ...header, ...[(gogArt[g.id] || {}).cover].filter(Boolean)], ready: !!L.launch(g), mine: g.store === 'other' };
   }
   function card() {
     const p = prefs.profile || (DEMO ? demo.profile : {}), sum = (o, f) => Object.values(o).reduce((n, v) => n + f(v), 0), tiles = [];
@@ -186,6 +191,13 @@ module.exports = function makeLibrary(x) {
     xboxFriends, friendBase, signIn, signCancel() { if (signing) signing.off = true; signing = null; },
     forget() { plays = []; save('plays.json', plays); },
     cardData(res) { const c = card(), rows = (games || []).map((g) => row(g, res)).sort((a, b) => b.mins - a.mins); return { ...c, top: rows.slice(0, 4).filter((r) => r.mins).map((r) => ({ name: r.name, hours: hours(r.mins), cover: r.cover, store: L.STORES[r.store] })), bg: rows[0] ? rows[0].bg : [], games: rows.length }; },
+    now: () => (playing ? { name: playing.g.name, store: playing.g.store } : null),
+    // Everything the achievements need to know, counted from what is on this PC.
+    facts() {
+      const val = Object.values, by = (f) => { const m = new Map(); for (const p of plays) { const d = new Date(p.at).toDateString(); if (!m.has(d)) m.set(d, new Set()); m.get(d).add(f(p)); } return [...m.values()].reduce((n, s) => Math.max(n, s.size), 0); }, mins = (s) => Math.floor(plays.filter((p) => p.id.startsWith(s + ':')).reduce((n, p) => n + p.mins, 0) / 60), endHour = (p) => new Date(p.at + p.mins * 6e4).getHours(), T = xbox ? xbox.titles : [];
+      return { steamId: me && !DEMO ? me.id : null, steamGames: Object.entries(ach).map(([id, a]) => ({ id, got: a.got, of: a.of })), stats: { steamAch: val(ach).reduce((n, a) => n + a.got, 0), steamHours: Math.floor(val(times).reduce((n, t) => n + t.mins, 0) / 60), steamPlayed: val(times).filter((t) => t.mins > 0).length, steamPerfect: val(ach).filter((a) => a.of > 1 && a.got === a.of).length, steamLevel: level || 0, gamerscore: xbox ? xbox.score : 0, xboxPlayed: T.length, xboxFull: T.filter((t) => t.max > 0 && t.score >= t.max).length, ...Object.fromEntries(Object.keys(L.STORES).map((s) => ['h_' + s, mins(s)])), sessions: plays.length, stores: new Set((games || []).map((g) => g.store)).size, installed: (games || []).length, days: new Set(plays.map((p) => new Date(p.at).toDateString())).size, longest: plays.reduce((n, p) => Math.max(n, p.mins), 0), night: plays.filter((p) => endHour(p) >= 2 && endHour(p) < 5).length, early: plays.filter((p) => { const h = new Date(p.at).getHours(); return h >= 5 && h < 8; }).length, coolRun: plays.filter((p) => p.mins >= 60 && p.gpuTemp != null && p.gpuTemp < 65).length, fullTilt: plays.filter((p) => p.mins >= 60 && p.gpuLoad >= 95).length, dayGames: by((p) => p.id), dayStores: by((p) => p.id.split(':')[0]), backgrounds: Object.keys(prefs.bgv || {}).length } };
+    },
+    topSteam: () => Object.entries(times).sort((a, b) => b[1].last - a[1].last).map(([id]) => ({ id, name: ((games || []).find((g) => g.store === 'steam' && g.id === id) || {}).name })).filter((g) => g.name).slice(0, 4),
     stop() { end(); if (watcher) watcher.kill(); },
   };
   return api;

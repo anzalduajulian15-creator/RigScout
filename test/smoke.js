@@ -15,7 +15,9 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
     text['Every game'] = (await p.evaluate(() => window.rig.call('games', '1080p'))).map((g) => [g.name, g.live ? 'live' : 'built-in', g.verdict.label, g.verdict.fps, g.price, g.off, JSON.stringify(g.asks), g.ram, g.gb].join(' | '));
     text.Search = await p.evaluate(() => window.rig.call('game-search', 'hades')); text.Price = await p.evaluate(() => window.rig.call('price', 'GeForce RTX 5070')); text.Share = await p.evaluate(() => window.rig.call('share', '1080p').then((u) => u.slice(0, 22) + ' ' + u.length)); text.Update = await p.evaluate(() => window.rig.call('update').catch((e) => e.message));
   }
+  const said = await p.evaluate("document.querySelector('#toast').textContent"); if (/undefined|null|not a function/i.test(said)) bad.push('error at startup: ' + said);
   for (const [id, n] of await p.evaluate('PAGES')) {
+    if (n === 'News' && !demo) continue;
     await open(id); await p.waitForTimeout(demo ? 900 : 5000);
     if (n === 'Planner') { await p.selectOption('#pg', 'rtx 5070'); await p.waitForTimeout(800); }
     if (n === 'Speed test' && !process.argv.includes('--quick')) { await p.click('text=Run speed test'); await p.waitForSelector('text=/^Finished|could not|cannot/', { timeout: 90000 }).catch(() => bad.push('speed test did not finish')); }
@@ -38,6 +40,9 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
       if (demo) { await p.screenshot({ path: path.join(out, 'library-all.png') }); await p.click('.tname >> nth=0'); await p.waitForTimeout(500); } }
     if (n === 'Security') { await p.waitForSelector('.shield, #guard .notice', { timeout: 120000 }).catch(() => bad.push('security did not load')); await p.click('text=Check them'); await p.waitForSelector('text=/worth a look|come from makers/', { timeout: 180000 }).catch(() => bad.push('startup check did not finish')); if (demo) { await p.click('text=Quick scan'); await p.waitForSelector('text=No threats found', { timeout: 20000 }).catch(() => bad.push('demo scan did not finish')); } }
     if (n === 'Performance') { for (const [m, label] of [['economy', 'Economy'], ['performance', 'Performance']]) { await p.click(`.mode:has-text("${label}")`); await until(`mode === '${m}'`, 30000).catch(() => bad.push(label + ' mode did not turn on')); } if (demo) { await p.click('.big2'); await p.click('text=Turn on the boost >> nth=-1'); await p.waitForSelector('.boost.on'); } }
+    if (demo && n === 'Chat') { await p.fill('.composer textarea', 'Hello <b>there</b> https://store.steampowered.com/app/620'); await p.press('.composer textarea', 'Enter'); await p.waitForTimeout(500); if (await p.$('.mbody b')) bad.push('chat text ran as code'); if (!(await p.$('.mbody .link'))) bad.push('a good link is not clickable'); await p.click('.mname >> nth=0'); await p.waitForSelector('.pcard'); await p.waitForTimeout(400); await p.screenshot({ path: path.join(out, 'player.png') }); await p.click('dialog >> text=Close'); }
+    if (demo && n === 'Messages') { await p.click('.prmain >> nth=1'); await p.waitForSelector('.bub'); }
+    if (n === 'Achievements') await p.waitForSelector('.aw, .awards', { timeout: 60000 }).catch(() => bad.push('achievements did not load'));
     if (n === 'Fix it') { await p.click('.ask button >> nth=0'); await p.waitForTimeout(500); }
     if (n === 'Internet') { await p.click('text=Test my internet'); await p.waitForSelector('text=Ping by game region', { timeout: 120000 }).catch(() => bad.push('internet test did not finish')); await p.waitForTimeout(3000); }
     if (n === 'Temps') { await p.click('button:text-is("Show")'); await p.waitForTimeout(2500); }

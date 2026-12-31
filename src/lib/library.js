@@ -51,6 +51,12 @@ function exe(g) {
 const BNET = { prometheus: 'Pro', wow: 'WoW', wow_classic: 'WoW', hs_beta: 'WTCG', diablo3: 'D3', fenris: 'Fen', osi: 'OSI', s1: 'S1', s2: 'S2', heroes: 'Hero', auks: 'AUKS', odin: 'ODIN', w3: 'W3' };
 const plain = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[™®©\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/\b(standard|deluxe|ultimate|gold|premium|definitive|complete|game of the year|goty) edition\b|\bedition\b|\bfor windows\b|\bpc\b|\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
 const sameGame = (a, b) => { const x = plain(a); return x.length > 1 && x === plain(b); };
+// The closest title in a list of search results: the same name, or the same words in another form (II for 2, no subtitle).
+const loose = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[™®©\u0300-\u036f'’]/g, '').replace(/\b(the|a|of|and|edition|remastered|deluxe|ultimate|standard|definitive|complete)\b/g, ' ').replace(/\biii\b/g, '3').replace(/\bii\b/g, '2').replace(/\biv\b/g, '4').replace(/\bvi\b/g, '6').replace(/\bvii\b/g, '7').replace(/\bv\b/g, '5').split(/[^a-z0-9]+/).filter(Boolean);
+function bestMatch(name, items) {
+  const same = items.find((i) => sameGame(i.name, name)); if (same) return same; const a = loose(name); if (!a.length) return null; const nums = (w) => w.filter((x) => /^\d+$/.test(x)).join();
+  let best = null, top = 0; for (const i of items) { const b = loose(i.name), both = a.filter((w) => b.includes(w)).length, s = both / Math.max(a.length, b.length); if (nums(a) === nums(b) && s > top && !/soundtrack|demo|dlc|pack|playtest|season pass/i.test(i.name)) { top = s; best = i; } } return top >= .74 ? best : null;
+}
 // What xbl.io sends for an account. It is unofficial, so nothing about its shape is taken for granted.
 function settingsOf(j) {
   const s = {}; const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 6) return; if (typeof o.id === 'string' && 'value' in o) s[o.id.toLowerCase()] = String(o.value); for (const v of Object.values(o)) walk(v, d + 1); }; walk(j, 0); return s;
@@ -69,4 +75,4 @@ function sessionRow(id, from, to, seen, judged) {
   const r = (v) => (v == null || !Number.isFinite(v) ? null : Math.round(v)), st = judged.stats || {};
   return { id, at: from, mins: Math.max(1, Math.round((to - from) / 6e4)), cpuTemp: r(st.cpuTemp), gpuTemp: r(st.gpuTemp), cpuLoad: r(st.cpuLoad), gpuLoad: r(st.gpuLoad), limit: judged.part || null, title: judged.title, tips: (judged.side || []).slice(0, 4), n: seen };
 }
-module.exports = { STORES, vdf, steamUser, steamTimes, steamAchievements, launch, plain, sameGame, xboxAccount, setting, xboxTitles, sessionRow };
+module.exports = { STORES, vdf, steamUser, steamTimes, steamAchievements, launch, plain, sameGame, bestMatch, xboxAccount, setting, xboxTitles, sessionRow };

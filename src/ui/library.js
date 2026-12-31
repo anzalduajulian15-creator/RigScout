@@ -74,7 +74,7 @@ async function startGame(g) { const r = await attempt(() => call('play', g.key))
 let starting = null;
 function tile(g) {
   const plays = S.set.coverPlays && g.ready;
-  return h('div', { cls: 'tile', style: `--p:var(--${paint(g.name)})` }, h('button', { cls: 'cover', 'aria-label': plays ? `Play ${g.name}` : `Open ${g.name}`, onclick: async () => { openGame(g); if (plays) { await startGame(g); render(); } } }, h('i', { 'aria-hidden': 'true' }, g.name.slice(0, 1)), h('span', null, g.name), picture(g.cover), plays && h('span', { cls: 'go', 'aria-hidden': 'true' }, h('svg', { viewBox: '0 0 20 20' }, h('path', { d: 'M5 2.5v15l12.5-7.5z', fill: 'currentColor' })))),
+  return h('div', { cls: 'tile', style: `--p:var(--${paint(g.name)})` }, h('button', { cls: 'cover', 'aria-label': plays ? `Play ${g.name}` : `Open ${g.name}`, onclick: async () => { openGame(g); if (plays) { await startGame(g); render(); } } }, h('i', { 'aria-hidden': 'true' }, g.name.slice(0, 1)), h('span', null, g.name), picture(g.icon ? [g.icon] : [], 'cicon'), picture(g.cover), plays && h('span', { cls: 'go', 'aria-hidden': 'true' }, h('svg', { viewBox: '0 0 20 20' }, h('path', { d: 'M5 2.5v15l12.5-7.5z', fill: 'currentColor' })))),
     h('button', { cls: 'tname', 'aria-label': `${g.name}: results and settings`, onclick: () => openGame(g) }, g.name), h('span', { cls: 'small soft' }, time(g.mins)), libStore === 'all' && h('span', { cls: 'small tstore ' + (svc(g.store) ? 'svd-' + svc(g.store) : ''), style: svc(g.store) ? null : tint(g.store) }, lib.names[g.store]));
 }
 const EMPTY = { all: 'Install a game from any store, or add one yourself, and it shows up here.', xbox: 'Install a game from the Xbox app and it shows up here.', other: 'Add any game that did not come from a store.' };
@@ -87,6 +87,7 @@ function bladeBody() {
     h('div', { cls: 'row' }, h('input', { type: 'search', placeholder: 'Find a game', 'aria-label': 'Find a game', value: libQ, oninput: (e) => { libQ = e.target.value; const b = $('#blade'); b.replaceChildren(...bladeBody().flat(9).filter(Boolean)); const i = b.querySelector('input'); i.focus(); i.setSelectionRange(libQ.length, libQ.length); } }),
       sel({ 'aria-label': 'Sort by', onchange: (e) => { libSort = e.target.value; render(); } }, [['last', 'Last played'], ['mins', 'Most played'], ['name', 'Name']], libSort), ['all', 'other'].includes(libStore) && h('button', { cls: 'btn quiet', onclick: async () => { const k = await attempt(() => call('library-add')); if (k) { libStore = 'other'; libOpen = k; await loadLib(); } } }, 'Add a game'))),
     hits.length ? h('div', { cls: 'tiles' }, hits.map(tile)) : h('p', { cls: 'soft', style: 'margin-top:20px' }, libQ ? 'No game here has that name.' : EMPTY[libStore] || `Install a game from ${lib.names[libStore]} and it shows up here.`),
+    !libQ && !(libStore === 'other') && newsStrip(libStore),
     away.length > 0 && h('section', null, h('h3', null, 'Played on your Xbox account'), h('div', { cls: 'away' }, away.map((x) => h('div', null, h('b', null, x.name), h('span', { cls: 'soft small' }, `${x.score.toLocaleString('en-US')} of ${x.max.toLocaleString('en-US')} Gamerscore`), h('div', { cls: 'bar' }, h('i', { style: `width:${x.max ? Math.min(100, x.score / x.max * 100) : 0}%` }))))))];
 }
 function gameView(g) {
