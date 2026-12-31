@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, net: webNet, safeStorage, Menu, clip
 const { spawn, execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
-const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { everyPart } = require('./lib/parts'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
+const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { everyPart } = require('./lib/parts'), T = require('./lib/tuner'), { check: driverCheck } = require('./lib/driver'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
 const REPO = 'anzalduajulian15-creator/RigScout';
 
 const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
@@ -20,11 +20,11 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
 let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
-let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null;
+let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null;
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
 // Game pictures reach the window through this, so it never handles file paths.
-protocol.registerSchemesAsPrivileged([{ scheme: 'rigart', privileges: { standard: true, secure: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'rigart', privileges: { standard: true, secure: true } }, { scheme: 'rigclip', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: false } }]);
 
 // A debugging port would let any other program drive this window, so an installed copy refuses to open with one.
 const debugged = app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk'].some((x) => app.commandLine.hasSwitch(x));
@@ -43,7 +43,8 @@ function start() {
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
   care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
   frames = require('./frames')({ NATIVE, PS, psArgs, DEMO, send: (ch, v) => { send(ch, v); if (ch === 'fps') sh.fps(v); }, settings: () => sh.settings() }); repair = require('./repair')({ PS, psArgs, DEMO, send });
-  lib = require('./library')({ onGame: (on) => care.power.game(on), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  clips = require('./clips')({ app, prefs, savePrefs, win: () => win, PS, psArgs, DEMO });
+  lib = require('./library')({ onGame: (on) => care.power.game(on), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
   talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', mayUse: (...a) => journey.mayUse(...a), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
   journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', talk: () => talk.counts(), claim: (...a) => talk.claim(...a), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
@@ -182,6 +183,7 @@ function gameRow(g, res, installed) {
   const asks = x.asks || { min: { gpu: show(g.minGpu), cpu: show(g.minCpu) }, rec: { gpu: show(g.recGpu), cpu: show(g.recCpu) } };
   return { name: x.name || g.name, appid: g.appid || null, image: x.image || null, price: x.price || null, off: x.off || 0, live: !!x.live, asks, ram: [x.minRam, x.recRam], gb: x.gb ? Math.max(1, Math.round(x.gb)) : null, installed: !!installed, verdict: A.gameVerdict(x, rig, res) };
 }
+const tuned = (g, r, last) => ({ ...g, tune: rig ? T.best(g, rig, r, last) : null });
 
 // ---- Deals ----
 const FEEDS = [['Tom\u2019s Hardware', 'https://www.tomshardware.com/feeds/tag/deals'], ['Slickdeals', 'https://feeds.feedburner.com/SlickdealsnetFP']];
@@ -236,10 +238,16 @@ const on = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFram
 on('scan', async () => { rig = applyOverride(A.describe(await scan())); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
-  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0), parts: everyPart(rig, live, r, A.upgrades(rig, r, +budget || 0), prefs.own, hottest()) };
+  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0), parts: everyPart(rig, live, r, A.upgrades(rig, r, +budget || 0), prefs.own, hottest()), driver: driverCheck(rig.gpu) };
 });
 // The hottest minute of the last day says more about cooling than this moment does.
 const hottest = () => { const from = Date.now() - 864e5, x = history.filter((y) => y[0] >= from), top = (k) => { const v = x.map((y) => y[k]).filter((z) => z != null); return v.length ? Math.max(...v) : null; }; return { cpu: top(1), gpu: top(2) }; };
+on('clips', () => clips.list());
+on('clip-show', (id) => clips.show(id));
+on('clip-copy', (id) => clips.copy(id));
+on('clip-remove', (id) => clips.remove(id));
+on('clip-folder', (clear) => clips.folder(!!clear));
+on('big', (yes) => { if (!win) return false; win.setFullScreen(!!yes); win.webContents.setZoomFactor(yes ? 1.3 : 1); return !!yes; });
 on('own-psu', (w, old) => { const n = +w; prefs.own = { psu: [350, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200].includes(n) ? n : 0, old: !!old }; savePrefs(); return prefs.own; });
 on('fps-status', () => frames.status());
 on('fps-allow', (yes) => frames.allow(yes !== false));
@@ -251,10 +259,10 @@ on('games', (res) => {
   const lib = steamLibrary(), mine = new Set(lib.map((g) => g.appid)), known = new Set(GAMES.map((g) => g.appid)), r = resOf(res);
   if (!DEMO) fillGames();
   const extra = (prefs.extra || []).filter((g) => !known.has(g.appid) && !mine.has(g.appid));
-  return [...[...myGames(), ...extra].map((g) => ({ ...gameRow(g, r, false), own: true })), ...lib.filter((g) => !known.has(g.appid)).map((g) => gameRow(g, r, true)), ...GAMES.map((g) => gameRow(g, r, mine.has(g.appid)))];
+  return [...[...myGames(), ...extra].map((g) => ({ ...gameRow(g, r, false), own: true })), ...lib.filter((g) => !known.has(g.appid)).map((g) => gameRow(g, r, true)), ...GAMES.map((g) => gameRow(g, r, mine.has(g.appid)))].map((g) => tuned(g, r));
 });
 on('game-search', async (q) => { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(String(q).slice(0, 80))); return (r.items || []).filter((x) => x.type === 'app').slice(0, 8).map((x) => ({ id: x.id, name: x.name })); });
-on('game-check', async (id, res) => { const g = await fetchGame(id); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return gameRow({ ...g, appid: String(id) }, resOf(res), false); });
+on('game-check', async (id, res) => { const g = await fetchGame(id); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return tuned(gameRow({ ...g, appid: String(id) }, resOf(res), false), resOf(res)); });
 on('deals', (force) => deals(force));
 on('price', (name) => priceFor(String(name)));
 on('save-key', (k) => {

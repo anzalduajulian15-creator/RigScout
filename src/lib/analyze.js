@@ -130,7 +130,7 @@ function gameVerdict(game, s, res) {
   else if (Math.min(limGpu, limCpu) >= 0.95) { level = 'high'; label = 'High settings'; }
   else if (Math.min(limGpu, limCpu) >= 0.6) { level = 'med'; label = 'Medium settings'; }
   else { level = 'low'; label = 'Low settings'; }
-  return { level, label, fps: level === 'no' ? null : Math.min(fps, 300), limiter, notes };
+  return { level, label, fps: level === 'no' ? null : Math.min(fps, 300), limiter, notes, card: Math.round((game.target || 60) * limGpu), chip: Math.round((game.target || 60) * limCpu) };
 }
 
 function upgrades(s, res, budget) {

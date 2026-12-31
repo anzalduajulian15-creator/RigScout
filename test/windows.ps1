@@ -136,3 +136,7 @@ Remove-LocalUser 'framer'
 foreach ($r in @('dns', 10), @('sound', 10), @('drive', 0)) { RunScript 'repair.ps1' @('-Action', $r[0]) | Out-Null; "repair $($r[0]): $LASTEXITCODE" }
 $junk = "$env:LOCALAPPDATA\D3DSCache\rigtest"; New-Item -ItemType Directory -Force $junk | Out-Null; Set-Content "$junk\old.bin" 'x'; $out = 'C:\RigScoutTest\outside'; New-Item -ItemType Directory -Force $out | Out-Null; Set-Content "$out\keep.txt" 'x'; cmd /c mklink /J "$junk\link" $out | Out-Null
 RunScript 'repair.ps1' @('-Action', 'shaders') | Out-Null; Check (-not (Test-Path "$junk\old.bin") -and (Test-Path "$out\keep.txt")) 'graphics leftovers are cleared and links are never followed'; cmd /c rmdir "$junk\link"
+
+# Clips: the recorder's state is read, and a clip can be pasted somewhere else.
+$c = RunScript 'clips.ps1' @('-Action', 'state'); $c; Check ($null -ne ($c | ConvertFrom-Json).back) 'the Windows recorder state is read'
+$clip = 'C:\RigScoutTest\My clip & more.mp4'; Set-Content $clip 'x'; RunScript 'clips.ps1' @('-Action', 'copy', '-Data', [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($clip))) | Out-Null; "copy: $LASTEXITCODE"; $got = @(Get-Clipboard -Format FileDropList -ErrorAction SilentlyContinue); "clipboard: $got"; Check ($LASTEXITCODE -eq 0) 'a clip is copied'

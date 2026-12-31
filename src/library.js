@@ -154,6 +154,8 @@ module.exports = function makeLibrary(x) {
     const own = ses.reduce((n, p) => n + p.mins, 0), mins = t ? t.mins : own, custom = DEMO ? g.bg : fs.existsSync(artFile(k)) ? `rigart://a/bg/${encodeURIComponent(k)}?${(prefs.bgv || {})[k] || 0}` : null;
     const steam = (n) => (sid ? [`rigart://a/${n === 'library_hero.jpg' ? 'hero' : 'cover'}/${encodeURIComponent(k)}`, `https://cdn.cloudflare.steamstatic.com/steam/apps/${sid}/${n}`] : []), base = x.gameRow({ ...(x.builtIn(g.name, sid) || {}), name: g.name, appid: sid }, res, true);
     const header = base.image ? [base.image] : [];
+    // A settled session is the best guide, so skip very short ones.
+    const real = ses.find((p) => p.fps && p.mins >= 3); Object.assign(base, x.tuned({ ...base, name: g.name }, res, real && { fps: real.fps, limit: real.limit }));
     return { ...base, name: g.name, key: k, store: g.store, steam: sid, mins, last: Math.max((t && t.last) || 0, ses[0] ? ses[0].at : 0, (xt && xt.last) || 0), ach: g.store === 'steam' ? ach[g.id] || null : null, gs: xt ? { got: xt.score, of: xt.max } : null, sessions: ses.slice(0, 20), custom: !!custom, bg: [...(custom ? [custom] : []), ...(DEMO ? [] : [...steam('library_hero.jpg'), ...header, ...(g.store === 'gog' ? [(gogArt[g.id] || {}).bg].filter(Boolean) : [])])], icon: !DEMO && g.exe && g.store !== 'riot' ? `rigart://a/icon/${encodeURIComponent(k)}` : null, cover: DEMO ? [] : [...steam('library_600x900.jpg'), ...header, ...[(gogArt[g.id] || {}).cover].filter(Boolean)], ready: !!L.launch(g), mine: g.store === 'other' };
   }
   function card() {

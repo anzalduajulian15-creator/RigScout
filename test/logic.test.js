@@ -213,3 +213,23 @@ t('service status and contact list', () => {
   const c = require('../src/lib/contacts').makeContacts(); c.note('https://store.steampowered.com/x?q=secret'); c.note('file:///C:/x'); c.note('nonsense'); c.note('https://steampowered.com.evil.example/'); const l = c.list(); a.equal(l.length, 2); a.ok(!JSON.stringify(l).includes('secret')); a.equal(l.find((x) => /evil/.test(x.host)).why, 'Other');
 });
 t('repairs explain every ending', () => { const R = require('../src/repair')({ PS: '', psArgs: () => [], DEMO: true, send() {} }); for (const r of R.list().list) for (const c of [0, 10, 11, 12, 13, 20, 1]) a.ok(R.read(r.id, c).text.length > 4, r.id + c); a.rejects(() => R.run('format')); });
+
+t('best settings fit the card, the screen and the game', () => {
+  const T = require('../src/lib/tuner'), P = require('../src/lib/plan'), base = A.describe(structuredClone(D.scan)), r = (gpu, cpu = 'Ryzen 7 9800X3D', hz = 144) => { const x = P.withParts(base, { gpu, cpu, ram: 32 }); x.screen = { width: 2560, height: 1440, hz }; return x; };
+  const go = (name, rig, res = '1440p', m) => { const g = games.find((x) => x.name === name); return T.best({ name, verdict: A.gameVerdict(g, rig, res) }, rig, res, m); }, of = (b, n) => (b.list.find((x) => x.name === n) || {}).set;
+  const weak = go('Cyberpunk 2077', r('gtx 1650')); a.equal(of(weak, 'Ray tracing'), 'Off'); a.equal(of(weak, 'DLSS'), undefined); a.ok(of(weak, 'FSR')); a.match(of(weak, 'Textures'), /Low/);
+  const strong = go('Cyberpunk 2077', r('rtx 5090')); a.equal(of(strong, 'Overall quality'), 'Ultra'); a.match(of(strong, 'Ray tracing'), /On/); a.equal(of(strong, 'Textures'), 'Ultra');
+  const cs = go('Counter-Strike 2', r('rtx 3060', 'Ryzen 5 3600')); a.equal(cs.goal, 144); a.equal(of(cs, 'NVIDIA Reflex'), 'On'); a.equal(of(cs, 'Frame generation'), undefined); a.equal(of(go('Elden Ring', r('rtx 4070', undefined, 60)), 'V-Sync'), 'On');
+  const m = go('Elden Ring', r('rtx 3060'), '1440p', { fps: 41, limit: 'cpu' }); a.ok(m.real && m.fps === 41 && m.limit === 'processor' && of(m, 'Crowds, traffic and physics'));
+  for (const gpu of P.gpuList().map((x) => x.id)) for (const g of games) for (const res of ['1080p', '4K']) { const b = T.best({ name: g.name, verdict: A.gameVerdict(g, r(gpu), res) }, r(gpu), res); a.ok(b && b.list.length >= 3 && b.list.every((x) => x.set && x.why), gpu + g.name); }
+});
+t('driver age in plain words', () => {
+  const { check, friendly } = require('../src/lib/driver'), { linkAllowed } = require('../src/lib/guard'), at = (d) => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10); a.equal(friendly('NVIDIA GeForce RTX 3060', '32.0.15.6094'), '560.94'); a.equal(friendly('AMD Radeon RX 9070', '32.0.21013.1000'), '32.0.21013.1000');
+  for (const [d, s] of [[10, 'fresh'], [150, 'aging'], [500, 'old']]) { const c = check({ name: 'AMD Radeon RX 6600', driver: '1', driverDate: at(d) }); a.equal(c.state, s); a.ok(linkAllowed(c.url)); } a.equal(check({ name: 'Matrox' }), null);
+});
+t('clips are found, named and served in parts', async () => {
+  const fs = require('fs'), os = require('os'), path = require('path'), C = require('../src/lib/clips'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'rig')), put = (f, n = 6e4) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), Buffer.alloc(n, 7)); };
+  put('Captures/Halo Infinite 2026-12-30 21-04-11.mp4'); put('Elden Ring/Elden Ring 2026.12.29 - 20.11.02.07.DVR.mp4'); put('notes.txt'); put('tiny.mp4', 10); put('a/b/c/deep.mp4'); try { fs.symlinkSync('/etc', path.join(d, 'link')); } catch { /* not allowed here */ }
+  const l = C.find([d, d]); a.deepEqual(l.map((x) => x.name).sort(), ['Elden Ring', 'Halo Infinite']); a.deepEqual(l.map((x) => x.from).sort(), ['NVIDIA', 'Windows']);
+  const r = C.serve(l[0].file, 'bytes=10-19'); a.equal(r.status, 206); a.equal((await r.arrayBuffer()).byteLength, 10); a.equal(C.serve(l[0].file, 'bytes=999999-').status, 416); a.equal(C.serve(l[0].file, 'bytes=-5').headers.get('content-length'), '5'); a.equal(C.serve(l[0].file).status, 200); fs.rmSync(d, { recursive: true });
+});
