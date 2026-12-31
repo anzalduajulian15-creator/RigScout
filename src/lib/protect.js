@@ -1,0 +1,25 @@
+// Turns what Windows says about its protection into a verdict and plain advice.
+const day = 864e5;
+function judge(s, now = Date.now()) {
+  const d = s.defender || {}, others = (s.products || []).filter((p) => !/defender/i.test(p.name)), other = others.find((p) => p.on), guarded = !!(other || (d.on && d.live)), checks = [], add = (id, ok, title, text, go, level = 'warn') => checks.push({ id, ok, title, text, go, level: ok ? 'good' : level });
+  add('av', guarded, guarded ? `Virus protection is on${other ? `, from ${other.name}` : ''}` : 'Virus protection is off', other ? 'Windows steps back while another antivirus runs. You never need two.' : guarded ? 'Windows checks every file as you open it. It is free and built in.' : 'Nothing is checking files as you open them. Turn on Real-time protection.', 'threat', 'bad');
+  if (!other && s.defender) add('defs', d.defsDays <= 7, d.defsDays <= 7 ? 'Virus list is up to date' : `Virus list is ${d.defsDays} days old`, d.defsDays <= 7 ? (d.defsDays <= 0 ? 'Updated today.' : `Updated ${d.defsDays} day${d.defsDays > 1 ? 's' : ''} ago.`) : 'New viruses appear every day. Press Update virus list below.', null);
+  if (s.firewall != null) add('fire', s.firewall, s.firewall ? 'Firewall is on' : 'Firewall is off', s.firewall ? 'It blocks strangers on your network from reaching this PC.' : 'Turn it on for every network type.', 'firewall', 'bad');
+  if (s.updateDays != null) add('update', s.updateDays <= 45, s.updateDays <= 45 ? 'Windows is getting updates' : `No Windows update for ${s.updateDays} days`, s.updateDays <= 45 ? `Last one ${s.updateDays} day${s.updateDays === 1 ? '' : 's'} ago.` : 'Most break-ins use holes that an update already closed.', 'update');
+  if (s.uac != null) add('uac', s.uac, s.uac ? 'Windows asks before big changes' : 'Windows does not ask before big changes', s.uac ? 'Programs need your yes to change the system.' : 'Any program can change the system without telling you. Set User Account Control back to its default.', 'uac', 'bad');
+  if (s.smartscreen != null) add('smart', s.smartscreen, s.smartscreen ? 'Download checks are on' : 'Download checks are off', s.smartscreen ? 'Windows warns you about unknown downloads.' : 'Turn on Check apps and files.', 'apps-browser');
+  if (s.secureBoot != null) add('boot', s.secureBoot, s.secureBoot ? 'Secure Boot is on' : 'Secure Boot is off', s.secureBoot ? 'Nothing can slip in before Windows starts. Some games need this too.' : 'Some games with anti-cheat need it. It is a setting in your motherboard\u2019s BIOS.', 'device', 'info');
+  if (s.remoteDesktop) add('rdp', false, 'Remote Desktop is on', 'Other PCs can try to sign in to this one. Turn it off unless you use it.', 'remote');
+  if (s.guest) add('guest', false, 'The guest account is on', 'Anyone at this PC can sign in without a password.', 'accounts');
+  if (s.proxy) add('proxy', false, 'A proxy is set', 'Your web traffic goes through another computer. Malware sometimes sets this. Turn it off if you did not.', 'proxy');
+  if (s.exclusions && s.exclusions.length) add('skip', false, `${s.exclusions.length} place${s.exclusions.length > 1 ? 's are' : ' is'} skipped by virus scans`, `Malware adds these to hide. Remove any you do not know: ${s.exclusions.slice(0, 4).join(', ')}`, 'threat');
+  const active = (s.threats || []).filter((t) => !t.handled), bad = checks.filter((c) => c.level === 'bad'), warn = checks.filter((c) => c.level === 'warn'), last = Math.max(d.quick || 0, d.full || 0);
+  const old = !other && s.defender && now - last > 14 * day;
+  const level = active.length || bad.length ? 'bad' : warn.length || old ? 'warn' : 'good';
+  return { level, title: active.length ? `${active.length} threat${active.length > 1 ? 's' : ''} still need${active.length > 1 ? '' : 's'} you` : bad.length ? 'Your PC has a gap in its protection' : warn.length ? 'Protected, with a few things to tidy' : old ? 'Protected, but due for a scan' : 'Your PC is protected', checks: checks.sort((a, b) => ['bad', 'warn', 'info', 'good'].indexOf(a.level) - ['bad', 'warn', 'info', 'good'].indexOf(b.level)), active, handled: (s.threats || []).filter((t) => t.handled), other: other ? other.name : null, canScan: !!s.defender && d.on && !other, last: last || null };
+}
+const WHY = { pretend: 'It uses the name of a Windows program but sits in the wrong place.', place: 'It starts from a temporary or downloads folder.', script: 'It starts a script instead of a normal program.', unsigned: 'Its maker did not sign it, so Windows cannot say who made it.' };
+function startup(items) {
+  return [].concat(items || []).map((i) => { const why = [].concat(i.why || []), n = (why.includes('pretend') ? 3 : 0) + (why.includes('script') ? 2 : 0) + (why.includes('place') ? 2 : 0) + (why.includes('unsigned') ? 1 : 0); return { name: i.name, file: i.file, maker: i.maker || null, there: !!i.there, why: why.map((w) => WHY[w]).filter(Boolean), level: n >= 3 ? 'bad' : n ? 'warn' : 'good' }; }).filter((i) => i.level !== 'good').sort((a, b) => (a.level === 'bad' ? 0 : 1) - (b.level === 'bad' ? 0 : 1));
+}
+module.exports = { judge, startup };

@@ -6,17 +6,17 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
   const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(exe ? [] : [path.join(__dirname, '..')]), ...(demo ? ['--demo'] : [])];
   const app = await _electron.launch({ executablePath: exe || require('electron'), args, timeout: 60000 });
   const p = await app.firstWindow(); p.on('pageerror', (e) => bad.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/net::|Failed to load resource/.test(m.text())) bad.push(m.text()); });
-  await p.waitForSelector('.map', { timeout: 150000 }); await p.waitForTimeout(demo ? 3000 : 25000);
+  const ready = () => p.waitForFunction('!!S.a && S.page', null, { timeout: 150000 }), open = (id) => p.evaluate(`show('${id}')`); await ready(); await p.waitForTimeout(demo ? 3000 : 25000);
   const text = {};
   if (process.argv.includes('--parts')) {
     // Stand-in parts for a test machine that has no graphics card, so live Steam data gets real answers.
-    await p.evaluate(() => window.rig.call('settings', { gpuAs: 'rtx 3060', cpuAs: 'Ryzen 5 5600X' })); await p.click('text=Scan again'); await p.waitForSelector('.map', { timeout: 150000 });
-    await p.click('nav > button:text-is("Can I run it")'); await p.waitForTimeout(75000);
+    await p.evaluate(() => window.rig.call('settings', { gpuAs: 'rtx 3060', cpuAs: 'Ryzen 5 5600X' })); await p.evaluate("S.a = null; boot('overview')"); await ready();
+    await open('games'); await p.waitForTimeout(75000);
     text['Every game'] = (await p.evaluate(() => window.rig.call('games', '1080p'))).map((g) => [g.name, g.live ? 'live' : 'built-in', g.verdict.label, g.verdict.fps, g.price, g.off, JSON.stringify(g.asks), g.ram, g.gb].join(' | '));
     text.Search = await p.evaluate(() => window.rig.call('game-search', 'hades')); text.Price = await p.evaluate(() => window.rig.call('price', 'GeForce RTX 5070')); text.Share = await p.evaluate(() => window.rig.call('share', '1080p').then((u) => u.slice(0, 22) + ' ' + u.length)); text.Update = await p.evaluate(() => window.rig.call('update').catch((e) => e.message));
   }
-  for (const n of await p.$$eval('nav button[class=""], nav > button', (b) => b.map((x) => x.textContent))) {
-    await p.click(`nav > button:text-is("${n}")`); await p.waitForTimeout(demo ? 900 : 5000);
+  for (const [id, n] of await p.evaluate('PAGES')) {
+    await open(id); await p.waitForTimeout(demo ? 900 : 5000);
     if (n === 'Planner') { await p.selectOption('#pg', 'rtx 5070'); await p.waitForTimeout(800); }
     if (n === 'Speed test' && !process.argv.includes('--quick')) { await p.click('text=Run speed test'); await p.waitForSelector('text=/^Finished|could not|cannot/', { timeout: 90000 }).catch(() => bad.push('speed test did not finish')); }
     if (n === 'VPN') { if (demo) { await p.click('.power'); await p.waitForSelector('text=Should you game with it on?'); await p.waitForTimeout(4500); } else await p.waitForTimeout(8000); }
@@ -26,15 +26,18 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
       if (!g) bad.push('the stand-in game was not found'); else {
         await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, path.join(__dirname, '..', 'docs', 'overview.png'));
         await p.waitForTimeout(4000); text['Cover art'] = await p.evaluate(() => [...document.querySelectorAll('.tile')].map((t) => { const i = t.querySelector('img'); return t.querySelector('.tname').textContent + ': ' + (i ? i.src.slice(0, 80) + ' ' + i.naturalWidth : 'none'); })); if (!text['Cover art'].some((x) => /Hades: https.* [1-9]/.test(x))) bad.push('no cover art from Steam: ' + text['Cover art']);
-        await p.click('.tile:has-text("Hades")'); await p.click('text=Change background'); await p.waitForTimeout(3000);
+        await p.click('.tname:text-is("Hades")'); await p.click('text=Change background'); await p.waitForTimeout(3000);
         const art = await p.evaluate(() => { const i = document.querySelector('.hero img'); return i && [i.src.slice(0, 40), i.naturalWidth]; }); if (!art || !art[0].startsWith('rigart:') || !art[1]) bad.push('background did not show: ' + art);
         await p.click('.play'); await p.waitForSelector('text=Playing now', { timeout: 60000 }).catch(() => bad.push('the running game was not noticed')); await p.screenshot({ path: path.join(out, 'playing.png') });
         for (let i = 0; i < 30 && !(await one()).sessions.length; i++) await p.waitForTimeout(5000);
         const ses = (await one()).sessions[0]; text.Session = ses; if (!ses || ses.mins < 1 || ses.n < 10) bad.push('the session was not saved: ' + JSON.stringify(ses)); await p.waitForTimeout(1500);
         const card = await p.evaluate(() => window.rig.call('card-share', '1080p').then((u) => u.length)); text.Card = card; if (card < 50000) bad.push('gamer card picture is empty');
         const key = await p.evaluate(() => window.rig.call('card-xbox', 'not-a-real-key-000').then(() => 'accepted', (e) => e.message)); text['Wrong Xbox key'] = key;
+        const X = require('../src/lib/xbox'); text['Microsoft sign-in with a made-up ID'] = await X.begin(async (u, o) => { const r = await fetch(u, o); return { status: r.status, json: await r.json() }; }, '11111111-2222-3333-4444-555555555555').catch((e) => e.message); text['Steam level'] = await fetch('https://steamcommunity.com/miniprofile/22202/json').then((r) => r.json()).then((j) => j.level, (e) => e.message);
       } }
-      if (demo) { await p.screenshot({ path: path.join(out, 'library-all.png') }); await p.click('.tile >> nth=0'); await p.waitForTimeout(500); } }
+      if (demo) { await p.screenshot({ path: path.join(out, 'library-all.png') }); await p.click('.tname >> nth=0'); await p.waitForTimeout(500); } }
+    if (n === 'Security') { await p.waitForSelector('.shield, #guard .notice', { timeout: 120000 }).catch(() => bad.push('security did not load')); await p.click('text=Check them'); await p.waitForSelector('text=/worth a look|come from makers/', { timeout: 180000 }).catch(() => bad.push('startup check did not finish')); if (demo) { await p.click('text=Quick scan'); await p.waitForSelector('text=No threats found', { timeout: 20000 }).catch(() => bad.push('demo scan did not finish')); } }
+    if (n === 'Performance') { for (const [m, label] of [['economy', 'Economy'], ['performance', 'Performance']]) { await p.click(`.mode:has-text("${label}")`); await p.waitForFunction(`mode === '${m}'`, null, { timeout: 30000 }).catch(() => bad.push(label + ' mode did not turn on')); } if (demo) { await p.click('.big2'); await p.click('text=Turn on the boost >> nth=-1'); await p.waitForSelector('.boost.on'); } }
     if (n === 'Fix it') { await p.click('.ask button >> nth=0'); await p.waitForTimeout(500); }
     if (n === 'Internet') { await p.click('text=Test my internet'); await p.waitForSelector('text=Ping by game region', { timeout: 120000 }).catch(() => bad.push('internet test did not finish')); await p.waitForTimeout(3000); }
     if (n === 'Temps') { await p.click('button:text-is("Show")'); await p.waitForTimeout(2500); }

@@ -1,13 +1,13 @@
 // The game library: finds games, starts them, records each session, and keeps the gamer card.
 const { shell, dialog, nativeImage, protocol, safeStorage } = require('electron');
 const { spawn, execFile } = require('child_process'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const L = require('./lib/library'), A = require('./lib/analyze'), { readCapped } = require('./lib/guard');
+const L = require('./lib/library'), A = require('./lib/analyze'), { readCapped } = require('./lib/guard'), X = require('./lib/xbox');
 const SYS = process.env.SystemRoot || 'C:\\Windows';
 
 module.exports = function makeLibrary(x) {
   const { app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO } = x, demo = DEMO ? require('./lib/demo').library : null;
   const artDir = path.join(app.getPath('userData'), 'art'), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
-  let games = null, stores = [], errors = [], found = 0, busy = null, me = null, times = {}, ach = {}, playing = null, watcher = null, watched = '';
+  let level = null, signing = null, games = null, stores = [], errors = [], found = 0, busy = null, me = null, times = {}, ach = {}, playing = null, watcher = null, watched = '';
   let plays = DEMO ? demo.plays : load('plays.json', []), xbox = DEMO ? demo.xbox : load('xbox.json', null);
   const keyOf = (g) => g.store + ':' + g.id, byKey = (k) => (games || []).find((g) => keyOf(g) === k), mine = () => prefs.mine || [];
   const steamRoot = () => (x.rig() && x.rig().steamPath ? path.normalize(x.rig().steamPath) : null);
@@ -19,6 +19,8 @@ module.exports = function makeLibrary(x) {
     me = L.steamUser(read(path.join(root, 'config', 'loginusers.vdf'))); if (!me) return;
     const u = path.join(root, 'userdata', me.folder, 'config'); times = L.steamTimes(read(path.join(u, 'localconfig.vdf'))); ach = L.steamAchievements(read(path.join(u, 'librarycache', 'achievement_progress.json')));
   }
+  // Steam's level is on the same public card people see when they hover over a name.
+  async function steamLevel() { if (DEMO || !me || level) return; try { const j = await get(`https://steamcommunity.com/miniprofile/${me.folder}/json`); const n = +j.level; if (Number.isInteger(n) && n >= 0 && n < 1e5) { level = n; send('library-changed'); } } catch { /* a private profile simply shows no level */ } }
   function refresh(force) {
     if (busy) return busy; if (games && !force && Date.now() - found < 5 * 6e4) return Promise.resolve();
     busy = (async () => {
@@ -26,7 +28,7 @@ module.exports = function makeLibrary(x) {
       readSteam(); const steam = x.steamLibrary(), rest = process.platform === 'win32' ? await others() : { games: [], stores: [], errors: [] }, seen = new Set();
       stores = [...(steamRoot() ? ['steam'] : []), ...rest.stores]; errors = rest.errors;
       games = [...steam.map((g) => ({ store: 'steam', id: g.appid, name: g.name, dir: g.dir })), ...rest.games, ...mine().map((g) => ({ ...g, store: 'other', dir: g.exe }))].filter((g) => L.STORES[g.store] && g.id && !seen.has(keyOf(g)) && seen.add(keyOf(g)));
-      found = Date.now(); watch(); fillArt();
+      found = Date.now(); watch(); fillArt(); steamLevel();
     })().finally(() => { busy = null; });
     return busy;
   }
@@ -60,7 +62,7 @@ module.exports = function makeLibrary(x) {
     const none = () => new Response(null, { status: 404 });
     try {
       const [, kind, raw] = new URL(req.url).pathname.split('/'), k = decodeURIComponent(raw || ''); let f = null;
-      if (kind === 'me') f = artFile('me'); else if (kind === 'steam' && me && steamRoot()) f = path.join(steamRoot(), 'config', 'avatarcache', me.id + '.png');
+      if (kind === 'me' || kind === 'xbox') f = artFile(kind); else if (kind === 'steam' && me && steamRoot()) f = path.join(steamRoot(), 'config', 'avatarcache', me.id + '.png');
       else { const g = byKey(k); if (!g) return none(); f = kind === 'bg' ? artFile(k) : NAMES[kind] && steamId(g) ? steamArt(steamId(g), kind) : null; }
       if (!f) return none(); const st = await fs.promises.stat(f); if (!st.isFile() || st.size > 12e6) return none();
       return new Response(await fs.promises.readFile(f), { headers: { 'Content-Type': /\.png$/.test(f) ? 'image/png' : 'image/jpeg', 'Cache-Control': 'max-age=3600' } });
@@ -91,9 +93,9 @@ module.exports = function makeLibrary(x) {
     }
     return { name: g.name };
   }
-  function begin(g) { playing = { g, at: Date.now(), seen: [] }; if (x.settings().overlayPlay && !x.overlayOn()) { playing.overlay = true; x.toggleOverlay(); } send('playing', { key: keyOf(g), name: g.name, at: playing.at }); }
+  function begin(g) { x.onGame(true); playing = { g, at: Date.now(), seen: [] }; if (x.settings().overlayPlay && !x.overlayOn()) { playing.overlay = true; x.toggleOverlay(); } send('playing', { key: keyOf(g), name: g.name, at: playing.at }); }
   function end() {
-    if (!playing) return; const p = playing; playing = null; if (p.overlay && x.overlayOn()) x.toggleOverlay(); send('playing', null);
+    if (!playing) return; const p = playing; playing = null; x.onGame(false); if (p.overlay && x.overlayOn()) x.toggleOverlay(); send('playing', null);
     if (Date.now() - p.at < 6e4) return;
     plays = [L.sessionRow(keyOf(p.g), p.at, Date.now(), p.seen.length, A.judgeSession(p.seen)), ...plays].slice(0, 1000); save('plays.json', plays); if (!DEMO) readSteam(); send('library-changed');
   }
@@ -108,10 +110,26 @@ module.exports = function makeLibrary(x) {
 
   // ---- Gamer card ----
   const xkey = () => { try { return prefs.xboxKey ? safeStorage.decryptString(Buffer.from(prefs.xboxKey, 'base64')) : null; } catch { return null; } };
+  // ---- Xbox sign-in ----
+  const ask = async (u, o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 20000); try { const r = await net.fetch(u, { ...o, signal: c.signal, credentials: 'omit' }), text = await readCapped(r, 8e6); let json = null; try { json = JSON.parse(text); } catch { /* an empty reply */ } return { status: r.status, json }; } finally { clearTimeout(t); } };
+  const keep = (v) => { if (v) prefs.xboxPass = safeStorage.encryptString(v).toString('base64'); else delete prefs.xboxPass; savePrefs(); }, pass = () => { try { return prefs.xboxPass ? safeStorage.decryptString(Buffer.from(prefs.xboxPass, 'base64')) : null; } catch { return null; } };
+  async function fromMicrosoft(access) {
+    const r = await X.profile(ask, access), account = L.xboxAccount(r.profile); if (!account) throw new Error('Xbox answered without a profile. Try again.');
+    xbox = { at: Date.now(), ...account, titles: L.xboxTitles(r.titles), pic: false }; const url = L.setting(r.profile, 'gamedisplaypicraw');
+    try { const u = new URL(url); if (u.protocol === 'https:' && /(^|\.)xboxlive\.com$/.test(u.hostname)) { const b = Buffer.from(await (await net.fetch(u.href, { credentials: 'omit' })).arrayBuffer()), i = b.length < 5e6 ? nativeImage.createFromBuffer(b) : null; if (i && !i.isEmpty()) { fs.mkdirSync(artDir, { recursive: true }); fs.writeFileSync(artFile('xbox'), i.resize({ width: 256, quality: 'best' }).toJPEG(88)); xbox.pic = Date.now(); } } } catch { /* the card works without a picture */ }
+    save('xbox.json', xbox); send('library-changed');
+  }
+  async function signIn() {
+    const id = await x.xboxId(); if (!id) throw new Error('Xbox sign-in is not switched on in this version yet.'); if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows could not protect your sign-in, so RigScout did not start it.');
+    if (signing) signing.off = true; const me2 = signing = { off: false }, s = await X.begin(ask, id);
+    (async () => { try { const t = await X.wait(ask, id, s, () => me2.off); send('xbox', { state: 'reading' }); await fromMicrosoft(t.access); keep(t.refresh); send('xbox', { state: 'done', name: xbox.name }); } catch (e) { if (!me2.off) send('xbox', { state: 'failed', text: e.message }); } finally { if (signing === me2) signing = null; } })();
+    return { code: s.code };
+  }
+  async function refreshXbox() { const p = pass(); if (p) { const id = await x.xboxId(); if (!id) return; try { const t = await X.renew(ask, id, p); keep(t.refresh); await fromMicrosoft(t.access); } catch (e) { if (e.ended) keep(null); } } else { const k = xkey(); if (k) await readXbox(k); } }
   async function readXbox(key) {
-    const ask = async (u) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 20000); try { const r = await net.fetch('https://xbl.io/api/v2/' + u, { signal: c.signal, headers: { 'X-Authorization': key, Accept: 'application/json' } }); if (r.status === 401 || r.status === 403) throw new Error('xbl.io did not accept that key. Copy it again from your xbl.io page.'); if (!r.ok) throw new Error(r.status === 429 ? 'xbl.io says you asked too often. Try again in an hour.' : 'xbl.io is not answering right now.'); return JSON.parse(await readCapped(r, 8e6)); } finally { clearTimeout(t); } };
-    const account = L.xboxAccount(await ask('account')); if (!account) throw new Error('xbl.io answered without an Xbox account. Check that you signed in there.');
-    let titles = []; try { titles = L.xboxTitles(await ask('achievements')); } catch { /* the score alone is still useful */ }
+    const askOne = async (u) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 20000); try { const r = await net.fetch('https://xbl.io/api/v2/' + u, { signal: c.signal, headers: { 'X-Authorization': key, Accept: 'application/json' } }); if (r.status === 401 || r.status === 403) throw new Error('xbl.io did not accept that key. Copy it again from your xbl.io page.'); if (!r.ok) throw new Error(r.status === 429 ? 'xbl.io says you asked too often. Try again in an hour.' : 'xbl.io is not answering right now.'); return JSON.parse(await readCapped(r, 8e6)); } finally { clearTimeout(t); } };
+    const account = L.xboxAccount(await askOne('account')); if (!account) throw new Error('xbl.io answered without an Xbox account. Check that you signed in there.');
+    let titles = []; try { titles = L.xboxTitles(await askOne('achievements')); } catch { /* the score alone is still useful */ }
     xbox = { at: Date.now(), ...account, titles }; save('xbox.json', xbox); send('library-changed');
   }
   const clean = (v, n) => String(v || '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
@@ -125,17 +143,20 @@ module.exports = function makeLibrary(x) {
   }
   function card() {
     const p = prefs.profile || (DEMO ? demo.profile : {}), sum = (o, f) => Object.values(o).reduce((n, v) => n + f(v), 0), tiles = [];
-    if (me) tiles.push({ store: 'steam', who: me.name, value: sum(ach, (v) => v.got), what: 'achievements', more: `${Math.round(sum(times, (v) => v.mins) / 60).toLocaleString('en-US')} hours played` });
-    if (xbox) tiles.push({ store: 'xbox', who: xbox.name, value: xbox.score, what: 'Gamerscore', more: `${xbox.titles.length.toLocaleString('en-US')} games played` });
+    if (me) tiles.push({ store: 'steam', level: DEMO ? demo.level : level, pic: DEMO ? null : 'rigart://a/steam/me', who: me.name, value: sum(ach, (v) => v.got), what: 'achievements', more: `${Math.round(sum(times, (v) => v.mins) / 60).toLocaleString('en-US')} hours played` });
+    if (xbox) tiles.push({ store: 'xbox', pic: xbox.pic ? `rigart://a/xbox/me?${xbox.pic}` : null, who: xbox.name, value: xbox.score, what: 'Gamerscore', more: `${xbox.titles.length.toLocaleString('en-US')} games played` });
     for (const [i, s] of (p.scores || []).entries()) tiles.push({ ...s, typed: i });
-    return { name: p.name || (me && me.name) || 'Player 1', motto: p.motto || '', colour: p.colour || 'gpu', pic: DEMO ? demo.pic : p.pic ? `rigart://a/me/me?${p.picv || 0}` : me ? 'rigart://a/steam/me' : null, hasPic: !!p.pic, tiles, xboxKey: !!prefs.xboxKey || (DEMO && !!xbox) };
+    // Every other launcher on this PC gets a card too, with what RigScout can count by itself.
+    const have = new Set(tiles.map((t) => String(t.store).toLowerCase()));
+    for (const s of stores) { if (s === 'other' || have.has(s) || have.has(L.STORES[s].toLowerCase())) continue; const own = (games || []).filter((g) => g.store === s), mins = own.reduce((n, g) => n + played(keyOf(g)).reduce((a, y) => a + y.mins, 0), 0); tiles.push({ store: s, auto: true, who: '', value: own.length, what: own.length === 1 ? 'game installed' : 'games installed', more: mins ? `${Math.round(mins / 6) / 10} hours tracked` : '' }); }
+    return { name: p.name || (me && me.name) || 'Player 1', motto: p.motto || '', colour: p.colour || 'gpu', pic: DEMO ? demo.pic : p.pic ? `rigart://a/me/me?${p.picv || 0}` : me ? 'rigart://a/steam/me' : null, hasPic: !!p.pic, tiles, signed: !!prefs.xboxPass, xboxKey: !!prefs.xboxKey || (DEMO && !!xbox) };
   }
   const COLOURS = ['gpu', 'cpu', 'ram', 'disk', 'board', 'cool', 'sun', 'good'], profile = () => (prefs.profile ||= DEMO ? structuredClone(demo.profile) : {});
   const api = {
-    async list(res, force) { await refresh(!!force); if (!DEMO && prefs.xboxKey && xbox && Date.now() - xbox.at > 6 * 36e5) { xbox.at = Date.now(); const k = xkey(); if (k) readXbox(k).catch(() => {}); }
+    async list(res, force) { await refresh(!!force); if (!DEMO && (prefs.xboxKey || prefs.xboxPass) && xbox && Date.now() - xbox.at > 6 * 36e5) { xbox.at = Date.now(); refreshXbox().catch(() => {}); }
       const rows = games.map((g) => row(g, res)), have = new Set(rows.map((r) => L.plain(r.name)));
       const console_ = xbox ? xbox.titles.filter((t) => !have.has(L.plain(t.name))).sort((a, b) => b.last - a.last).slice(0, 60) : [];
-      return { games: rows, stores: Object.keys(L.STORES).filter((s) => stores.includes(s) || rows.some((r) => r.store === s) || (s === 'xbox' && xbox)), names: L.STORES, elsewhere: console_, card: card(), playing: playing && { key: keyOf(playing.g), name: playing.g.name, at: playing.at }, errors, track: x.settings().trackPlay }; },
+      return { games: rows, stores: Object.keys(L.STORES).filter((s) => stores.includes(s) || rows.some((r) => r.store === s) || (s === 'xbox' && xbox)), names: L.STORES, elsewhere: console_, card: card(), playing: playing && { key: keyOf(playing.g), name: playing.g.name, at: playing.at }, errors, track: x.settings().trackPlay, canSign: DEMO || !!(await x.xboxId().catch(() => null)) }; },
     play, end, twins: () => (games || []).map(steamId).filter(Boolean), watch: () => { if (games) watch(); },
     live(v) { if (playing && playing.seen.length < 20000) playing.seen.push({ cpuTemp: v.cpuTemp, gpuTemp: v.gpuTemp, cpuLoad: v.cpuLoad, gpuLoad: v.gpuLoad, cpuMaxCore: v.cpuMaxCore, ramLoad: v.ramLoad, vramLoad: v.vramLoad }); },
     async background(k, clear) { if (!byKey(k)) throw new Error('That game is no longer installed.'); if (clear) { fs.rmSync(artFile(k), { force: true }); return true; } if (!(await pick(k, 1920))) return false; (prefs.bgv ||= {})[k] = Date.now(); savePrefs(); return true; },
@@ -151,10 +172,11 @@ module.exports = function makeLibrary(x) {
     score(s) { const o = profile(), store = clean(s.store, 24), who = clean(s.who, 40), value = Math.max(0, Math.min(1e9, Math.round(+s.value || 0))); if (!store || !who) throw new Error('Fill in the platform and your name there.'); o.scores = [...(o.scores || []).filter((y) => y.store !== store || y.who !== who), { store, who, value, what: clean(s.what, 24) || 'points' }].slice(-8); savePrefs(); },
     dropScore(i) { const o = profile(); o.scores = (o.scores || []).filter((_, n) => n !== +i); savePrefs(); },
     async xbox(key) {
-      if (!key) { delete prefs.xboxKey; xbox = null; save('xbox.json', null); savePrefs(); return; }
+      if (!key) { keep(null); fs.rmSync(artFile('xbox'), { force: true }); delete prefs.xboxKey; xbox = null; save('xbox.json', null); savePrefs(); return; }
       key = String(key).trim(); if (!/^[\w-]{16,80}$/.test(key)) throw new Error('That does not look like an xbl.io key.'); if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows could not encrypt the key, so it was not saved.');
       await readXbox(key); prefs.xboxKey = safeStorage.encryptString(key).toString('base64'); savePrefs();
     },
+    signIn, signCancel() { if (signing) signing.off = true; signing = null; },
     forget() { plays = []; save('plays.json', plays); },
     cardData(res) { const c = card(), rows = (games || []).map((g) => row(g, res)).sort((a, b) => b.mins - a.mins); return { ...c, top: rows.slice(0, 4).filter((r) => r.mins).map((r) => ({ name: r.name, hours: hours(r.mins), cover: r.cover, store: L.STORES[r.store] })), bg: rows[0] ? rows[0].bg : [], games: rows.length }; },
     stop() { end(); if (watcher) watcher.kill(); },

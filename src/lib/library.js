@@ -52,9 +52,12 @@ const BNET = { prometheus: 'Pro', wow: 'WoW', wow_classic: 'WoW', hs_beta: 'WTCG
 const plain = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[™®©\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/\b(standard|deluxe|ultimate|gold|premium|definitive|complete|game of the year|goty) edition\b|\bedition\b|\bfor windows\b|\bpc\b|\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
 const sameGame = (a, b) => { const x = plain(a); return x.length > 1 && x === plain(b); };
 // What xbl.io sends for an account. It is unofficial, so nothing about its shape is taken for granted.
+function settingsOf(j) {
+  const s = {}; const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 6) return; if (typeof o.id === 'string' && 'value' in o) s[o.id.toLowerCase()] = String(o.value); for (const v of Object.values(o)) walk(v, d + 1); }; walk(j, 0); return s;
+}
+const setting = (j, k) => settingsOf(j)[k];
 function xboxAccount(j) {
-  const s = {}; const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 6) return; if (typeof o.id === 'string' && 'value' in o) s[o.id.toLowerCase()] = String(o.value); for (const v of Object.values(o)) walk(v, d + 1); }; walk(j, 0);
-  const name = s.gamertag || s.moderngamertag || s.gamedisplayname; if (!name) return null;
+  const s = settingsOf(j), name = s.gamertag || s.moderngamertag || s.gamedisplayname; if (!name) return null;
   return { name: name.slice(0, 40), score: Math.max(0, Math.min(1e8, parseInt(s.gamerscore, 10) || 0)) };
 }
 function xboxTitles(j) {
@@ -66,4 +69,4 @@ function sessionRow(id, from, to, seen, judged) {
   const r = (v) => (v == null || !Number.isFinite(v) ? null : Math.round(v)), st = judged.stats || {};
   return { id, at: from, mins: Math.max(1, Math.round((to - from) / 6e4)), cpuTemp: r(st.cpuTemp), gpuTemp: r(st.gpuTemp), cpuLoad: r(st.cpuLoad), gpuLoad: r(st.gpuLoad), limit: judged.part || null, title: judged.title, tips: (judged.side || []).slice(0, 4), n: seen };
 }
-module.exports = { STORES, vdf, steamUser, steamTimes, steamAchievements, launch, plain, sameGame, xboxAccount, xboxTitles, sessionRow };
+module.exports = { STORES, vdf, steamUser, steamTimes, steamAchievements, launch, plain, sameGame, xboxAccount, setting, xboxTitles, sessionRow };

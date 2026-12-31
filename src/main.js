@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, net, safeStorage, Menu, clipboard, g
 const { spawn, execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
-const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { sameGame } = require('./lib/library');
+const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
 const REPO = 'anzalduajulian15-creator/RigScout';
 
 const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
@@ -17,7 +17,7 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 // Write beside the old file, then swap, so a crash cannot leave half a file and a planted link is replaced instead of followed.
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
-let lib = null, vpn = null;
+let lib = null, vpn = null, care = null, services = null;
 let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false;
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
@@ -33,13 +33,14 @@ else {
 }
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
-app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (sensorProc) sensorProc.kill(); });
+app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (care) care.stop(); if (sensorProc) sensorProc.kill(); });
 
 function start() {
   steamCache = load('steam.json', {}); prefs = load('prefs.json', {}); history = DEMO ? require('./lib/demo').history : load('history.json', []);
   app.setAppUserModelId('app.rigscout.desktop');
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
-  lib = require('./library')({ app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
+  lib = require('./library')({ onGame: (on) => care.power.game(on), xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   vpn = require('./vpn')({ prefs, savePrefs, send, get, PS, psArgs, DEMO, closeSockets: () => webSession.defaultSession.closeAllConnections() });
   Menu.setApplicationMenu(null);
   webSession.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
@@ -320,13 +321,15 @@ on('diagnose', (id, res) => { const r = resOf(res); return S.diagnose(String(id)
 async function selfTest() {
   const js = (code) => win.webContents.executeJavaScript(code), wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = { pages: {}, errors: [] };
   win.webContents.on('console-message', (e) => { if (e.level === 'error' && !/net::|Failed to load/.test(e.message)) out.errors.push(e.message); });
-  for (let i = 0; i < 120 && !(await js("!!document.querySelector('.map')")); i++) await wait(1000);
-  for (const n of await js("[...document.querySelectorAll('nav > button')].map((b) => b.textContent)")) { await js(`[...document.querySelectorAll('nav > button')].find((b) => b.textContent === ${JSON.stringify(n)}).click()`); await wait(2500); out.pages[n] = await js("document.querySelector('main').innerText"); }
+  for (let i = 0; i < 120 && !(await js('!!S.a')); i++) await wait(1000);
+  for (const [id, n] of await js('PAGES')) { await js(`show(${JSON.stringify(id)})`); await wait(2500); out.pages[n] = await js("document.querySelector('main').innerText"); }
   save('self-test.json', out); app.exit(Object.keys(out.pages).length > 8 && !out.errors.length ? 0 : 1);
 }
 on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });
 // The support link lives in the repository, so it can be added later without a new version. Empty means no button.
-on('support', async () => (DEMO ? null : supportLink((await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`)).url)));
+// It also holds the public ID that Microsoft gives RigScout for Xbox sign-in.
+async function online() { if (!services) { if (DEMO) services = { url: null, xbox: null }; else { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`); services = { url: supportLink(j.url), xbox: isId(j.xbox) ? j.xbox : null }; } } return services; }
+on('support', async () => (await online()).url);
 
 // ---- Internet ----
 let netBusy = false, netWatch = false, pinging = false, spikes = null;
@@ -393,3 +396,18 @@ on('vpn-set', (yes) => vpn.set(!!yes));
 on('vpn-watch', (yes) => vpn.watch(yes));
 on('vpn-choose', (c) => vpn.choose({ ...(c && c.with !== undefined && { with: String(c.with).slice(0, 200) }), ...(c && c.auto !== undefined && { auto: !!c.auto }) }));
 on('vpn-app', () => vpn.openApp());
+
+// ---- Security, performance and boost ----
+on('guard-status', () => care.guard.status());
+on('guard-startup', () => care.guard.startup());
+on('guard-scan', (kind, folder) => care.guard.scan(String(kind), folder));
+on('guard-cancel', () => care.guard.cancel());
+on('guard-update', () => care.guard.update());
+on('guard-remove', () => care.guard.remove());
+on('power-get', () => care.power.get());
+on('power-set', (m) => care.power.choose(String(m)));
+on('power-forget', () => care.power.forget());
+on('boost-get', () => care.boost.get());
+on('boost-set', (yes) => care.boost.set(!!yes));
+on('xbox-start', () => lib.signIn());
+on('xbox-cancel', () => lib.signCancel());

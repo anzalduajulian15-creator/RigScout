@@ -84,3 +84,30 @@ Add-VpnConnection -Name 'RigScout test VPN' -ServerAddress 'vpn.example.com' -Tu
 $v = RunScript 'vpn.ps1' @(); $v; Check (($v | ConvertFrom-Json).saved | Where-Object { $_.name -eq 'RigScout test VPN' -and -not $_.on }) 'a VPN saved in Windows is listed as off'
 $job = Start-Job { param($n, $p) powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $n 'vpn.ps1') -Action watch -ParentPid $p } -ArgumentList (Resolve-Path $native).Path, $PID
 Start-Sleep 9; $lines = @(Receive-Job $job); Stop-Job $job; $lines[-1]; Check ($lines.Count -ge 2 -and $null -ne ($lines[-1] | ConvertFrom-Json).links) 'VPN traffic counter streams'
+
+# Performance modes: right limits, and the plan that was there before is untouched.
+function Limits { $r = @{}; foreach ($k in 'PROCTHROTTLEMIN', 'PROCTHROTTLEMAX') { $v = (powercfg /query SCHEME_CURRENT SUB_PROCESSOR $k) -match 'Current AC'; $r[$k] = [Convert]::ToInt32(([string]$v -replace '.*0x', ''), 16) }; $r }
+$own = (RunScript 'power.ps1' @('-Action', 'get') | ConvertFrom-Json).id; $before = (powercfg /query $own) -join "`n"
+foreach ($m in @('performance', 80, 100), @('balanced', 5, 100), @('economy', 5, 60)) { $s = RunScript 'power.ps1' @('-Action', 'set', '-Mode', $m[0]) | ConvertFrom-Json; $l = Limits; Check ($s.mode -eq $m[0] -and $l.PROCTHROTTLEMIN -eq $m[1] -and $l.PROCTHROTTLEMAX -eq $m[2]) "$($m[0]) mode runs the processor at $($l.PROCTHROTTLEMIN) to $($l.PROCTHROTTLEMAX)%" }
+$s = RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'own', '-Back', $own) | ConvertFrom-Json; Check ($s.id -eq $own) 'your own plan comes back'
+$s = RunScript 'power.ps1' @('-Action', 'remove') | ConvertFrom-Json; Check (((powercfg /list) -join ' ') -notmatch 'RigScout' -and ((powercfg /query $own) -join "`n") -eq $before) 'RigScout''s plans are removed and yours is unchanged'
+$b = RunScript 'boost.ps1' @('-Action', 'check'); $b; Check (($b | ConvertFrom-Json).card -eq $false) 'overclock is not offered without an NVIDIA card'
+
+# Security: status, a program pretending to be part of Windows, and the harmless EICAR file every antivirus knows.
+$g = RunScript 'guard.ps1' @('-Action', 'status'); $g; Check (-not ($g | ConvertFrom-Json).error -and $null -ne ($g | ConvertFrom-Json).firewall) 'security status is read'
+$fake = "$env:LOCALAPPDATA\Temp\svchost.exe"; Copy-Item "$game\HadesTest.exe" $fake; New-ItemProperty $key -Name 'Fake service' -Value "`"$fake`"" -Force | Out-Null
+$st = (RunScript 'guard.ps1' @('-Action', 'startup') | ConvertFrom-Json).items; $st | ConvertTo-Json -Compress -Depth 4; $f = $st | Where-Object { $_.name -eq 'Fake service' }
+Check ($f.why -contains 'pretend' -and $f.why -contains 'unsigned' -and $f.why -contains 'place') 'a program pretending to be part of Windows is flagged'
+Remove-ItemProperty $key -Name 'Fake service'; Remove-Item $fake -Force
+$bad = 'C:\RigScoutTest\eicar'; New-Item -ItemType Directory -Force $bad | Out-Null; [IO.File]::WriteAllText("$bad\test.com", ('X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'))
+$sc = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); $sc
+if (($g | ConvertFrom-Json).defender.on) { Check (@(($sc | ConvertFrom-Json).threats | Where-Object { $_.name -match 'EICAR' }).Count -ge 1) 'a scan finds the test virus' } else { 'note  the antivirus is switched off on this test machine, so the scan could not be proven' }
+
+# The same scripts for someone who is not an administrator, as most people run RigScout.
+$pw = ConvertTo-SecureString ([guid]::NewGuid().ToString() + 'aA1!') -AsPlainText -Force; New-LocalUser 'plainuser' -Password $pw | Out-Null; Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'plainuser' -ErrorAction SilentlyContinue
+$share = 'C:\RigScoutTest\plain'; New-Item -ItemType Directory -Force $share | Out-Null; Copy-Item (Join-Path $native '*.ps1') $share; icacls $share /grant 'plainuser:(OI)(CI)M' | Out-Null; icacls $bad /grant 'plainuser:(OI)(CI)R' | Out-Null
+$cred = New-Object Management.Automation.PSCredential 'plainuser', $pw
+foreach ($a in @('status', 'guard.ps1 -Action status'), @('mode', 'power.ps1 -Action set -Mode performance'), @('scan', ('guard.ps1 -Action scan -Data ' + (Pack @{ kind = 'file'; path = $bad })))) {
+  try { Start-Process powershell.exe -Credential $cred -WorkingDirectory $share -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"& $share\$($a[1]) *> $share\$($a[0]).txt`"" ; for ($i = 0; $i -lt 60 -and -not ((Test-Path "$share\$($a[0]).txt") -and (Get-Item "$share\$($a[0]).txt").Length -gt 10); $i++) { Start-Sleep 2 }; "plain user, $($a[0]): " + (Get-Content -Raw "$share\$($a[0]).txt") } catch { "plain user, $($a[0]): could not run, $($_.Exception.Message)" }
+}
+RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'own', '-Back', $own) | Out-Null; RunScript 'power.ps1' @('-Action', 'remove') | Out-Null; Remove-LocalUser 'plainuser'
