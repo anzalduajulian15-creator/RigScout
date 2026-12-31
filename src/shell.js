@@ -11,7 +11,7 @@ const PROGRAMS = { uac: 'UserAccountControlSettings.exe', devices: 'devmgmt.msc'
 module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, history, PS, onOverlay }) {
   // Version 3 has a new look. Move people who never picked a theme over to it once.
   if (!prefs.look3) { if (prefs.settings && prefs.settings.theme === 'board') prefs.settings.theme = 'arcade'; prefs.look3 = true; savePrefs(); }
-  // People who already use RigScout do not need the welcome screen.
+  // People who already use RigWingman do not need the welcome screen.
   if (prefs.settings && prefs.settings.welcomed === undefined) prefs.settings.welcomed = true;
   let tray = null, overlay = null, minute = [];
   const settings = () => ({ ...DEFAULTS, ...(prefs.settings || {}) });
@@ -40,7 +40,7 @@ module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, h
   }
   function onLive(v) {
     watchHeat(v); remember(v);
-    if (tray) tray.setToolTip(`RigScout\nProcessor: ${v.cpuTemp == null ? 'no reading' : heat(v.cpuTemp)}\nGraphics: ${v.gpuTemp == null ? 'no reading' : heat(v.gpuTemp)}`);
+    if (tray) tray.setToolTip(`RigWingman\nProcessor: ${v.cpuTemp == null ? 'no reading' : heat(v.cpuTemp)}\nGraphics: ${v.gpuTemp == null ? 'no reading' : heat(v.gpuTemp)}`);
     if (overlay) overlay.webContents.send('live', v);
   }
   function place() {
@@ -61,7 +61,7 @@ module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, h
     if (s.tray && !tray) {
       try {
         tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
-        tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open RigScout', click: () => showWindow() }, { label: 'Show or hide overlay', click: () => toggleOverlay() }, { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]));
+        tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open RigWingman', click: () => showWindow() }, { label: 'Show or hide overlay', click: () => toggleOverlay() }, { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]));
         tray.on('click', () => showWindow());
       } catch (e) { console.error(e.message); }
     } else if (!s.tray && tray) { tray.destroy(); tray = null; }

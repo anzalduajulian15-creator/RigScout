@@ -1,5 +1,5 @@
 'use strict';
-// Turns a YouTube or Twitch address into the short id RigScout keeps. Anything else is refused.
+// Turns a YouTube or Twitch address into the short id RigWingman keeps. Anything else is refused.
 function parse(u) {
   let x; try { x = new URL(String(u || '').trim().replace(/^(?!https?:)/i, 'https://')); } catch { return null; }
   if (!/^https?:$/.test(x.protocol) || x.username || x.password || x.port) return null; const host = x.hostname.toLowerCase().replace(/^(www|m|music)\./, ''), p = x.pathname.split('/').filter(Boolean), ok = (r, v) => (r.test(v || '') ? v : null); let v;

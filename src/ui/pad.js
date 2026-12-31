@@ -1,5 +1,5 @@
 'use strict';
-// Use RigScout with a controller: the stick or D-pad moves, A presses, B goes back, the bumpers switch tabs, Y searches, and Menu opens TV mode.
+// Use RigWingman with a controller: the stick or D-pad moves, A presses, B goes back, the bumpers switch tabs, Y searches, and Menu opens TV mode.
 let bigOn = false, padSeen = false;
 const inView = (e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'; };
 const padSpots = () => [...(([...document.querySelectorAll('dialog[open]')].pop()) || document).querySelectorAll('button:not([disabled]), a[href], input, select, textarea, summary')].filter((e) => e.tabIndex >= 0 && inView(e));
@@ -31,8 +31,8 @@ let lastSlip = ''; const slip = (m) => { m = String(m || '').slice(0, 300); if (
 window.addEventListener('error', (e) => slip(`${e.message} (${String(e.filename || '').split('/').pop()}:${e.lineno})`)); window.addEventListener('unhandledrejection', (e) => slip(e.reason && e.reason.message));
 function feedback() {
   const t = h('textarea', { rows: 5, maxlength: 1500, placeholder: 'What did you do, and what happened?', 'aria-label': 'What happened', style: 'width:100%;margin-top:12px' }), box = h('input', { type: 'checkbox', checked: true, id: 'fbp' });
-  const words = () => [t.value.trim() || '(nothing written)', '', `RigScout ${S.version}, page: ${(PAGES.find((x) => x[0] === S.page) || [0, ''])[1]}`, ...(lastSlip ? [`Last error: ${lastSlip}`] : []), ...(box.checked && S.rig ? [`${short(S.rig.gpu && S.rig.gpu.name)}, ${short(S.rig.cpu.name)}, ${S.rig.ram.totalGB} GB, ${S.rig.system.os || ''}`] : [])].join('\n');
+  const words = () => [t.value.trim() || '(nothing written)', '', `RigWingman ${S.version}, page: ${(PAGES.find((x) => x[0] === S.page) || [0, ''])[1]}`, ...(lastSlip ? [`Last error: ${lastSlip}`] : []), ...(box.checked && S.rig ? [`${short(S.rig.gpu && S.rig.gpu.name)}, ${short(S.rig.cpu.name)}, ${S.rig.ram.totalGB} GB, ${S.rig.system.os || ''}`] : [])].join('\n');
   const need = () => { if (t.value.trim().length < 5) { toast('Write a few words first'); t.focus(); return false; } return true; };
-  const d = dialogOf('Tell us what broke', h('p', { cls: 'soft', style: 'margin-top:6px' }, 'Or what you wish RigScout did. Every message is read.'), t, h('label', { cls: 'small', style: 'display:flex;gap:9px;align-items:center;margin:10px 0 16px' }, box, 'Include my graphics card, processor, memory and Windows version'), h('div', { cls: 'row' },
+  const d = dialogOf('Tell us what broke', h('p', { cls: 'soft', style: 'margin-top:6px' }, 'Or what you wish RigWingman did. Every message is read.'), t, h('label', { cls: 'small', style: 'display:flex;gap:9px;align-items:center;margin:10px 0 16px' }, box, 'Include my graphics card, processor, memory and Windows version'), h('div', { cls: 'row' },
     h('button', { cls: 'btn', onclick: async () => { if (!need()) return; await call('copy', words()); toast('Copied. Paste it in Discord'); go('https://discord.gg/umsQYypSBA'); d.close(); } }, 'Copy and open Discord'), h('button', { cls: 'btn quiet', onclick: () => { if (!need()) return; go('https://github.com/anzalduajulian15-creator/RigScout/issues/new?' + new URLSearchParams({ title: t.value.trim().split('\n')[0].slice(0, 80), body: words() })); d.close(); } }, 'Post it on GitHub')), h('p', { cls: 'small soft', style: 'margin-top:12px' }, 'Both are public, so leave out anything private.')); t.focus();
 }

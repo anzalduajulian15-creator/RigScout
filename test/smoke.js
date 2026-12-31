@@ -1,4 +1,4 @@
-// Opens the real app, visits every page and saves a picture of each. Usage: node test/smoke.js [--demo] [path to RigScout.exe]
+// Opens the real app, visits every page and saves a picture of each. Usage: node test/smoke.js [--demo] [path to RigWingman.exe]
 const { _electron } = require('playwright-core'), path = require('path'), fs = require('fs');
 const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((x) => !x.startsWith('--')), out = path.join(__dirname, '..', 'shots');
 (async () => {
@@ -51,7 +51,7 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
     await p.screenshot({ path: path.join(out, n.toLowerCase().replace(/ /g, '-') + '.png') });
   }
   if (process.platform === 'win32' && !demo) {
-    // How much of the PC RigScout uses while nobody looks at it.
+    // How much of the PC RigWingman uses while nobody looks at it.
     const all = () => { const o = require('child_process').execFileSync('powershell.exe', ['-NoProfile', '-Command', `$me = @(${process.pid}); $k = @(Get-CimInstance Win32_Process); $ids = @(${app.process().pid}); do { $n = $ids.Count; $ids = @($ids + @($k | Where-Object { $ids -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }) | Select-Object -Unique) } while ($ids.Count -gt $n); $p = @(Get-Process -Id $ids -ErrorAction SilentlyContinue); @{ cpu = ($p | Measure-Object CPU -Sum).Sum; mb = [math]::Round(($p | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB); n = $p.Count; names = (($p | ForEach-Object { $_.ProcessName + ':' + [math]::Round($_.PrivateMemorySize64 / 1MB) }) -join ' ') } | ConvertTo-Json -Compress`]).toString(); return JSON.parse(o); };
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize()); await p.waitForTimeout(8000); const u1 = all(), t1 = Date.now(); await p.waitForTimeout(30000); const u2 = all(); text['Idle use'] = { percent: Math.round((u2.cpu - u1.cpu) / ((Date.now() - t1) / 1000) / require('os').cpus().length * 1000) / 10, mb: u2.mb, n: u2.n, names: u2.names, cores: require('os').cpus().length }; console.log('Idle use: ' + JSON.stringify(text['Idle use'])); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].restore());
     text['Services'] = await p.evaluate(() => window.rig.call('services')); text['Contacts'] = await p.evaluate(() => window.rig.call('contacts')); text['Every part'] = await p.evaluate(() => S.a.parts.list.map((x) => [x.name, x.have, x.word, x.why].join(' | '))); text['Driver'] = await p.evaluate(() => S.a.driver); text['Clips state'] = await p.evaluate(() => window.rig.call('clips')); console.log(JSON.stringify([text.Services, text.Contacts, text['Every part'], text.Driver, text['Clips state']])); if (!text.Contacts.length) bad.push('the contact list is empty');

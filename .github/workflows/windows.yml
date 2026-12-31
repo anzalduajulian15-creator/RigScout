@@ -21,7 +21,7 @@ jobs:
       - run: npm test
       - name: Press every button
         run: node test/monkey.js
-      # The buttons open Windows tools and restart RigScout. Close them and forget their settings, so the next checks start clean.
+      # The buttons open Windows tools and restart RigWingman. Close them and forget their settings, so the next checks start clean.
       - name: Tidy up after the buttons
         if: always()
         shell: powershell
@@ -58,9 +58,9 @@ jobs:
         if: always()
         with: { name: pages, path: shots/, if-no-files-found: ignore }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: installer, path: dist/RigScout-Setup.exe }
+        with: { name: installer, path: dist/RigWingman-Setup.exe }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: microsoft-store, path: dist/RigScout-Store.appx }
+        with: { name: microsoft-store, path: dist/RigWingman-Store.appx }
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: test
@@ -75,15 +75,15 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: installer, path: out }
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with: { subject-path: out/RigScout-Setup.exe }
+        with: { subject-path: out/RigWingman-Setup.exe }
       - name: Publish the installer
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          (cd out && sha256sum RigScout-Setup.exe > SHA256.txt)
+          (cd out && sha256sum RigWingman-Setup.exe > SHA256.txt)
           awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md > notes.md
           printf '\nWindows may warn about an unknown publisher because the installer is not code-signed. Choose **More info**, then **Run anyway**.\n' >> notes.md
           # The release may already exist if it was made on the GitHub website.
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "RigScout ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "RigWingman ${GITHUB_REF_NAME#v}" --notes-file notes.md
           gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
-          gh release upload "$GITHUB_REF_NAME" out/RigScout-Setup.exe out/SHA256.txt --clobber
+          gh release upload "$GITHUB_REF_NAME" out/RigWingman-Setup.exe out/SHA256.txt --clobber

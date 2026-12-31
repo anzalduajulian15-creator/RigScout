@@ -1,11 +1,11 @@
-// Signs in to Xbox on Microsoft's own page. RigScout only ever gets a pass to read the profile, never the password.
+// Signs in to Xbox on Microsoft's own page. RigWingman only ever gets a pass to read the profile, never the password.
 const LOGIN = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/', SCOPE = 'XboxLive.signin offline_access', form = (o) => new URLSearchParams(o).toString();
 const isId = (v) => typeof v === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 const WHY = { 2148916233: 'That Microsoft account has no Xbox profile yet. Open the Xbox app once to make one.', 2148916235: 'Xbox is not available in that account\u2019s country.', 2148916236: 'That account needs an adult to confirm its age on xbox.com first.', 2148916237: 'That account needs an adult to confirm its age on xbox.com first.', 2148916238: 'That is a child account. An adult has to add it to a family on xbox.com first.' };
 // `ask` sends a request and returns { status, json }.
 async function begin(ask, id) {
   const r = await ask(LOGIN + 'devicecode', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form({ client_id: id, scope: SCOPE }) }), j = r.json || {};
-  if (!j.device_code || !/^[A-Z0-9-]{6,12}$/i.test(j.user_code || '')) throw new Error(/AADSTS700016|AADSTS70002|unauthorized_client/.test(JSON.stringify(j)) ? 'Microsoft does not know RigScout\u2019s app ID yet.' : 'Microsoft did not start the sign-in. Try again in a minute.');
+  if (!j.device_code || !/^[A-Z0-9-]{6,12}$/i.test(j.user_code || '')) throw new Error(/AADSTS700016|AADSTS70002|unauthorized_client/.test(JSON.stringify(j)) ? 'Microsoft does not know RigWingman\u2019s app ID yet.' : 'Microsoft did not start the sign-in. Try again in a minute.');
   return { device: j.device_code, code: j.user_code, every: Math.max(3, Math.min(30, +j.interval || 5)), until: Date.now() + Math.min(1800, +j.expires_in || 900) * 1000 };
 }
 async function wait(ask, id, s, stopped, sleep = (ms) => new Promise((r) => setTimeout(r, ms))) {

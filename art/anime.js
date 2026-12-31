@@ -1,4 +1,4 @@
-// RigScout's anime-style portraits. Every character here was invented for RigScout: none copies a character, costume or
+// RigWingman's anime-style portraits. Every character here was invented for RigWingman: none copies a character, costume or
 // signature look from any show or game. Each one is put together from the parts below, drawn on a 400 x 400 square.
 const K = '#1a1026', W = '#fff', n1 = (v) => Math.round(v * 10) / 10;
 const p = (d, f, s = '', w = 0, x = '') => `<path d="${d}" fill="${f}"${s ? ` stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ''} ${x}/>`, l = (d, c, w, x = '') => p(d, 'none', c, w, x), e = (x, y, a, b, f, q = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${q}/>`;

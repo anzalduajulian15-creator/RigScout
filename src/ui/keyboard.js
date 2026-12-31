@@ -1,5 +1,5 @@
 'use strict';
-// The chat keyboard: emoji, RigScout's own emotes, and a row of keys you set up yourself.
+// The chat keyboard: emoji, RigWingman's own emotes, and a row of keys you set up yourself.
 const EMO = { Faces: '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 💩 🤡 👹 👻 👽 👾 🤖', Hands: '👋 🤚 ✋ 🖖 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 💪 🧠 👀 👁️', Gaming: '🎮 🕹️ 🎲 ♟️ 🎯 🎳 🏆 🥇 🥈 🥉 🏅 🎖️ ⚔️ 🗡️ 🛡️ 🏹 🔫 💣 🧨 🔪 🪓 🧪 💊 🔮 🗝️ 🔑 💎 💰 🪙 👑 🚩 🏁 🏎️ 🏍️ 🚗 ✈️ 🚁 🚀 🛸 ⚽ 🏀 🏈 ⚾ 🎾 🏒 🥊 🛹 🖥️ 💻 ⌨️ 🖱️ 🎧 📺 🔋 🔌', Hearts: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💯 💢 💥 💫 💦 💨 🔥 ⭐ 🌟 ✨ ⚡ ☄️ 🌈 ☀️ 🌙 ❄️ 🎉 🎊 🎁 🎈', Animals: '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🐛 🦋 🐌 🐞 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🦀 🐡 🐠 🐬 🐳 🦈 🐊 🐉', Food: '🍕 🍔 🍟 🌭 🍿 🥓 🥚 🧇 🥞 🍞 🥨 🧀 🥗 🌮 🌯 🍝 🍜 🍣 🍤 🍚 🍦 🍩 🍪 🎂 🍰 🧁 🍫 🍬 🍭 🍎 🍌 🍉 🍇 🍓 🥑 🌶️ ☕ 🍵 🥤 🧃 🧊' };
 let kbTab = 'Emotes', kbOpen = false, kbEdit = null; const isTok = (v) => { const m = /^:([a-z]{2,12}):$/.exec(v); return m && KNOWN.has(m[1]) ? m[1] : null; };
 const emoteImg = (id, cls) => h('img', { cls: 'emo ' + (cls || ''), src: `emotes/${id}.svg`, alt: `:${id}:`, title: `:${id}:`, draggable: 'false' });

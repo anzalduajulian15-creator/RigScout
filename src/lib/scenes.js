@@ -1,5 +1,5 @@
 'use strict';
-// RigScout's own backgrounds, and which drawn cover suits a game that has no picture of its own.
+// RigWingman's own backgrounds, and which drawn cover suits a game that has no picture of its own.
 (function (root) {
   const SCENES = { skyline: 'Neon city', aurora: 'Northern lights', sunset: 'Retro sunset', tide: 'Calm sea', orbit: 'Ringed planet', circuit: 'Circuit board', forest: 'Firefly forest', dunes: 'Twin moons', arena: 'Main stage', castle: 'Old castle', hive: 'Honeycomb', storm: 'Thunderstorm' };
   // With "A different one for each section", every part of the menu keeps its own scene.

@@ -1,12 +1,12 @@
 # Installs version 2, then this build over it, and tries the ways an installed copy could be abused.
 $ErrorActionPreference = 'Stop'
 function Check($ok, $what) { if (-not $ok) { throw "FAILED: $what" } else { "ok  $what" } }
-$setup = (Resolve-Path (Join-Path $PSScriptRoot '..\dist\RigScout-Setup.exe')).Path
+$setup = (Resolve-Path (Join-Path $PSScriptRoot '..\dist\RigWingman-Setup.exe')).Path
 gh release download v2.0.0 --repo anzalduajulian15-creator/RigScout --pattern RigScout-Setup.exe --dir old
 Start-Process -Wait old\RigScout-Setup.exe -ArgumentList '/S'
 Check (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe") 'version 2 is installed'
 Start-Process -Wait $setup -ArgumentList '/S'
-$dir = "$env:ProgramFiles\RigScout"; $exe = "$dir\RigScout.exe"
+$dir = "$env:ProgramFiles\RigWingman"; $exe = "$dir\RigWingman.exe"
 Check (Test-Path $exe) 'the new version installs into Program Files'
 Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe")) 'the old copy is gone'
 $want = (Get-Content -Raw (Join-Path $PSScriptRoot '..\package.json') | ConvertFrom-Json).version
@@ -29,7 +29,7 @@ $p = Start-Process -PassThru $exe -ArgumentList '--remote-debugging-port=9555'; 
 $open = $false; try { $open = [bool](Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9555/json -TimeoutSec 3) } catch { }
 Check ($p.HasExited -and -not $open) 'refuses to run with a debugging port'
 
-# Without the protections, these would turn RigScout.exe into a general script runner.
+# Without the protections, these would turn RigWingman.exe into a general script runner.
 $mark = "$env:TEMP\rigscout-node.txt"; $js = "$env:TEMP\evil.js"; "require('fs').writeFileSync(process.env.MARK, 'x')" | Set-Content $js; $env:MARK = $mark
 $env:ELECTRON_RUN_AS_NODE = '1'; $p = Start-Process -PassThru $exe -ArgumentList $js; Start-Sleep 8; Remove-Item Env:ELECTRON_RUN_AS_NODE
 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; Start-Sleep 2 }

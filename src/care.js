@@ -5,7 +5,7 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
   const isWin = process.platform === 'win32', demo = DEMO ? require('./lib/demo').care : null, pause = (ms) => new Promise((r) => setTimeout(r, ms));
   const run = (file, args, timeout = 120000) => new Promise((ok, no) => {
     if (!isWin) return no(new Error('Only available on Windows.'));
-    execFile(PS, psArgs(file, ...args), { windowsHide: true, maxBuffer: 8e6, timeout }, (e, out, err) => { let j; try { j = A.normalize(JSON.parse(out.trim().split('\n').pop())); } catch { return no(new Error((err || (e && e.message) || 'Windows did not answer.').slice(0, 300))); } if (j.error) { const x = new Error(j.admin && j.error !== 'NEEDADMIN' ? 'This needs administrator access. Restart RigScout as administrator, then try again.' : j.error.slice(0, 300)); no(x); } else ok(j); });
+    execFile(PS, psArgs(file, ...args), { windowsHide: true, maxBuffer: 8e6, timeout }, (e, out, err) => { let j; try { j = A.normalize(JSON.parse(out.trim().split('\n').pop())); } catch { return no(new Error((err || (e && e.message) || 'Windows did not answer.').slice(0, 300))); } if (j.error) { const x = new Error(j.admin && j.error !== 'NEEDADMIN' ? 'This needs administrator access. Restart RigWingman as administrator, then try again.' : j.error.slice(0, 300)); no(x); } else ok(j); });
   });
   const pack = (o) => ['-Data', Buffer.from(JSON.stringify(o)).toString('base64')];
 
@@ -22,7 +22,7 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
       (async () => {
         let r; try { r = DEMO ? (await pause(1500), { threats: [], seconds: 94 }) : await run('guard.ps1', ['-Action', 'scan', ...pack(target ? { kind: 'file', path: target } : { kind })], 12 * 36e5); } catch (e) { r = { error: e.message, threats: [] }; }
         const found = [].concat(r.threats || []); last = { at: Date.now(), kind, target, seconds: r.seconds || Math.round((Date.now() - scan.at) / 1000), found, skipped: [].concat(r.skipped || []).slice(0, 5), error: stopped ? 'You stopped this scan.' : r.error || null }; scan = null; if (!last.error && !found.length && !last.skipped.length) { prefs.cleanScans = (prefs.cleanScans || 0) + 1; savePrefs(); } send('guard', { scan: null, result: last });
-        if (!last.error && (found.length || !win() || !win().isFocused())) notify(found.length ? `${found.length} threat${found.length > 1 ? 's' : ''} found` : 'Scan finished', found.length ? 'Open RigScout to see what Windows did about it.' : 'No threats found.', 'guard');
+        if (!last.error && (found.length || !win() || !win().isFocused())) notify(found.length ? `${found.length} threat${found.length > 1 ? 's' : ''} found` : 'Scan finished', found.length ? 'Open RigWingman to see what Windows did about it.' : 'No threats found.', 'guard');
       })();
       return true;
     },
@@ -49,7 +49,7 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
   };
 
   // ---- Boost ----
-  let proc = null, info = null, note = prefs.boostOpen ? 'RigScout or your PC closed suddenly while the boost was on, so it was left off. If that keeps happening, leave it off.' : null; if (prefs.boostOpen) { delete prefs.boostOpen; savePrefs(); }
+  let proc = null, info = null, note = prefs.boostOpen ? 'RigWingman or your PC closed suddenly while the boost was on, so it was left off. If that keeps happening, leave it off.' : null; if (prefs.boostOpen) { delete prefs.boostOpen; savePrefs(); }
   const boost = {
     async get() { if (!info) { if (DEMO) info = { ...demo.boost }; else if (!isWin) info = { card: false }; else info = await run('boost.ps1', ['-Action', 'check'], 60000).catch(() => ({ card: false })); } return { ...info, on: !!proc, note }; },
     async set(on) {
@@ -64,6 +64,6 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
       return boost.get();
     },
   };
-  // The boost script undoes everything by itself once RigScout is gone.
-  return { guard, power, boost, stop() { if (prefs.boostOpen) { delete prefs.boostOpen; savePrefs(); } if (proc && proc.stdin) { try { proc.stdin.end('off\n'); } catch { /* it also watches for RigScout closing */ } } if (autoFrom && isWin && !DEMO) { try { spawn(PS, psArgs('power.ps1', '-Action', 'set', '-Mode', autoFrom, ...(prefs.ownPlan ? ['-Back', prefs.ownPlan] : [])), { windowsHide: true, detached: true, stdio: 'ignore' }).unref(); } catch { /* the plan can be changed back by hand */ } } } };
+  // The boost script undoes everything by itself once RigWingman is gone.
+  return { guard, power, boost, stop() { if (prefs.boostOpen) { delete prefs.boostOpen; savePrefs(); } if (proc && proc.stdin) { try { proc.stdin.end('off\n'); } catch { /* it also watches for RigWingman closing */ } } if (autoFrom && isWin && !DEMO) { try { spawn(PS, psArgs('power.ps1', '-Action', 'set', '-Mode', autoFrom, ...(prefs.ownPlan ? ['-Back', prefs.ownPlan] : [])), { windowsHide: true, detached: true, stdio: 'ignore' }).unref(); } catch { /* the plan can be changed back by hand */ } } } };
 };

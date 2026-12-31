@@ -1,6 +1,6 @@
 // Links a Discord account. Discord itself says who the person is, so nobody can claim someone else's name.
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
-// RigScout's public ID at Discord. It is not a secret.
+// RigWingman's public ID at Discord. It is not a secret.
 const APP = "1588101141814714470";
 const say = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 Deno.serve(async (req: Request) => {

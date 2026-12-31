@@ -35,7 +35,7 @@ module.exports = function makeStream({ win, talk, send, notify, adult, contacts,
     // Everything a friend's PC sends arrives here, already unlocked. Unknown or late messages are dropped.
     got(from, m) {
       const f = friend(from); if (!f || !m || !UUID.test(String(m.sid))) return;
-      if (m.t === 'invite') { if (!adult()) return; if (invites.size > 20) invites.clear(); invites.set(from, { sid: m.sid, at: Date.now() }); send('stream-invite', { id: from, name: f.name, avatar: f.avatar }); notify(`${f.name} is streaming`, 'They invited you to watch in RigScout.', 'friends'); return; }
+      if (m.t === 'invite') { if (!adult()) return; if (invites.size > 20) invites.clear(); invites.set(from, { sid: m.sid, at: Date.now() }); send('stream-invite', { id: from, name: f.name, avatar: f.avatar }); notify(`${f.name} is streaming`, 'They invited you to watch in RigWingman.', 'friends'); return; }
       if (m.t === 'bye') { const v = invites.get(from); if (v && v.sid === m.sid) invites.delete(from); }
       if (m.sid !== sid || (mode === 'host' ? !guests.has(from) : from !== host)) return; const okay = mode === 'host' ? ['join', 'answer', 'bye'] : ['offer', 'full', 'bye']; if (okay.includes(m.t)) tell({ t: m.t, from, name: f.name, sdp: typeof m.sdp === 'string' ? m.sdp.slice(0, 14000) : null });
     },

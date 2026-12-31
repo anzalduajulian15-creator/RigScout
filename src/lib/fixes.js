@@ -1,5 +1,5 @@
 // Step-by-step help for every problem the health check can report.
-// actions: ['screen', id, label] opens a Windows screen, ['page', id, label] a RigScout page, ['link', url, label] a website, ['shop', part, label] price links.
+// actions: ['screen', id, label] opens a Windows screen, ['page', id, label] a RigWingman page, ['link', url, label] a website, ['shop', part, label] price links.
 const BIOS = ['Copy these steps to your phone, because the PC will restart.', 'Open Recovery settings and choose Restart now under Advanced startup.', 'Pick Troubleshoot, Advanced options, then UEFI Firmware Settings. This opens the BIOS.'];
 const DRIVERS = [['link', 'https://www.nvidia.com/en-us/drivers/', 'NVIDIA drivers'], ['link', 'https://www.amd.com/en/support', 'AMD drivers'], ['link', 'https://www.intel.com/content/www/us/en/download-center/home.html', 'Intel drivers']];
 const f = (time, skill, steps, actions = []) => ({ time, skill, steps, actions });

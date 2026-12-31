@@ -91,12 +91,12 @@ module.exports = function makeLibrary(x) {
     if (!l) throw new Error(`${L.STORES[g.store]} did not share how to start this game. Open it from there once, then try again.`);
     if (process.platform !== 'win32') throw new Error('Only available on Windows.'); await x.beforePlay();
     const admin = !!(x.rig() && x.rig().admin), explorer = (a) => new Promise((ok, no) => { const p = spawn(path.join(SYS, 'explorer.exe'), [a], { detached: true, stdio: 'ignore' }); p.on('error', no); p.on('spawn', () => { p.unref(); ok(); }); });
-    // Going through Explorer means a game never inherits administrator rights from RigScout.
+    // Going through Explorer means a game never inherits administrator rights from RigWingman.
     if (l.app) await explorer('shell:AppsFolder\\' + l.app);
     else if (l.url) await (admin ? explorer(l.url) : shell.openExternal(l.url));
     else {
       if (!fs.existsSync(l.exe)) throw new Error('The game\u2019s file has moved. Remove it and add it again.');
-      if (l.args.length) { if (admin) throw new Error('RigScout is running as administrator. Close it, open it normally, then press Play.'); spawn(l.exe, l.args, { cwd: path.dirname(l.exe), detached: true, stdio: 'ignore' }).on('error', () => {}).unref(); }
+      if (l.args.length) { if (admin) throw new Error('RigWingman is running as administrator. Close it, open it normally, then press Play.'); spawn(l.exe, l.args, { cwd: path.dirname(l.exe), detached: true, stdio: 'ignore' }).on('error', () => {}).unref(); }
       else if (admin) await explorer(l.exe); else { const e = await shell.openPath(l.exe); if (e) throw new Error(e); }
     }
     return { name: g.name };
@@ -130,7 +130,7 @@ module.exports = function makeLibrary(x) {
     save('xbox.json', xbox); send('library-changed');
   }
   async function signIn() {
-    const id = await x.xboxId(); if (!id) throw new Error('Xbox sign-in is not switched on in this version yet.'); if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows could not protect your sign-in, so RigScout did not start it.');
+    const id = await x.xboxId(); if (!id) throw new Error('Xbox sign-in is not switched on in this version yet.'); if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows could not protect your sign-in, so RigWingman did not start it.');
     if (signing) signing.off = true; const me2 = signing = { off: false }, s = await X.begin(ask, id);
     (async () => { try { const t = await X.wait(ask, id, s, () => me2.off); send('xbox', { state: 'reading' }); await fromMicrosoft(t.access); keep(t.refresh); send('xbox', { state: 'done', name: xbox.name }); } catch (e) { if (!me2.off) send('xbox', { state: 'failed', text: e.message }); } finally { if (signing === me2) signing = null; } })();
     return { code: s.code };
@@ -165,7 +165,7 @@ module.exports = function makeLibrary(x) {
     if (me) tiles.push({ store: 'steam', level: DEMO ? demo.level : level, pic: DEMO ? null : 'rigart://a/steam/me', who: me.name, value: sum(ach, (v) => v.got), what: 'achievements', more: `${Math.round(sum(times, (v) => v.mins) / 60).toLocaleString('en-US')} hours played` });
     if (xbox) tiles.push({ store: 'xbox', pic: xbox.pic ? `rigart://a/xbox/me?${xbox.pic}` : null, who: xbox.name, value: xbox.score, what: 'Gamerscore', more: `${xbox.titles.length.toLocaleString('en-US')} games played` });
     for (const [i, s] of (p.scores || []).entries()) tiles.push({ ...s, typed: i });
-    // Every other launcher on this PC gets a card too, with what RigScout can count by itself.
+    // Every other launcher on this PC gets a card too, with what RigWingman can count by itself.
     const have = new Set(tiles.map((t) => String(t.store).toLowerCase()));
     for (const s of stores) { if (s === 'other' || have.has(s) || have.has(L.STORES[s].toLowerCase())) continue; const own = (games || []).filter((g) => g.store === s), mins = own.reduce((n, g) => n + played(keyOf(g)).reduce((a, y) => a + y.mins, 0), 0); tiles.push({ store: s, auto: true, who: '', value: own.length, what: own.length === 1 ? 'game installed' : 'games installed', more: mins ? `${Math.round(mins / 6) / 10} hours tracked` : '' }); }
     return { name: p.name || (me && me.name) || 'Player 1', motto: p.motto || '', colour: p.colour || 'gpu', pic: DEMO ? demo.pic : p.pic ? `rigart://a/me/me?${p.picv || 0}` : me ? 'rigart://a/steam/me' : null, hasPic: !!p.pic, tiles, signed: !!prefs.xboxPass, xboxKey: !!prefs.xboxKey || (DEMO && !!xbox) };
@@ -200,7 +200,7 @@ module.exports = function makeLibrary(x) {
     },
     xboxFriends, friendBase, signIn, signCancel() { if (signing) signing.off = true; signing = null; },
     recapData(res) {
-      const r = require('./lib/recap').recap(plays, (k) => (byKey(k) || {}).name || ((tally || {})[k] || {}).name); if (!r) throw new Error('Play a game with RigScout open for a minute or more, then come back. Your month is made from your saved sessions.');
+      const r = require('./lib/recap').recap(plays, (k) => (byKey(k) || {}).name || ((tally || {})[k] || {}).name); if (!r) throw new Error('Play a game with RigWingman open for a minute or more, then come back. Your month is made from your saved sessions.');
       const span = (m) => (m < 60 ? `${m} min` : `${Math.round(m / 6) / 10} h`), top = r.games.slice(0, 4), big = r.mins >= 60; return { name: card().name, hours: big ? Math.round(r.mins / 60) : r.mins, unit: big ? (Math.round(r.mins / 60) === 1 ? 'hour of gaming' : 'hours of gaming') : 'minutes of gaming', type: r.type, games: top.map((g) => { const f = byKey(g.id); return { name: g.name, share: g.mins / top[0].mins, time: span(g.mins), cover: f ? row(f, res).cover : [] }; }), facts: [[span(r.longest), 'longest session'], [String(r.days), r.days === 1 ? 'day played' : 'days played'], r.fps ? [`${r.fps.value} fps`, r.fps.name] : [String(r.count), r.count === 1 ? 'session' : 'sessions']] };
     },
     forget() { plays = []; save('plays.json', plays); tally = {}; save('tally.json', tally); },

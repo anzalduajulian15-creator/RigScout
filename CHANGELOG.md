@@ -1,5 +1,12 @@
 # Changes
 
+## 7.1.0
+- **RigScout is now RigWingman.** Same app, same people, new name and a new logo. A wingman has your back, and that is the job.
+- **Nothing to set up again:** your settings, sign-in, friends, achievements, avatars, backgrounds and play time all stay.
+- **Update as usual:** the installer replaces RigScout for you.
+- **Automatic checks in public chat:** threats, scams and anything that may endanger a child go to a moderator right away. Private messages stay locked, and nobody can read them.
+- **A tidier community menu** on small screens.
+
 ## 7.0.0
 - **Make it yours:** twelve drawn scenes for the header and the page, or your own picture. Change them at any time, from any page.
 - **A profile with personality:** a wide scene behind your name, tags that describe you, your most played games, and a card friends enjoy opening.

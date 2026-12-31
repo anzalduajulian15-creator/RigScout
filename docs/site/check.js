@@ -1,4 +1,4 @@
-// Made by docs/build.js from RigScout's own code. Do not edit by hand.
+// Made by docs/build.js from RigWingman's own code. Do not edit by hand.
 (() => { 'use strict';
 const defs = {}, done = {}, need = (n) => { n = n.split('/').pop(); if (!done[n]) { done[n] = { exports: {} }; defs[n](done[n], need); } return done[n].exports; };
 defs["gpus"] = (module, require) => {
@@ -328,7 +328,7 @@ module.exports = { findGpus, matchGpu, matchCpu, cpuCap, systemFps, RES };
 };
 defs["fixes"] = (module, require) => {
 // Step-by-step help for every problem the health check can report.
-// actions: ['screen', id, label] opens a Windows screen, ['page', id, label] a RigScout page, ['link', url, label] a website, ['shop', part, label] price links.
+// actions: ['screen', id, label] opens a Windows screen, ['page', id, label] a RigWingman page, ['link', url, label] a website, ['shop', part, label] price links.
 const BIOS = ['Copy these steps to your phone, because the PC will restart.', 'Open Recovery settings and choose Restart now under Advanced startup.', 'Pick Troubleshoot, Advanced options, then UEFI Firmware Settings. This opens the BIOS.'];
 const DRIVERS = [['link', 'https://www.nvidia.com/en-us/drivers/', 'NVIDIA drivers'], ['link', 'https://www.amd.com/en/support', 'AMD drivers'], ['link', 'https://www.intel.com/content/www/us/en/download-center/home.html', 'Intel drivers']];
 const f = (time, skill, steps, actions = []) => ({ time, skill, steps, actions });
@@ -363,7 +363,7 @@ module.exports = {
 
 };
 defs["shape"] = (module, require) => {
-// Windows sometimes leaves things out or answers oddly. This gives the rest of RigScout the same tidy shape every time.
+// Windows sometimes leaves things out or answers oddly. This gives the rest of RigWingman the same tidy shape every time.
 const num = (v, d = null) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN; return Number.isFinite(n) && n >= 0 ? n : d; };
 const str = (v, d = null) => { const s = typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f]/g, ' ').trim() : ''; return s && s !== 'NaN' ? s.slice(0, 200) : d; };
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), list = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []).filter((x) => x && typeof x === 'object' && !Array.isArray(x)), date = (v) => { const s = str(v); return s && Number.isFinite(Date.parse(s)) ? s : null; };
@@ -442,7 +442,7 @@ function describe(rawScan) {
 
 function balance(s, res) {
   const g = s.gpu && s.gpu.match, c = s.cpu.match;
-  if (!g || !c) return { known: false, title: 'Balance unknown', text: `RigScout does not recognize your ${!g ? 'graphics card' : 'processor'} yet, so it cannot compare the two. Pick the closest match under Settings, or use "Check while I play" under Temps.` };
+  if (!g || !c) return { known: false, title: 'Balance unknown', text: `RigWingman does not recognize your ${!g ? 'graphics card' : 'processor'} yet, so it cannot compare the two. Pick the closest match under Settings, or use "Check while I play" under Temps.` };
   const gf = g.fps[RES[res]], cf = cpuCap(c.score);
   const limiter = gf <= cf ? 'gpu' : 'cpu';
   const gap = 1 - Math.min(gf, cf) / Math.max(gf, cf);
@@ -550,7 +550,7 @@ function upgrades(s, res, budget) {
   if (s.bootDisk && /hdd/i.test(s.bootDisk.media)) out.groups.push({ part: 'disk', first: true, title: 'Move Windows to an SSD', why: 'Your PC starts from a hard drive. An SSD makes everything load faster.', items: [{ name: '1TB NVMe SSD', tag: 'Best first upgrade', detail: 'If your motherboard has no M.2 slot, get a 2.5-inch SATA SSD instead.' }] });
   if (s.ram.totalGB && s.ram.totalGB < 16) out.groups.push({ part: 'ram', first: true, title: 'Add memory', why: `You have ${s.ram.totalGB} GB. 16 GB is the working minimum for new games.`, items: [{ name: `16GB (2x8GB) ${s.ram.kind || ''} memory kit`.replace('  ', ' '), tag: 'Enough for most games', detail: 'Match the type your motherboard takes. DDR4 and DDR5 do not fit each other.' }, { name: `32GB (2x16GB) ${s.ram.kind || ''} memory kit`.replace('  ', ' '), tag: 'Room to spare', detail: 'Better if you stream or keep many apps open.' }] });
   if (s.system.laptop) { out.note = 'This is a laptop, so the processor and graphics card are fixed in place. Memory and storage are often the only parts you can change. Check your model before buying.'; return out; }
-  if (!g || !c) { out.note = 'RigScout does not recognize one of your main parts, so it cannot estimate gains from a new graphics card or processor.'; return out; }
+  if (!g || !c) { out.note = 'RigWingman does not recognize one of your main parts, so it cannot estimate gains from a new graphics card or processor.'; return out; }
   const now = systemFps(g, c, res);
   const mk = (x, fps, extra) => ({ name: x.name, usd: x.usd || null, fps: Math.round(fps), gain: Math.round((fps / now - 1) * 100), ...extra });
   const cards = GPU_SHOP.map((x) => mk(x, systemFps(GPUS[x.key], c, res), { detail: `Look for a ${x.psu} W or larger power supply.`, wasted: GPUS[x.key].fps[RES[res]] > cpuCap(c.score) * 1.15 })).filter((x) => x.gain >= 20 && x.usd <= cap);
@@ -597,7 +597,7 @@ function judgeSession(samples, frames) {
   const done = (part, title, text) => ({ part, title, text, side, stats: st });
   // How long the card worked on each frame is the surest sign of all.
   if (frames && frames.gpuBusy >= 92) return done('gpu', 'The graphics card was the limit', 'It worked through every frame without a break, which is normal and healthy. Lower graphics settings or resolution for more frames.');
-  if (st.gpuLoad == null) return done(null, 'Graphics card load was not readable', 'Without it RigScout cannot name the limit.');
+  if (st.gpuLoad == null) return done(null, 'Graphics card load was not readable', 'Without it RigWingman cannot name the limit.');
   if (st.gpuLoad >= 90) return done('gpu', 'The graphics card was the limit', 'It ran flat out, which is normal and healthy. Lower graphics settings or resolution for more frames.');
   if (st.cpuLoad >= 85 || st.cpuPeakCore >= 90) return done('cpu', 'The processor was the limit', 'The graphics card sat waiting. Lower crowd, view distance and physics settings, or raise the resolution at no cost.');
   if (st.gpuLoad < 30) return done(null, 'This looked like idle time', 'The graphics card was barely used. Record while you are in a match, not a menu.');
@@ -645,7 +645,7 @@ function paint(save) {
   const rig = RS.plan.withParts({ cpu: {}, gpu: null, ram: {}, volumes: [], system: {} }, { gpu: $('gpu').value, cpu: $('cpu').value, ram: $('ram').value }), res = $('res').value;
   const list = RS.games.map((g) => ({ g, v: RS.judge(g, rig, res) })), at = (k) => LV.findIndex((x) => x[0] === k), can = list.filter((x) => !['no', 'unknown'].includes(x.v.level)).length, s = RS.score(rig);
   list.sort((a, b) => at(a.v.level) - at(b.v.level) || a.g.name.localeCompare(b.g.name));
-  $('sum').textContent = `This PC can run ${can} of ${list.length} games at ${res}`; $('score').textContent = s ? `RigScout score: ${s.points} out of 1,000. ${s.tier}.` : '';
+  $('sum').textContent = `This PC can run ${can} of ${list.length} games at ${res}`; $('score').textContent = s ? `RigWingman score: ${s.points} out of 1,000. ${s.tier}.` : '';
   $('list').replaceChildren(...list.map(({ g, v }) => { const r = el('div', 'game ' + v.level), d = el('div'); d.append(el('h3', '', g.name), el('p', '', v.notes[0] || (v.level === 'max' ? 'Plenty of room to spare.' : `The ${v.limiter} sets the limit.`))); const n = el('div', 'n'); n.append(el('b', '', v.label), el('span', '', v.fps ? `about ${v.fps} fps` : '')); r.append(d, n); return r; }));
   if (save) history.replaceState(null, '', link());
 }

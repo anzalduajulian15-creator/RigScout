@@ -1,20 +1,20 @@
-# RigScout community: rules and privacy
+# RigWingman community: rules and privacy
 
-Last changed 31 December 2026. Joining is optional. Everything else in RigScout works without an account.
+Last changed 31 December 2026. Joining is optional. Everything else in RigWingman works without an account.
 
 ## The rules
 - **You must be 13 or older.** Accounts that turn out to belong to younger children are removed.
 - **Be decent.** No harassment, hate, threats, or sharing someone's private details.
 - **Nothing sexual, and nothing illegal.** Anything that endangers a child leads to a permanent ban and a report to the authorities.
 - **No scams, spam, cheats or pirated games.** Links work only for a short list of known gaming sites, and new accounts can post them after their first day.
-- **Do not pretend to be someone else,** including the RigScout team.
+- **Do not pretend to be someone else,** including the RigWingman team.
 - **Share only what is yours.** Videos, art and streams must be your own work, or something you are allowed to share. No films, TV or music you do not own. People who keep posting other people's work lose their account.
 - **Never share a private picture of someone without their consent,** real or AI-made. It is removed within 48 hours and the account is banned.
 - **Label what is AI-made** if someone could think it is real.
 - **Mods, not cheats.** Mods for single player games are welcome. Anything that breaks online play is not.
 - **Keep private details private.** Email addresses and phone numbers cannot be posted in channels.
 - **Emotes and names count too.** The same rules apply to pictures, usernames and bios.
-- **Never share your sign-in code or recovery code.** The RigScout team will not ask for them.
+- **Never share your sign-in code or recovery code.** The RigWingman team will not ask for them.
 
 Press **Report** on any message, or open a player and press **Report or block**. If several players report someone in one day, that person cannot post or add friends until a moderator looks, for a day at most. Moderators can delete channel posts, pause accounts, or ban them. If you think a decision was wrong, open an [issue](https://github.com/anzalduajulian15-creator/RigScout/issues) without private details. If someone is in danger, contact your local emergency services first.
 
@@ -29,11 +29,11 @@ The server reads what people write in public: channel posts, video titles, names
 Anyone can ask, with or without an account: press **Ask for something to be removed** on the community page, or use the [removal page](https://anzalduajulian15-creator.github.io/RigScout/remove.html). Private pictures shared without consent are removed within 48 hours, together with copies we know of. For copyright, tell us what the work is, where it is, and how to reach you. If we remove your post by mistake, you can answer through the same page. Anything that endangers a child is removed and reported to the [CyberTipline](https://report.cybertip.org).
 
 ## Videos and streams
-Videos stay on YouTube or Twitch. RigScout keeps only the link, the title and who shared it. When you press play, YouTube or Twitch sees your internet address, and their own terms and privacy rules apply ([YouTube](https://www.youtube.com/t/terms), [Google privacy](https://policies.google.com/privacy), [Twitch](https://www.twitch.tv/p/legal/terms-of-service/)).
+Videos stay on YouTube or Twitch. RigWingman keeps only the link, the title and who shared it. When you press play, YouTube or Twitch sees your internet address, and their own terms and privacy rules apply ([YouTube](https://www.youtube.com/t/terms), [Google privacy](https://policies.google.com/privacy), [Twitch](https://www.twitch.tv/p/legal/terms-of-service/)).
 
-Streams to friends are for people 18 and older. The picture and sound go straight from one PC to the other, locked on the way, and nobody records or stores them. The two PCs see each other's internet address, so RigScout asks before you join. Cloudflare helps them find each other and sees both addresses.
+Streams to friends are for people 18 and older. The picture and sound go straight from one PC to the other, locked on the way, and nobody records or stores them. The two PCs see each other's internet address, so RigWingman asks before you join. Cloudflare helps them find each other and sees both addresses.
 
-What you write stays yours. You allow RigScout to store it and show it to the people it was sent to. The community is offered as it is and may change or close.
+What you write stays yours. You allow RigWingman to store it and show it to the people it was sent to. The community is offered as it is and may change or close.
 
 ## What is stored
 | What | Who can see it | How long |
@@ -42,7 +42,7 @@ What you write stays yours. You allow RigScout to store it and show it to the pe
 | Username, name, avatar, color, bio, level, profile scene and tags | Signed-in players. If you turn off "Let players find me", only friends and people who can see your channel posts | Until you delete your account |
 | Achievements, including which games you earned them in | Signed-in players, unless you turn this off | Until you delete your account |
 | Your Discord username and number, only if you link it | Friends | Until you unlink it or delete your account |
-| That you support RigScout and until when. Your Ko-fi email is kept only as a fingerprint that cannot be turned back into the address | The badge is public. The fingerprint is seen by nobody | 90 days after it ends |
+| That you support RigWingman and until when. Your Ko-fi email is kept only as a fingerprint that cannot be turned back into the address | The badge is public. The fingerprint is seen by nobody | 90 days after it ends |
 | Your friend code, your privacy choices, and who you blocked | Only you. Someone needs your code to use it, and you can replace it | Until you delete your account |
 | Friend requests you ignored, so the same person cannot keep asking | Nobody | 30 days |
 | Status and the game you are playing | Friends. You can hide the game or appear offline | Only the latest one, cleared after a day |
@@ -55,7 +55,7 @@ What you write stays yours. You allow RigScout to store it and show it to the pe
 | Reports, and what the automatic check found | Moderators, with the message | Until the reported player deletes their account |
 | A copy of a post that may endanger a child, with the username | Moderators, and the CyberTipline if it is reported | 1 year, even if the account is deleted. Erased at once if a moderator finds nothing wrong |
 
-Your birth month and year are checked on your PC and are not saved or sent. If you are under 18, the app asks the server to start your account with safer settings: hidden from search, and requests only from friends of friends. The server is not told or asked why. Warnings about tricks in private messages are worked out on your PC, and nobody is told about them. Your PC's parts, files, game folders and photos are never uploaded. Your own backgrounds, profile picture and gamer card photo stay on your PC. There are no ads, and nobody's data is sold. If you link Discord, Discord's own terms and privacy policy apply there, and RigScout forgets the sign-in as soon as your username is confirmed. Payments happen on Ko-fi. RigScout never sees your card. Supporter perks are for looks only.
+Your birth month and year are checked on your PC and are not saved or sent. If you are under 18, the app asks the server to start your account with safer settings: hidden from search, and requests only from friends of friends. The server is not told or asked why. Warnings about tricks in private messages are worked out on your PC, and nobody is told about them. Your PC's parts, files, game folders and photos are never uploaded. Your own backgrounds, profile picture and gamer card photo stay on your PC. There are no ads, and nobody's data is sold. If you link Discord, Discord's own terms and privacy policy apply there, and RigWingman forgets the sign-in as soon as your username is confirmed. Payments happen on Ko-fi. RigWingman never sees your card. Supporter perks are for looks only.
 
 The service runs on [Supabase](https://supabase.com/privacy) in the United States. An email provider delivers your sign-in code. Like any online service, both see your internet address when you connect.
 

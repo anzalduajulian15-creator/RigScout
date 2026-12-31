@@ -8,7 +8,7 @@ const RULES = [
 ];
 function careful(text) {
   const t = String(text || '').normalize('NFKC'); for (const [re, say] of RULES) if (re.test(t)) return say;
-  for (const m of t.match(LINK) || []) { const u = m.replace(/[),.!?]+$/, ''); if (!linkAllowed(/^https?:/i.test(u) ? u.replace(/^http:/i, 'https:') : 'https://' + u)) return 'RigScout does not know this link, so it cannot be clicked here. Do not sign in anywhere it leads.'; }
+  for (const m of t.match(LINK) || []) { const u = m.replace(/[),.!?]+$/, ''); if (!linkAllowed(/^https?:/i.test(u) ? u.replace(/^http:/i, 'https:') : 'https://' + u)) return 'RigWingman does not know this link, so it cannot be clicked here. Do not sign in anywhere it leads.'; }
   return null;
 }
 module.exports = { careful };

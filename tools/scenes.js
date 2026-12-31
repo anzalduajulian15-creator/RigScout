@@ -1,5 +1,5 @@
 'use strict';
-// Draws RigScout's own backgrounds. Run it again with: node tools/scenes.js
+// Draws RigWingman's own backgrounds. Run it again with: node tools/scenes.js
 const fs = require('fs'), path = require('path'), W = 1920, H = 1080;
 let s = 1; const seed = (n) => { s = n; }, R = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, r = (a, b) => a + R() * (b - a), n1 = (v) => Math.round(v * 10) / 10;
 const times = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');

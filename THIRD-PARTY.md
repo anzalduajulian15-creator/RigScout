@@ -4,24 +4,24 @@
 - Storage and memory prices: typical US street prices reported for December 2026 by Lowpi (SSD) and Newegg and Tom's Hardware (DDR5). Power supply sizes follow the graphics card makers' advice.
 - Electron (MIT): https://www.electronjs.org
 - Internet speed: measured against Cloudflare's public speed test service. Region ping: connection time to Amazon Web Services addresses. Cloud gaming grades follow NVIDIA's published GeForce NOW needs.
-- The PC picture was made for RigScout with art/rig.py. It shows no real product.
+- The PC picture was made for RigWingman with art/rig.py. It shows no real product.
 - Oxanium and Barlow fonts (SIL Open Font License 1.1).
-- Part scores and typical prices: Tom's Hardware GPU and CPU hierarchies and best graphics cards list, October 2026. Older parts are RigScout estimates.
-- Virus scans: Microsoft Defender Antivirus, part of Windows. Overclocking: NVIDIA Management Library, installed with NVIDIA's driver. Neither is included with RigScout.
-- Community server: Supabase, using supabase-js (MIT). Avatars and emotes were made for RigScout with art/avatars.js and art/emotes.js. The Portraits and Powers avatars, and the covers for games that share no picture, were made for RigScout with Runway (Seedream 5.0 Pro, an AI image tool) from original descriptions, which Runway's terms let RigScout use commercially. Standard emoji are drawn by Windows and are not included.
-- Discord and Ko-fi are separate services with their own terms. RigScout is not run or endorsed by either.
-- News: public feeds of the sites named beside each headline. RigScout shows only the headline and a link.
+- Part scores and typical prices: Tom's Hardware GPU and CPU hierarchies and best graphics cards list, October 2026. Older parts are RigWingman estimates.
+- Virus scans: Microsoft Defender Antivirus, part of Windows. Overclocking: NVIDIA Management Library, installed with NVIDIA's driver. Neither is included with RigWingman.
+- Community server: Supabase, using supabase-js (MIT). Avatars and emotes were made for RigWingman with art/avatars.js and art/emotes.js. The Portraits and Powers avatars, and the covers for games that share no picture, were made for RigWingman with Runway (Seedream 5.0 Pro, an AI image tool) from original descriptions, which Runway's terms let RigWingman use commercially. Standard emoji are drawn by Windows and are not included.
+- Discord and Ko-fi are separate services with their own terms. RigWingman is not run or endorsed by either.
+- News: public feeds of the sites named beside each headline. RigWingman shows only the headline and a link.
 - Achievement rarity: public Steam global achievement figures.
 - Service names and colors identify the services. No logos are used.
-- Backgrounds were drawn for RigScout with tools/scenes.js. Typing sounds are made by code, not recorded.
+- Backgrounds were drawn for RigWingman with tools/scenes.js. Typing sounds are made by code, not recorded.
 - Shared videos play in YouTube's and Twitch's own players, under their terms. Friend streams use Cloudflare's public STUN service to find a direct path. Keyboard lights use the open HID LampArray standard.
-- Game pictures: read from Steam's files on your PC or loaded from Steam. None are included with RigScout. They belong to their publishers.
+- Game pictures: read from Steam's files on your PC or loaded from Steam. None are included with RigWingman. They belong to their publishers.
 - VPN: Cloudflare WARP is a separate program by Cloudflare, installed by you under its own terms. Xbox Gamerscore: xbl.io, an independent service not run by Microsoft.
 - Game requirements and prices: Steam store. Deals: Tom's Hardware and Slickdeals public RSS feeds.
 
-RigScout isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. No Riot art or logos are used.
+RigWingman isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. No Riot art or logos are used.
 
-RigScout is not affiliated with or endorsed by any company named in the app. Product names belong to their owners.
+RigWingman is not affiliated with or endorsed by any company named in the app. Product names belong to their owners.
 
 ## Offline databases
 - **Error codes** in `src/data/codes.json.gz` come from Microsoft Learn (windows-driver-docs and win32), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were shortened and put in one file.

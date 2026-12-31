@@ -1,4 +1,4 @@
-// The best settings for one game on this PC. Uses the frame rate RigScout measured, if there is one, or its estimate.
+// The best settings for one game on this PC. Uses the frame rate RigWingman measured, if there is one, or its estimate.
 const FAST = /counter-strike|valorant|fortnite|apex legends|overwatch|marvel rivals|rocket league|league of legends|dota|rainbow six|call of duty|warzone|pubg|the finals|splitgate|halo|street fighter|tekken|2xko|deadlock|battlefield|smite|xdefiant|roblox/i;
 const RAYS = /cyberpunk|alan wake|control|metro exodus|spider-man|ratchet|portal|minecraft|fortnite|black myth|indiana jones|hogwarts|star wars outlaws|avatar|witcher 3|dying light|f1|resident evil|silent hill/i;
 function family(g) {
@@ -22,5 +22,5 @@ function best(game, s, res, measured) {
   if (hz <= 60) add('V-Sync', fast ? 'Off' : 'On', fast ? 'It adds delay. A little tearing is worth it here.' : 'Stops the picture tearing, and your screen shows 60 at most.'); else if (!fps || fps >= 45) add('Frame limit', fps > hz ? `${hz - 3}` : `${Math.max(30, Math.round(Math.min(fps || goal, hz - 3) / 5) * 5)}`, `Your screen shows ${hz} a second. A limit just under what you get keeps the game even and your PC cooler.`);
   return { goal, fps: Math.round(fps) || null, real, fast, limit: cpu ? 'processor' : 'graphics card', list: L };
 }
-const text = (name, b) => [`${name}: best settings for my PC, from RigScout`, ...b.list.map((x) => `${x.name}: ${x.set}`)].join('\n');
+const text = (name, b) => [`${name}: best settings for my PC, from RigWingman`, ...b.list.map((x) => `${x.name}: ${x.set}`)].join('\n');
 module.exports = { best, family, text };
