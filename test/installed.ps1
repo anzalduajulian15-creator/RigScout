@@ -7,9 +7,10 @@ Start-Process -Wait old\RigScout-Setup.exe -ArgumentList '/S'
 Check (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe") 'version 2 is installed'
 Start-Process -Wait $setup -ArgumentList '/S'
 $dir = "$env:ProgramFiles\RigScout"; $exe = "$dir\RigScout.exe"
-Check (Test-Path $exe) 'version 3 installs into Program Files'
+Check (Test-Path $exe) 'the new version installs into Program Files'
 Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe")) 'the old copy is gone'
-Check ((Get-Item $exe).VersionInfo.ProductVersion -like '3.*') 'the new version is in place'
+$want = (Get-Content -Raw (Join-Path $PSScriptRoot '..\package.json') | ConvertFrom-Json).version
+Check ((Get-Item $exe).VersionInfo.ProductVersion -like "$want*") "version $want is in place"
 
 # Ordinary programs must not be able to change files that may later run as administrator.
 $users = 'BUILTIN\\Users|Everyone|Authenticated Users|INTERACTIVE'
