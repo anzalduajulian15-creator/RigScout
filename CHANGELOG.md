@@ -1,5 +1,18 @@
 # Changes
 
+## 6.0.0
+- **Friends page:** see which Steam and Xbox friends are online, what they are playing and on what. Message them, or press **Play it too** if you have the same game. Join someone's accounts into one friend, star your favorites, and add friends from other services by name.
+- **Achievements:** 308 to earn across Steam, Xbox, every other launcher and 52 popular games, with rarity taken live from Steam. Earn points, climb 100 levels and unlock 30 avatars.
+- **News** for each platform, on its own page and in each store's panel.
+- **Community (opening soon):** a private profile tied to your email, channels, friends, a leaderboard, private messages only the two of you can read, and Online, Do not disturb or Invisible.
+- **More game pictures:** better matching for games outside Steam, GOG's own art, and the game's icon when no cover exists.
+- **Security page:** run quick, full, file or folder virus scans with the Microsoft Defender engine already in Windows, and see your protection in plain English. It also flags programs that start by themselves and look suspicious.
+- **Performance modes:** Performance (80 to 100% processor speed), Balanced and Economy, one click away on every page. RigScout can switch to Performance by itself while you play.
+- **Overclock switch (beta)** for NVIDIA cards: a small boost that undoes itself if the card gets hot or RigScout closes.
+- **Gamer cards in each service's colors:** Steam with your level, Xbox with your Gamerscore, and a card for every other launcher RigScout finds. Each store's panel matches.
+- **Click a game's cover to play it.** Click its name for results.
+- **Simpler menu:** seven places instead of fourteen, with tabs inside. RigScout now opens on your games.
+
 ## 5.0.0
 - **Library:** every game on your PC in one place, with a panel for each store: Steam, Xbox, Epic Games, GOG, Ubisoft, EA, Battle.net and Riot. You can also add any other game yourself.
 - **A page for each game** with its own background, a **Play** button, how well it runs on your PC, time played and achievements. Pick your own picture for any background.

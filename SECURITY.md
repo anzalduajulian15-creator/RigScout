@@ -15,11 +15,18 @@ Only the newest version gets fixes.
 | Harmful links in deal posts | Links open only for a short list of known sites, over HTTPS |
 | Broken or oversized replies from websites | Replies are size-limited and parsed in linear time |
 | The window asking for more than it should | The window has no direct system access. It can request a fixed list of actions, and each one is checked again |
+| RigScout itself weakening your PC | It never turns a protection off. The Security page can scan, update and remove threats, and opens Windows' own settings for the rest |
 | A planted game entry that starts something else | Start commands are rebuilt from checked pieces, network locations are refused, and games never inherit administrator rights from RigScout |
 | Someone reading your screen or saved files | Your internet address is shortened before it is shown, your Steam login name is never kept, and keys are encrypted by Windows |
+| Stolen community passwords | There are none. You sign in with a code sent to your email, and the sign-in is stored encrypted by Windows |
+| Someone reading private messages | They are encrypted on your PC (X25519 and AES-256-GCM). The server only holds locked text. RigScout warns you before sending if a friend's key changes, and **Check key** lets you compare numbers |
+| Players reading or changing each other's data | The database refuses every direct change. A short list of checked actions is the only way in, each with limits on speed and size. The rules are public in `server/` |
+| Harmful chat | Messages are plain text, only links to known gaming sites are accepted, only friends can message you, and anyone can be blocked or reported |
 | A tampered download | Each release has a SHA-256 checksum and a signed record of the exact code and build it came from. Check it with `gh attestation verify RigScout-Setup.exe --repo anzalduajulian15-creator/RigScout` |
 
 The build attacks a real installed copy with most of these on every change. See `test/installed.ps1` and `test/windows.ps1`.
 
 ## What it cannot protect against
-No program is unhackable. RigScout cannot defend a PC that already has malware running as administrator, and a flaw in Windows, Electron or the sensor library could affect it. The installer is not code-signed yet, so download it only from this repository. Run RigScout as administrator only when you want processor temperature.
+No program is unhackable. Private messages are safe from the server, but not from someone using your PC or from the person you are writing to. The server can see who writes to whom and when. RigScout's encryption uses standard methods, but no outside expert has reviewed it. Achievements are reported by each player's PC, so a determined cheater could fake them.
+
+RigScout cannot defend a PC that already has malware running as administrator, and a flaw in Windows, Electron or the sensor library could affect it. The installer is not code-signed yet, so download it only from this repository. Run RigScout as administrator only when you want processor temperature.

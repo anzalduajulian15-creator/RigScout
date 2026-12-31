@@ -5,6 +5,11 @@
 - The PC picture was made for RigScout with art/rig.py. It shows no real product.
 - Oxanium and Barlow fonts (SIL Open Font License 1.1).
 - Part scores and typical prices: Tom's Hardware GPU and CPU hierarchies and best graphics cards list, October 2026. Older parts are RigScout estimates.
+- Virus scans: Microsoft Defender Antivirus, part of Windows. Overclocking: NVIDIA Management Library, installed with NVIDIA's driver. Neither is included with RigScout.
+- Community server: Supabase, using supabase-js (MIT). Avatars were made for RigScout with art/avatars.js.
+- News: public feeds of the sites named beside each headline. RigScout shows only the headline and a link.
+- Achievement rarity: public Steam global achievement figures.
+- Service names and colors identify the services. No logos are used.
 - Game pictures: read from Steam's files on your PC or loaded from Steam. None are included with RigScout. They belong to their publishers.
 - VPN: Cloudflare WARP is a separate program by Cloudflare, installed by you under its own terms. Xbox Gamerscore: xbl.io, an independent service not run by Microsoft.
 - Game requirements and prices: Steam store. Deals: Tom's Hardware and Slickdeals public RSS feeds.
