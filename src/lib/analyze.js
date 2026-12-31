@@ -34,7 +34,7 @@ function describe(rawScan) {
 
 function balance(s, res) {
   const g = s.gpu && s.gpu.match, c = s.cpu.match;
-  if (!g || !c) return { known: false, title: 'Balance unknown', text: `RigScout does not recognise your ${!g ? 'graphics card' : 'processor'} yet, so it cannot compare the two. Use "Check while I play" under Temps instead.` };
+  if (!g || !c) return { known: false, title: 'Balance unknown', text: `RigScout does not recognise your ${!g ? 'graphics card' : 'processor'} yet, so it cannot compare the two. Pick the closest match under Settings, or use "Check while I play" under Temps.` };
   const gf = g.fps[RES[res]], cf = cpuCap(c.score);
   const limiter = gf <= cf ? 'gpu' : 'cpu';
   const gap = 1 - Math.min(gf, cf) / Math.max(gf, cf);
@@ -47,7 +47,7 @@ function balance(s, res) {
   return { ...out, title: 'Your processor is holding back your graphics card', text: `At ${res} the graphics card could draw about ${Math.round(gap * 100)}% more than the processor can feed it. Playing at a higher resolution, or a faster processor, puts that power to use.`.replace(/about \d+%/, `about ${Math.round((gf / cf - 1) * 100)}%`) };
 }
 
-const TEMP = { cpu: [80, 92], gpu: [80, 88], disk: [60, 70], hot: [95, 105] };
+const TEMP = { cpu: [80, 92], gpu: [80, 88], disk: [65, 78], hot: [95, 105] };
 const tempLevel = (kind, v) => (v == null ? null : v >= TEMP[kind][1] ? 'bad' : v >= TEMP[kind][0] ? 'warn' : 'good');
 
 function health(s, live) {

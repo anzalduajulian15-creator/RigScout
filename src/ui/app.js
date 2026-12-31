@@ -11,10 +11,10 @@ const call = (...a) => window.rig.call(...a);
 const go = (u) => call('open', u).catch((e) => toast(e.message));
 let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, 3200); }
 const PAGES = [['overview', 'Overview'], ['temps', 'Temps'], ['games', 'Games'], ['upgrades', 'Upgrades'], ['planner', 'Planner'], ['deals', 'Deals'], ['tune', 'Tune-up'], ['speed', 'Speed test'], ['parts', 'My parts'], ['settings', 'Settings']];
-const level = (kind, v) => { const l = { cpu: [80, 92], gpu: [80, 88], disk: [60, 70] }[kind]; return v == null ? null : v >= l[1] ? 'bad' : v >= l[0] ? 'warn' : 'good'; };
+const level = (kind, v) => { const l = { cpu: [80, 92], gpu: [80, 88], disk: [65, 78] }[kind]; return v == null ? null : v >= l[1] ? 'bad' : v >= l[0] ? 'warn' : 'good'; };
 const WORD = { good: 'Good', warn: 'Warm', bad: 'Too hot' };
 const deg = (v) => (v == null ? 'No reading' : S.set.unit === 'F' ? Math.round(v * 1.8 + 32) + '°F' : Math.round(v) + '°C'), inUnit = (t) => t.replace(/(\d+)°C/g, (_, n) => deg(+n)), pct = (v) => (v == null ? 'No reading' : Math.round(v) + '%');
-const money = (n) => '$' + Number(n).toLocaleString('en-US');
+const used = (v) => (v == null ? 'No reading' : pct(v) + ' used'), money = (n) => '$' + Number(n).toLocaleString('en-US');
 const short = (n) => String(n || 'Unknown').replace(/\((R|TM|C)\)|[®™]/gi, '').replace(/^NVIDIA |^AMD |^Intel |\d+th Gen Intel |\s+\d+-Core Processor|\s+CPU.*$| w\/.*$| with Radeon.*$/g, '').replace(/\s+/g, ' ').trim();
 
 function nav() {
@@ -40,7 +40,7 @@ function partState(p) {
   const t = p === 'cpu' ? level('cpu', v.cpuTemp) : p === 'gpu' ? level('gpu', v.gpuTemp) : null;
   const led = worst === 'bad' || t === 'bad' ? 'bad' : worst || t === 'warn' ? 'warn' : 'good';
   const text = {
-    cpu: [short(r.cpu.name), v.cpuTemp != null ? deg(v.cpuTemp) : pct(v.cpuLoad) + ' used'], gpu: [short(r.gpu && r.gpu.name), v.gpuTemp != null ? deg(v.gpuTemp) : pct(v.gpuLoad) + ' used'],
+    cpu: [short(r.cpu.name), v.cpuTemp != null ? deg(v.cpuTemp) : used(v.cpuLoad)], gpu: [short(r.gpu && r.gpu.name), v.gpuTemp != null ? deg(v.gpuTemp) : used(v.gpuLoad)],
     ram: [`${r.ram.totalGB || '?'} GB ${r.ram.kind || ''}`, pct(v.ramLoad)], disk: [r.bootDisk ? short(r.bootDisk.name) : `${r.disks.length} drives`, (() => { const c = r.volumes.find((x) => x.system); return c ? `${c.freeGB} GB free` : ''; })()],
     board: [r.board.model || 'Motherboard', ''],
   }[p];
@@ -137,7 +137,7 @@ function paintGames() {
   const list = S.games.filter((g) => (S.filter === 'mine' ? g.installed : true) && g.name.toLowerCase().includes(S.q.toLowerCase()));
   const order = { max: 0, high: 1, med: 2, low: 3, no: 4, unknown: 5 };
   list.sort((a, b) => (order[a.verdict.level] - order[b.verdict.level]) || a.name.localeCompare(b.name));
-  box.replaceChildren(h('h2', null, `Your PC can run ${ok} of these ${S.games.length} games at ${S.res}`), h('div', { cls: 'spread', 'aria-hidden': 'true' }, LV.map(([k, , col]) => c[k] > 0 && h('div', { style: `flex:${c[k]};background:${col}` }))), h('div', { cls: 'key' }, LV.map(([k, n, col]) => h('span', null, h('i', { cls: 'dot', style: `background:${col}` }), `${n}: ${c[k]}`))),
+  box.replaceChildren(S.games.length && S.games.every((g) => g.verdict.level === 'unknown') ? h('div', { cls: 'notice' }, h('h3', null, 'RigScout does not recognise your graphics card or processor'), h('p', { cls: 'soft' }, 'Pick the closest match in Settings and every game gets an answer.'), h('div', { cls: 'row' }, h('button', { cls: 'btn', onclick: () => show('settings') }, 'Open Settings'))) : h('h2', null, `Your PC can run ${ok} of these ${S.games.length} games at ${S.res}`), h('div', { cls: 'spread', 'aria-hidden': 'true' }, LV.map(([k, , col]) => c[k] > 0 && h('div', { style: `flex:${c[k]};background:${col}` }))), h('div', { cls: 'key' }, LV.map(([k, n, col]) => h('span', null, h('i', { cls: 'dot', style: `background:${col}` }), `${n}: ${c[k]}`))),
     list.length ? h('table', { style: 'margin-top:18px' }, h('thead', null, h('tr', null, h('th', null, 'Game'), h('th', null, 'Settings to use'), h('th', { cls: 'num' }, 'Fps at high settings'), h('th', { cls: 'num' }, 'Steam price'))), h('tbody', null, list.map(gameRow))) : h('p', { cls: 'soft', style: 'margin-top:18px' }, S.filter === 'mine' ? 'No installed Steam games match.' : 'Not in this list. Press Search Steam to check any game.'),
     h('p', { cls: 'small soft', style: 'margin-top:16px' }, 'Frame rates are estimates. They compare your parts with the recommended specs, which usually aim for 60 fps at 1080p. Real results vary by scene and settings.'));
 }

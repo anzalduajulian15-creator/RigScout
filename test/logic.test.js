@@ -58,3 +58,6 @@ t('planner', () => {
   P.plan(A.describe({}), { gpu: 'rtx 5070' }, games);
 });
 t('report escapes names', () => { const x = A.describe({ ...structuredClone(D.scan), cpu: { name: '<img src=x>' } }); const h = R.html(x, { res: '1080p', balance: A.balance(x, '1080p'), health: A.health(x) }); a.ok(!h.includes('<img')); a.match(R.csv([[0, 50, null, 1, 2]]), /1970.*,50,,1,2/); });
+t('sale prices, not savings', () => {
+  for (const [x, p] of [["MSI's RTX 5070 gaming laptop gets massive $900 price cut at Best Buy", null], ['Save $400 on an RTX 5060 Ti 16GB prebuilt gaming PC', null], ['monitor is a ridiculous 38% ($420) off', null], ['4TB PCIe 4.0 SSD is now less than $0.12 cents per GB – at almost $100 off', null], ['Ryzen 7 5800X3D budget gaming combo shaves $65 off — just $643 buys your way in', '$643'], ['ASUS RTX 5070 $549.99 + Free Shipping', '$549.99'], ['RTX 5080 drops to $1,199, was $1,449', '$1,199'], ['monitor is an incredible $400 off, now only $599', '$599']]) a.equal(O.salePrice(x), p, x);
+});

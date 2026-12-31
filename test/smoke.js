@@ -8,6 +8,13 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
   const p = await app.firstWindow(); p.on('pageerror', (e) => bad.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/net::|Failed to load resource/.test(m.text())) bad.push(m.text()); });
   await p.waitForSelector('.map', { timeout: 150000 }); await p.waitForTimeout(demo ? 3000 : 25000);
   const text = {};
+  if (process.argv.includes('--parts')) {
+    // Stand-in parts for a test machine that has no graphics card, so live Steam data gets real answers.
+    await p.evaluate(() => window.rig.call('settings', { gpuAs: 'rtx 3060', cpuAs: 'Ryzen 5 5600X' })); await p.click('text=Scan again'); await p.waitForSelector('.map', { timeout: 150000 });
+    await p.click('nav > button:text-is("Games")'); await p.waitForTimeout(75000);
+    text['Every game'] = (await p.evaluate(() => window.rig.call('games', '1080p'))).map((g) => [g.name, g.live ? 'live' : 'built-in', g.verdict.label, g.verdict.fps, g.price, g.off, JSON.stringify(g.asks), g.ram, g.gb].join(' | '));
+    text.Search = await p.evaluate(() => window.rig.call('game-search', 'hades')); text.Price = await p.evaluate(() => window.rig.call('price', 'GeForce RTX 5070')); text.Update = await p.evaluate(() => window.rig.call('update').catch((e) => e.message));
+  }
   for (const n of await p.$$eval('nav button[class=""], nav > button', (b) => b.map((x) => x.textContent))) {
     await p.click(`nav > button:text-is("${n}")`); await p.waitForTimeout(demo ? 900 : 5000);
     if (n === 'Planner') { await p.selectOption('#pg', 'rtx 5070'); await p.waitForTimeout(800); }

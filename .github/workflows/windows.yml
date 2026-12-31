@@ -28,7 +28,7 @@ jobs:
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe")) { throw 'Not installed' }
       - name: Open the installed app and visit every page
         shell: powershell
-        run: node test/smoke.js "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe"
+        run: node test/smoke.js "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe" --parts
       - name: Show what each page said
         if: always()
         shell: bash

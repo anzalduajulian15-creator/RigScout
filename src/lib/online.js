@@ -31,13 +31,21 @@ const KINDS = [
   ['Cooling', /cpu cooler|\baio\b|liquid cooler|case fan/i], ['Case', /\b(atx|tower|pc) case\b/i],
   ['Gear', /gaming (mouse|keyboard|headset|chair)|mechanical keyboard/i],
 ];
+// The price to pay, never the amount saved: "Save $400 on" and "$65 off" are not prices.
+function salePrice(title) {
+  const m$ = String.raw`\$\s?\d+(?:,\d{3})*(?:\.\d+)?`;
+  const t = title.replace(new RegExp(`(?:sav(?:e|es|ing)|shav(?:e|es|ing)|cuts?|slash(?:es)?|knocks?|drops? by)\\s+(?:up to\\s+|over\\s+|almost\\s+|nearly\\s+)?${m$}`, 'gi'), ' ').replace(new RegExp(`${m$}\\)?\\s*(?:off\\b|price (?:cut|drop)|discount|savings?|cents|per\\b|/|less\\b|rebate|gift)`, 'gi'), ' ').replace(new RegExp(`(?:was|from|down from|instead of|worth|reg\\.?)\\s+${m$}`, 'gi'), ' ');
+  const all = (t.match(new RegExp(m$, 'g')) || []).filter((x) => +x.replace(/[^\d.]/g, '') >= 5);
+  return all.length === 1 ? all[0].replace(/\s/, '') : null;
+}
 function parseFeed(xml, source) {
   const out = [];
   for (const m of String(xml).matchAll(/<item\b[\s\S]*?<\/item>/g)) {
     const get = (tag) => { const x = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(m[0]); return x ? text(x[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).trim() : ''; };
     const title = get('title').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)), link = get('link'), kind = (KINDS.find(([, re]) => re.test(title)) || [])[0];
     if (!kind || !/^https:\/\//.test(link)) continue;
-    const price = (/\$\s?\d+(?:,\d{3})*(?:\.\d\d)?/.exec(title.replace(/\$\s?[\d,.]+\s*(off|price cut|discount|savings)/ig, '')) || [])[0] || null;
+    if (kind === 'Laptop' && /backpack|\bbag\b|sleeve|\bstand\b|charger|cooling pad|\bcase\b/i.test(title)) continue;
+    const price = salePrice(title);
     out.push({ title, link, kind, price, source, date: new Date(get('pubDate')).getTime() || 0 });
   }
   return out;
@@ -55,4 +63,4 @@ function shopLinks(name) {
   const q = encodeURIComponent(name);
   return [['Newegg', `https://www.newegg.com/p/pl?d=${q}`], ['Best Buy', `https://www.bestbuy.com/site/searchpage.jsp?st=${q}`], ['Amazon', `https://www.amazon.com/s?k=${q}`], ['PCPartPicker', `https://pcpartpicker.com/search/?q=${q}`]].map(([store, url]) => ({ store, url }));
 }
-module.exports = { parseReq, gameFromSteam, parseFeed, samePart, shopLinks };
+module.exports = { salePrice, parseReq, gameFromSteam, parseFeed, samePart, shopLinks };
