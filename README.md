@@ -15,25 +15,26 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Page | What you get |
 |---|---|
 | Overview | A realistic liquid-cooled PC showing your live readings, with the status of every part, a list of things to fix, and your bottleneck |
-| Library | Every installed game from Steam, Xbox, Epic, GOG, Ubisoft, EA, Battle.net and Riot, with its own background, a Play button, your results and saved sessions, plus a gamer card to share |
+| Library | Every installed game from Steam, Xbox, Epic, GOG, Ubisoft, EA, Battle.net and Riot, with its own background, a Play button, the best settings for your PC, your results and saved sessions, plus a gamer card to share |
+| Clips | Recordings that Windows, NVIDIA and AMD saved, in one place to watch, copy or delete |
 | Friends | Steam and Xbox friends in one list: who is online, what they are playing and on what |
 | News | Headlines for each platform, opened on the site that wrote them |
 | Achievements | A set of 22 for every game you play, on any store, plus 198 more. Live rarity from Steam, 500 levels, and 100 avatars to collect |
 | Discord | Link your account, talk to friends there with one press, and show what you play |
 | Community | Optional: a profile, a chat keyboard you set up yourself, 40 emotes, channels, a leaderboard, and private messages only the two of you can read. You must be 13 or older |
-| Security | Virus scans using the Microsoft Defender engine built into Windows, a check of your protection, and a look at programs that start by themselves |
+| Security | Virus scans using the Microsoft Defender engine built into Windows, a check of your protection, a look at programs that start by themselves, and a list of every address RigScout contacted |
 | Performance | Performance, Balanced and Economy modes, and a small overclock for NVIDIA cards (beta) |
-| Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints such as stutter, crashes or a black screen |
-| Temps | Live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
+| Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints, seven one-press Windows repairs, a check of whether Steam, Epic or Discord is down, and a way to ask a person |
+| Temps | Your real frame rate, average and slowest 1% in any game, live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
 | Internet | A verdict on whether your connection is good enough for gaming, what is causing lag, and your ping to game regions around the world |
 | VPN | Turn Cloudflare WARP or a VPN saved in Windows on and off, with live stats and a verdict on gaming with it on |
 | Can I run it | 34 popular games, your installed Steam games, any game on Steam, and games you add yourself |
-| Upgrades | Parts that fit your PC and budget, with the expected gain |
+| Upgrades | An answer for every part inside your PC: keep it, fix it for free, or buy, and why |
 | Planner | Try any graphics card, processor or memory size and see what changes before you pay |
 | Deals | Recent PC part sales, plus a price watch that notifies you |
 | Tune-up | Startup apps, power plan, temporary files, and shortcuts to 14 Windows tools |
 | Speed test | Processor, graphics and drive scores to compare before and after a change |
-| Settings | Five themes, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), and running in the background |
+| Settings | Five themes, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), running in the background, and big screen for a TV. Works with a controller |
 
 ![The library with a gamer card and a panel for each store](docs/library.png)
 
@@ -45,13 +46,18 @@ Windows may warn about an unknown publisher because the installer is not code-si
 
 ![A chat channel with the emote keyboard open](docs/community.png)
 
+![Live frame rate above temperatures](docs/live.png)
+
+![Every part marked keep it, free fix or worth buying](docs/parts.png)
+
 ![The planner comparing a sample PC with a new graphics card](docs/planner.png)
 
 ![Games shown as cards with the settings to use](docs/games.png)
 
 ## Good to know
 
-- **Frame rates are estimates** based on benchmark averages and each game's recommended specs. Scores for older parts are approximate.
+- **Your real frame rate** comes from Intel's PresentMon, which reads reports Windows already makes. Windows asks once for permission to share them.
+- **Can I run it shows estimates** based on benchmark averages and each game's recommended specs. Scores for older parts are approximate.
 - **Processor temperature** needs the free [PawnIO](https://pawnio.eu) driver and running RigScout as administrator. Everything else works without either.
 - **Power supply and case size** cannot be read by Windows, so check those by hand before buying a graphics card.
 - **RigScout is not an antivirus.** It runs scans with Microsoft Defender, which is part of Windows, and explains the results. If you use another antivirus, scan from its own app.

@@ -50,6 +50,15 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
     text[n] = await p.innerText('main'); const wide = await p.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth - m.clientWidth; }); if (wide > 0) bad.push(`${n} is ${wide}px too wide`);
     await p.screenshot({ path: path.join(out, n.toLowerCase().replace(/ /g, '-') + '.png') });
   }
+  if (process.platform === 'win32' && !demo) {
+    // Count real frames of this very window, the way the app counts a game's.
+    const F = require('../src/lib/frames'), read = F.reader(), sum = F.tally(), native = path.join(__dirname, '..', 'native', 'PresentMon.exe'); await open('overview'); await p.bringToFront(); let head = '', err = '';
+    await p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:999;pointer-events:none'; document.body.append(d); let n = 0; const f = () => { d.style.background = `rgba(${n++ % 255},0,0,.05)`; if (n < 900) requestAnimationFrame(f); else d.remove(); }; f(); });
+    const m = require('child_process').spawn(native, ['--process_name', path.basename(exe || require('electron')), '--output_stdout', '--no_console_stats', '--session_name', 'RigScoutSmoke', '--stop_existing_session', '--no_track_input', '--timed', '8', '--terminate_after_timed']); let buf = '';
+    m.stderr.on('data', (d) => { err += d; }); m.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i); if (!head) head = l; buf = buf.slice(i + 1); const f = read(l); if (f) sum.add(f); } }); await new Promise((r) => { m.on('close', r); setTimeout(() => { m.kill(); r(); }, 25000); });
+    text['Frame counter'] = { head: head.slice(0, 300), said: err.slice(0, 300), got: sum.get() }; console.log('Frame counter: ' + JSON.stringify(text['Frame counter'])); if (!/MsBetweenPresents/.test(head)) bad.push('the frame counter gave no list of frames: ' + err.slice(0, 200));
+    text['Services'] = await p.evaluate(() => window.rig.call('services')); text['Contacts'] = await p.evaluate(() => window.rig.call('contacts')); text['Every part'] = await p.evaluate(() => S.a.parts.list.map((x) => [x.name, x.have, x.word, x.why].join(' | '))); text['Driver'] = await p.evaluate(() => S.a.driver); text['Clips state'] = await p.evaluate(() => window.rig.call('clips')); console.log(JSON.stringify([text.Services, text.Contacts, text['Every part'], text.Driver, text['Clips state']])); if (!text.Contacts.length) bad.push('the contact list is empty');
+  }
   fs.writeFileSync(path.join(out, 'text.json'), JSON.stringify(text, null, 1));
   await app.close(); if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log('All pages opened: ' + Object.keys(text).join(', '));
 })().catch((e) => { console.error(e); process.exit(1); });

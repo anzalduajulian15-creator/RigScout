@@ -3,6 +3,12 @@
 ## 6.2.0
 - **Your real frame rate, live:** frames per second, average and slowest 1% in the overlay, on Temps and saved with every session. It works with any brand of graphics card and never touches the game. Windows asks for your approval once.
 - **Advice for every part inside your PC:** graphics card, processor, memory, storage, motherboard, power supply, cooler and case fans. Each one says keep it, fix it for free, or buy, and why.
+- **Best settings for each game:** what to set for your card, screen and play style. After you play once, it uses your measured frame rate.
+- **Clips:** everything Windows, NVIDIA and AMD recorded, in one place. Watch it, paste it into Discord, or delete it.
+- **Search anything** with Ctrl+K: pages, games, or a problem like "lag".
+- **Controller and big screen:** move around with an Xbox or PlayStation controller, and press F11 for the couch.
+- **Graphics driver check** for NVIDIA, AMD and Intel, with a plain answer on whether to update.
+- **Tell us what broke:** a short form that goes to the RigScout Discord or GitHub.
 - **Repair Windows:** seven one-press repairs for damaged files, drive errors, stutter after driver updates, sound and network trouble. Most work without internet.
 - **Is it you or them?** See if Steam, Epic Games, Discord or Cloudflare is having problems.
 - **Ask a person:** copies your parts and what RigScout found, ready to paste in chat or Discord.
