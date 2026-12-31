@@ -2,7 +2,7 @@
 const { app, BrowserWindow, Menu, Tray, Notification, globalShortcut, screen, shell, nativeImage } = require('electron');
 const { execFile } = require('child_process'), path = require('path');
 const ICON = path.join(__dirname, 'ui', 'icon.png');
-const DEFAULTS = { unit: 'C', theme: 'arcade', tray: false, autostart: false, alerts: true, motion: true, trackPlay: true, overlayPlay: false, autoPerf: true, coverPlays: true, home: 'library', picture: 'real', cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '' };
+const DEFAULTS = { unit: 'C', theme: 'arcade', tray: false, autostart: false, alerts: true, motion: true, trackPlay: true, overlayPlay: false, autoPerf: true, coverPlays: true, home: 'library', picture: 'real', cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '', welcomed: false };
 const CHOICES = { unit: ['C', 'F'], theme: ['arcade', 'board', 'midnight', 'ember', 'daylight'], picture: ['real', 'blocks'], home: ['library', 'overview'], overlayCorner: ['top-left', 'top-right', 'bottom-left', 'bottom-right'] };
 // Only these Windows screens can be opened, and only by name.
 const SCREENS = { display: 'ms-settings:display-advanced', graphics: 'ms-settings:display-advancedgraphics', storage: 'ms-settings:storagesense', update: 'ms-settings:windowsupdate', gamemode: 'ms-settings:gaming-gamemode', apps: 'ms-settings:appsfeatures', network: 'ms-settings:network-status', recovery: 'ms-settings:recovery', location: 'ms-settings:privacy-location', vpn: 'ms-settings:network-vpn', proxy: 'ms-settings:network-proxy', remote: 'ms-settings:remotedesktop', accounts: 'ms-settings:otherusers', security: 'windowsdefender:', threat: 'windowsdefender://threatsettings', firewall: 'windowsdefender://network', 'apps-browser': 'windowsdefender://smartscreen', device: 'windowsdefender://devicesecurity', history: 'windowsdefender://threat' };
@@ -11,6 +11,8 @@ const PROGRAMS = { uac: 'UserAccountControlSettings.exe', devices: 'devmgmt.msc'
 module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, history, PS, onOverlay }) {
   // Version 3 has a new look. Move people who never picked a theme over to it once.
   if (!prefs.look3) { if (prefs.settings && prefs.settings.theme === 'board') prefs.settings.theme = 'arcade'; prefs.look3 = true; savePrefs(); }
+  // People who already use RigScout do not need the welcome screen.
+  if (prefs.settings && prefs.settings.welcomed === undefined) prefs.settings.welcomed = true;
   let tray = null, overlay = null, minute = [];
   const settings = () => ({ ...DEFAULTS, ...(prefs.settings || {}) });
   const heat = (c) => (settings().unit === 'F' ? `${Math.round(c * 1.8 + 32)}°F` : `${Math.round(c)}°C`);

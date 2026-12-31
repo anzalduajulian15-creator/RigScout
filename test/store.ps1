@@ -23,6 +23,7 @@ try {
   $hit = $null; for ($i = 0; $i -lt 100 -and -not $hit; $i++) { Start-Sleep 3; $hit = $places | Where-Object { Test-Path $_ } | Select-Object -First 1 }
   Check ([bool]$hit) 'the Store app starts and finishes its tour'; Start-Sleep 1; $r = Get-Content -Raw -Encoding UTF8 $hit | ConvertFrom-Json
   Check (@($r.errors).Count -eq 0) "no errors on any page ($($r.errors -join '; '))"; $n = @($r.pages.PSObject.Properties).Count; Check ($n -gt 20) "opens every page ($n)"
+  Check (($r.pages | ConvertTo-Json -Depth 3) -notmatch 'Ko-fi') 'the Store version never mentions Ko-fi'
   "Overview says: $(($r.pages.Overview -replace '\s+', ' ').Substring(0, 160))"
 } finally { Get-Process RigScout -ErrorAction SilentlyContinue | Stop-Process -Force; Get-AppxPackage -Name $id.identityName | Remove-AppxPackage; Get-ChildItem Cert:\LocalMachine\TrustedPeople, Cert:\CurrentUser\My | Where-Object { $_.Subject -eq $id.publisher } | Remove-Item; Remove-Item $tmp }
 Check (-not (Get-AppxPackage -Name $id.identityName)) 'and uninstalls cleanly'
