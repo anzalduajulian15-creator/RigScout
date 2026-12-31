@@ -1,5 +1,12 @@
 # Changes
 
+## 3.1.0
+- **A realistic PC on the Overview page:** a 3D-rendered build with a liquid cooling loop, glowing coolant, RGB radiator fans, a triple-fan graphics card and lit memory.
+- **It shows your readings:** the pump's display shows your processor temperature, the fans follow your real fan speeds or load, memory sticks match how many you have, and the coolant turns orange, then red, if your processor runs hot.
+- **Cooling** is now a part you can select, with your fan count and top speed.
+- Moving parts pause whenever you switch to another window, so your game keeps all of the graphics card. Settings can turn them off for good.
+- A place for a support link, for people who want to chip in.
+
 ## 3.0.0
 - **New look:** bold colour throughout, with one colour for each part of your PC. There are five themes, and version 2's look is still there as Board.
 - **Fix it page:** every problem now has numbered steps, buttons that open the right place, a time and a difficulty.

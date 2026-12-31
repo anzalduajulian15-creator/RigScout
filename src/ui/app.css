@@ -6,7 +6,7 @@
    Solid blocks carry dark text (--on). The t-* versions are for coloured text on the background. */
 :root {
   color-scheme: dark; --base: #1b1547; --deep: #130e36; --lift: #2b2369; --edge: #493e9c; --ink: #f7f4ff; --soft: #c3bcf0; --line: #6a5ecb; --on: #150f3b;
-  --cpu: #ff85b5; --gpu: #4fe0ff; --ram: #b7a0ff; --disk: #ffa257; --board: #a3f06b; --sun: #ffe14d;
+  --cpu: #ff85b5; --gpu: #4fe0ff; --ram: #b7a0ff; --disk: #ffa257; --board: #a3f06b; --cool: #86b6ff; --sun: #ffe14d;
   --good: #45eba5; --good2: #1fb98a; --mid: #8f84e0; --warn: #ffc83d; --bad: #ff6b6b; --info: #4fe0ff;
   --tcpu: var(--cpu); --tgpu: var(--gpu); --hue: var(--gpu); --thue: var(--hue);
 }
@@ -50,11 +50,19 @@ section { margin-top: 36px; } section > h2 { margin-bottom: 12px; }
 input[type=text], input[type=search], input[type=password], input[type=number], select { background: var(--deep); border: 2px solid var(--edge); border-radius: 6px; padding: 7px 12px; min-width: 0; } ::placeholder { color: var(--soft); opacity: 1; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
-.over { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 32px; align-items: start; }
-.map { width: 100%; height: auto; display: block; } .map text { font-family: Barlow, sans-serif; fill: var(--on); } .map .val { font: 750 30px Oxanium, sans-serif; } .map .kind { font-size: 14px; font-weight: 500; } .map .name { font-size: 17px; font-weight: 600; }
-.map .part { cursor: pointer; outline: none; } .map .part > rect:first-child { stroke: transparent; stroke-width: 4; } .map .part:hover > rect:first-child, .map .part[aria-pressed=true] > rect:first-child, .map .part:focus-visible > rect:first-child { stroke: var(--ink); }
-.map .trace { fill: none; stroke: var(--line); stroke-width: 3; } .map .pill { fill: var(--on); } .map .pilltext { font-size: 13px; font-weight: 600; } .map .detail { stroke: var(--on); fill: none; stroke-width: 3; }
-.fan { transform-box: fill-box; transform-origin: center; animation: spin var(--turn, 4s) linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+.over { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 32px; align-items: start; }
+.map { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; container-type: inline-size; background: #0b0a1a; color: #f7f4ff; user-select: none; }
+.map > img, .map .loop, .lcd, .part { position: absolute; } .map .scene { inset: 0; width: 100%; height: 100%; } .map .loop { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.spin { animation: spin var(--turn, 3s) linear infinite; will-change: transform; } .spin.off, .still .spin, .still .flow { animation-play-state: paused; } .still .spin { will-change: auto; } @keyframes spin { to { transform: rotate(360deg); } }
+.flow { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 38 3 29; opacity: .5; animation: flow 2.4s linear infinite; } @keyframes flow { to { stroke-dashoffset: -80; } } .tint { fill: none; stroke-width: 44; mix-blend-mode: color; filter: blur(9px); }
+.lcd { border-radius: 50%; display: grid; align-content: center; justify-items: center; text-align: center; } .lcd b { font: 750 6.4cqw/1 Oxanium, sans-serif; color: #fff; font-variant-numeric: tabular-nums; } .lcd span { font-size: max(12px, 2cqw); color: #9fe9ff; margin-top: .5cqw; }
+.part { background: none; border: 0; padding: 0; border-radius: 8px; text-align: left; color: inherit; } .part:hover, .part[aria-pressed=true] { box-shadow: 0 0 0 2px var(--c); } .part:focus-visible { outline: none; box-shadow: 0 0 0 3px #fff; }
+.chip { position: absolute; display: grid; background: rgba(10, 8, 28, .88); border-left: 5px solid var(--c); border-radius: 5px; padding: 4px 9px 5px 8px; font-size: max(13px, 2.3cqw); line-height: 1.3; }
+.chipline { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-width: 0; } .chip b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chip .kind { font-size: max(12px, 2cqw); color: #c9c4ea; white-space: nowrap; } .chip .cv { font: 700 max(13px, 2.4cqw) Oxanium, sans-serif; white-space: nowrap; color: var(--c); }
+.state { font-size: 12px; font-weight: 600; white-space: nowrap; } .state.good { color: #45eba5; } .state.warn { color: #ffc83d; } .state.bad { color: #150f3b; background: #ff6b6b; border-radius: 3px; padding: 0 5px; }
+.at-cpu .chip { left: 0; right: 0; top: 0; } .at-ram .chip { left: 0; right: 0; bottom: 0; } .at-gpu .chip { left: 0; width: 55%; top: calc(100% + 1.2cqw); } .at-board .chip { left: 0; right: 0; top: 14%; } .at-cool .chip { left: 5%; right: 5%; bottom: 1.4%; }
+.at-disk .chip { inset: 0; padding: 0 9px 0 8px; display: flex; align-items: center; gap: 10px; } .at-disk .chipline:first-child { order: 2; flex: none; } .at-disk .chipline:last-child { flex: 1; min-width: 0; } .at-disk .kind, .at-disk b { display: none; } .at-disk .chipline:last-child::before { content: 'Storage'; font-weight: 600; }
+.fanrow { display: inline-flex; align-items: center; gap: 10px; } .fanrow img { width: 30px; height: 30px; }
 .explain { background: var(--lift); padding: 16px 20px; border-radius: 8px; margin-top: 14px; min-height: 104px; } .explain h3 { margin-bottom: 4px; }
 
 .issue { background: var(--deep); border-radius: 8px; margin-bottom: 8px; border-left: 8px solid var(--info); } .issue.bad { border-left-color: var(--bad); } .issue.warn { border-left-color: var(--warn); } .issue.plain { border-left-color: var(--thue); }

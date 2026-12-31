@@ -20,7 +20,7 @@ function summarize(raw, gpuName) {
     cpuLoad: get(cpu, 'Load', 'CPU Total'), cpuMaxCore: get(cpu, 'Load', 'CPU Core Max'),
     cpuPower: pos(get(cpu, 'Power', 'CPU Package', 'Package')),
     gpuName: gpu ? gpu.name : null, gpuTemp: pos(get(gpu, 'Temperature', 'GPU Core', /Core/)), gpuHot: pos(get(gpu, 'Temperature', /Hot ?Spot/i)),
-    gpuLoad: get(gpu, 'Load', 'GPU Core', 'D3D 3D'), gpuPower: pos(get(gpu, 'Power', /Package|Board|Total/)),
+    gpuLoad: get(gpu, 'Load', 'GPU Core', 'D3D 3D'), gpuFan: (get(gpu, 'Fan', /./) == null ? null : Math.round(get(gpu, 'Fan', /./))), gpuPower: pos(get(gpu, 'Power', /Package|Board|Total/)),
     vramUsed: used, vramTotal: total, vramLoad: used != null && total > 0 ? (used / total) * 100 : null,
     ramLoad: get(mem, 'Load', 'Memory'), ramUsed: get(mem, 'Data', 'Memory Used'),
     boardTemp: pos(get(hw.find((h) => h.type === 'Motherboard'), 'Temperature', /system|motherboard/i)),

@@ -28,7 +28,7 @@ const icon = (id) => h('svg', { viewBox: '0 0 20 20', fill: 'none', stroke: 'cur
 const mark = () => h('span', { 'aria-hidden': 'true' }, ['cpu', 'gpu', 'disk', 'board'].map((c) => h('i', { style: `background:var(--${c})` })));
 function nav() {
   $('#nav').replaceChildren(h('div', { cls: 'brand' }, mark(), 'RigScout'), ...PAGES.map(([id, n]) => h('button', { 'data-page': id, 'aria-current': S.page === id ? 'page' : null, onclick: () => show(id) }, icon(id), n)),
-    h('div', { cls: 'foot small soft' }, S.update ? h('button', { cls: 'link small', onclick: () => go(S.update.url) }, `Version ${S.update.version} is ready`) : S.demo ? 'Showing a sample PC' : ''));
+    h('div', { cls: 'foot small soft' }, S.update ? h('button', { cls: 'link small', onclick: () => go(S.update.url) }, `Version ${S.update.version} is ready`) : S.demo ? 'Showing a sample PC' : '', S.support && h('div', { style: 'margin-top:8px' }, h('button', { cls: 'link small', onclick: () => go(S.support) }, 'Support RigScout'))));
 }
 function show(id) { S.page = id; nav(); render(); main.scrollTop = 0; main.focus(); }
 const resPick = () => h('div', { cls: 'row' }, h('span', { cls: 'soft', id: 'reslab' }, 'I play at'), h('div', { cls: 'seg', role: 'group', 'aria-labelledby': 'reslab' }, ['1080p', '1440p', '4K'].map((r) => h('button', { 'aria-pressed': String(S.res === r), onclick: async () => { S.res = r; S.games = null; await analyze(); render(); } }, r))));
@@ -42,43 +42,46 @@ const ABOUT = {
   ram: ['Memory', 'Short-term workspace for whatever is running. Too little causes stutter. It empties when you shut down.'],
   disk: ['Storage', 'Where Windows and your games live. A faster drive means shorter loading screens, not more frames.'],
   board: ['Motherboard', 'Connects everything. It decides which processors and memory will fit, so check it before you upgrade.'],
+  cool: ['Cooling', 'Moves heat out of the PC. The picture shows a liquid cooler. Yours may use fans alone, and that is fine if temperatures stay in range.'],
 };
 function partState(p) {
-  const { rig: r, live: L } = S, v = L || {}, iss = S.a.health.issues.filter((i) => i.part === p || (p === 'gpu' && i.part === 'screen'));
+  const { rig: r, live: L } = S, v = L || {}, iss = S.a.health.issues.filter((i) => (p === 'cool' ? /-hot$/.test(i.id) : i.part === p || (p === 'gpu' && i.part === 'screen')));
+  const rpm = (v.fans || []).map((f) => f.rpm);
   const worst = iss.some((i) => i.level === 'bad') ? 'bad' : iss.some((i) => i.level === 'warn') ? 'warn' : null;
   const t = p === 'cpu' ? level('cpu', v.cpuTemp) : p === 'gpu' ? level('gpu', v.gpuTemp) : null;
   const led = worst === 'bad' || t === 'bad' ? 'bad' : worst || t === 'warn' ? 'warn' : 'good';
   const text = {
     cpu: [short(r.cpu.name), v.cpuTemp != null ? deg(v.cpuTemp) : used(v.cpuLoad)], gpu: [short(r.gpu && r.gpu.name), v.gpuTemp != null ? deg(v.gpuTemp) : used(v.gpuLoad)],
     ram: [`${r.ram.totalGB || '?'} GB ${r.ram.kind || ''}`, pct(v.ramLoad)], disk: [r.bootDisk ? short(r.bootDisk.name) : `${r.disks.length} drives`, (() => { const c = r.volumes.find((x) => x.system); return c ? `${c.freeGB} GB free` : ''; })()],
-    board: [r.board.model || 'Motherboard', ''],
+    board: [r.board.model || 'Motherboard', ''], cool: [rpm.length ? `${rpm.length} fan${rpm.length > 1 ? 's' : ''}` : 'Fans', rpm.length ? `${Math.max(...rpm).toLocaleString()} rpm` : 'Speed not shared'],
   }[p];
-  if (!L && p !== 'disk' && p !== 'board') text[1] = 'Reading';
+  if (!L && !['disk', 'board', 'cool'].includes(p)) text[1] = 'Reading';
   return { led, name: text[0], val: text[1], iss };
 }
 const fit = (s, n) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s);
 const STATE = { good: 'Good', warn: 'Check', bad: 'Fix now' };
+// Seconds per turn. Slowed down enough to follow by eye, and stopped when the real fan is stopped.
+const turnFor = (rpm, load) => (rpm === 0 ? 0 : rpm ? Math.min(6, Math.max(.7, 2200 / rpm)) : 4 - 3 * Math.min(100, load || 0) / 100);
+// Starting part-way through keeps a fan from jumping when the page redraws.
+const spinner = (src, turn, style) => h('img', { src: `art/${src}.webp`, alt: '', draggable: 'false', cls: 'spin' + (turn ? '' : ' off'), style: `${style || ''};--turn:${(turn || 4).toFixed(2)}s;animation-delay:-${(Date.now() / 1000 % (turn || 4)).toFixed(2)}s` });
+const HOT = { cpu: [62, 14, 222, 238], ram: [304, 50, 204, 212], disk: [62, 254, 240, 36], gpu: [16, 292, 488, 150], board: [296, 450, 208, 78], cool: [528, 4, 188, 532] };
 function rigMap() {
-  const lim = S.a.balance.limiter, L = S.live || {};
-  // The fans turn at a speed that follows the real graphics card load, and keep their place when the page redraws.
-  const turn = 5 - 4 * Math.min(100, L.gpuLoad || 0) / 100, spin = `--turn:${turn.toFixed(1)}s;animation-delay:-${(Date.now() / 1000 % turn).toFixed(2)}s`;
-  const part = (p, x, y, w, hh, n, extra) => {
-    const s = partState(p), slim = hh < 90, state = STATE[s.led], pw = state.length * 7.6 + 20;
-    return h('g', { cls: 'part', role: 'button', tabindex: 0, 'aria-pressed': String(S.part === p), 'aria-label': `${ABOUT[p][0]}: ${s.name}. ${s.val}. ${state}.${lim === p ? ' This is your current limit.' : ''}`, onclick: () => pickPart(p), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickPart(p, true); } } },
-      h('rect', { x, y, width: w, height: hh, rx: 8, fill: `var(--${p})` }), extra,
-      h('rect', { x: x + w - pw - 12, y: y + 12, width: pw, height: 24, rx: 5, cls: 'pill' }), h('text', { x: x + w - 12 - pw / 2, y: y + 29, 'text-anchor': 'middle', cls: 'pilltext', style: `fill:var(--${s.led})` }, state),
-      h('text', { x: x + 18, y: y + 29, cls: 'kind' }, ABOUT[p][0]), h('text', { x: x + 18, y: y + 53, cls: 'name' }, fit(s.name, n)),
-      s.val && !slim && h('text', { x: x + 18, y: y + 91, cls: 'val' }, s.val), s.val && slim && h('text', { x: x + w - 14, y: y + 53, 'text-anchor': 'end', cls: 'kind' }, s.val),
-      lim === p && h('text', { x: x + 18, y: y + hh - 13, cls: 'kind', style: 'font-weight:600' }, 'Your current limit'));
-  };
-  const fan = (cx) => h('g', { 'aria-hidden': 'true' }, h('circle', { cx, cy: 382, r: 47, cls: 'detail' }), h('g', { cls: 'fan', style: spin }, h('circle', { cx, cy: 382, r: 42, fill: 'transparent' }), [0, 60, 120, 180, 240, 300].map((a) => h('path', { d: `M${cx} 382 q 16 -18 7 -40`, cls: 'detail', 'stroke-width': 4, 'stroke-linecap': 'round', transform: `rotate(${a} ${cx} 382)` })), h('circle', { cx, cy: 382, r: 9, fill: 'var(--on)' })));
-  const got = S.rig.ram.sticks.length, slots = Math.min(Math.max(S.rig.ram.slots || 2, got), 4);
-  return h('svg', { viewBox: '0 0 720 540', cls: 'map', role: 'group', 'aria-label': 'Map of your PC. Select a part to learn about it.' },
-    ['M330 80 H420', 'M330 96 H420', 'M150 158 V300', 'M168 158 V300', 'M186 158 V300', 'M120 440 V470', 'M138 440 V470', 'M640 190 V470', 'M658 190 V470'].map((d) => h('path', { d, cls: 'trace' })),
-    part('cpu', 4, 12, 340, 160, 28), part('ram', 404, 12, 312, 200, 22, h('g', { 'aria-hidden': 'true' }, Array.from({ length: slots }, (_, i) => h('rect', { x: 422 + i * 70, y: 124, width: 58, height: 70, rx: 4, fill: i < got ? 'var(--on)' : 'none', stroke: 'var(--on)', 'stroke-width': 3, 'stroke-dasharray': i < got ? null : '5 5' })))),
-    part('gpu', 4, 290, 600, 158, 24, [fan(400), fan(512)]), part('disk', 4, 466, 340, 70, 24), part('board', 364, 466, 352, 70, 34));
+  const lim = S.a.balance.limiter, L = S.live || {}, at = (x, y, w, hh) => `left:${x / 7.2}%;top:${y / 5.4}%;width:${w / 7.2}%;height:${hh / 5.4}%`;
+  const sprite = (n, cx, cy, d, turn) => spinner(n, turn, at(cx - d / 2, cy - d / 2, d, d));
+  const caseRpm = Math.max(0, ...(L.fans || []).filter((f) => !/gpu/i.test(f.name)).map((f) => f.rpm)) || null, tc = turnFor(caseRpm, L.cpuLoad), tg = turnFor(L.gpuFan, L.gpuLoad);
+  const n = Math.min(4, S.rig.ram.sticks.length || 2), slots = { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n];
+  const A = 'M196 112 C214 94 232 48 262 40 C300 30 400 30 440 30 C480 30 500 30 520 30', B = 'M520 270 C500 270 480 285 440 285 C400 285 330 285 300 275 C262 262 232 204 206 190';
+  const heat = level('cpu', L.cpuTemp), warm = heat === 'warn' ? '#ff8a1f' : heat === 'bad' ? '#ff2a2a' : null;
+  const part = (p) => { const s = partState(p), state = STATE[s.led]; return h('button', { cls: `part at-${p}`, style: at(...HOT[p]) + `;--c:var(--${p})`, 'aria-pressed': String(S.part === p), 'aria-label': `${ABOUT[p][0]}: ${s.name}. ${s.val}. ${state}.${lim === p ? ' This is your current limit.' : ''}`, onclick: () => pickPart(p, true) },
+    h('span', { cls: 'chip' }, h('span', { cls: 'chipline' }, h('span', { cls: 'kind' }, lim === p ? `${ABOUT[p][0]}, your limit` : ABOUT[p][0]), h('span', { cls: 'state ' + s.led }, state)), h('span', { cls: 'chipline' }, h('b', null, s.name), p !== 'cpu' && s.val && h('span', { cls: 'cv' }, s.val)))); };
+  return h('div', { cls: 'map', role: 'group', 'aria-label': 'Picture of a gaming PC with your readings on it. Select a part to learn about it.' },
+    h('img', { src: 'art/rig.webp', alt: '', draggable: 'false', cls: 'scene' }), slots.map((i) => h('img', { src: 'art/ram.webp', alt: '', style: at(309 + i * 34, 53, 26, 212) })),
+    sprite('fan-pink', 622, 96, 156, tc), sprite('fan-violet', 622, 270, 156, tc), sprite('fan-cyan', 622, 444, 156, tc), [96, 260, 424].map((x) => sprite('gpufan', x, 367, 124, tg)),
+    h('svg', { viewBox: '0 0 720 540', cls: 'loop', 'aria-hidden': 'true' }, warm && [A, B].map((d) => h('path', { d, cls: 'tint', stroke: warm })), [A, B].map((d) => h('path', { d, cls: 'flow' }))),
+    h('div', { cls: 'lcd', style: at(95, 103, 114, 114), 'aria-hidden': 'true' }, h('b', null, L.cpuTemp != null ? deg(L.cpuTemp).replace(/[CF]$/, '') : L.cpuLoad != null ? pct(L.cpuLoad) : '--'), h('span', null, L.cpuTemp != null ? 'Processor' : 'Load')),
+    ['cpu', 'ram', 'disk', 'gpu', 'board', 'cool'].map(part));
 }
-function pickPart(p, keep) { S.part = p; render(); if (keep) document.querySelector('.part[aria-pressed=true]').focus(); }
+function pickPart(p, keep) { S.part = p; render(); if (keep) document.querySelector('.part[aria-pressed=true]').focus({ preventScroll: true }); }
 // Buttons that take someone straight to the place a step talks about.
 const doAct = ([kind, id, label], first) => h('button', { cls: first ? 'btn' : 'btn quiet', onclick: () => (kind === 'page' ? show(id) : kind === 'link' ? go(id) : kind === 'shop' ? call('price', id).then((r) => go(r.links[0].url)).catch((e) => toast(e.message)) : attempt(() => call('screen', id))) }, label);
 const steps = (x) => x.steps && h('ol', null, x.steps.map((t) => h('li', null, t)));
@@ -116,7 +119,7 @@ function tempsLive() {
     g('Processor', short(S.rig.cpu.name), L.cpuTemp, 'cpu', 'cpuTemp', [stat('Load', L.cpuLoad), stat('Busiest core', L.cpuMaxCore), L.cpuPower && h('div', { cls: 'stat' }, h('div', null, h('span', null, 'Power'), h('span', null, Math.round(L.cpuPower) + ' W')))]),
     g('Graphics card', short(L.gpuName || (S.rig.gpu || {}).name), L.gpuTemp, 'gpu', 'gpuTemp', [stat('Load', L.gpuLoad), stat('Graphics memory', L.vramLoad, L.vramTotal ? `${(L.vramUsed / 1024).toFixed(1)} of ${(L.vramTotal / 1024).toFixed(0)} GB` : null), L.gpuPower && h('div', { cls: 'stat' }, h('div', null, h('span', null, 'Power'), h('span', null, Math.round(L.gpuPower) + ' W')))]),
     h('div', { cls: 'panel', style: '--c:var(--ram)' }, h('h2', null, 'Memory and drives'), stat('Memory in use', L.ramLoad), L.drives.map((d) => h('div', { cls: 'stat' }, h('div', null, h('span', null, short(d.name)), h('span', { cls: `t-${level('disk', d.temp) || ''}` }, deg(d.temp)))))),
-    h('div', { cls: 'panel', style: '--c:var(--board)' }, h('h2', null, 'Fans'), L.fans.length ? L.fans.map((f) => h('div', { cls: 'stat' }, h('div', null, h('span', null, f.name), h('span', null, `${f.rpm.toLocaleString()} rpm`)))) : h('p', { cls: 'soft', style: 'margin-top:8px' }, 'No fan speeds reported. Some boards and laptops keep them private.')))];
+    h('div', { cls: 'panel', style: '--c:var(--board)' }, h('h2', null, 'Fans'), L.fans.length ? L.fans.map((f) => h('div', { cls: 'stat' }, h('div', null, h('span', { cls: 'fanrow' }, spinner(/gpu/i.test(f.name) ? 'gpufan' : 'fan-cyan', turnFor(f.rpm)), f.name), h('span', null, `${f.rpm.toLocaleString()} rpm`)))) : h('p', { cls: 'soft', style: 'margin-top:8px' }, 'No fan speeds reported. Some boards and laptops keep them private.')))];
 }
 function recorder() {
   const r = S.result;
@@ -242,3 +245,7 @@ let gt; window.rig.on('games-changed', () => { clearTimeout(gt); gt = setTimeout
 window.rig.on('goto', (p) => { if (S.a) show(p); });
 window.rig.on('overlay', (v) => { S.overlay = v; if (S.a && ['temps', 'settings'].includes(S.page)) for (const b of document.querySelectorAll('button')) if (/overlay/.test(b.textContent)) b.replaceWith(overlayButton()); });
 boot().then(() => { if (!S.demo) call('update').then((u) => { S.update = u; nav(); }).catch(() => {}); });
+call('support').then((u) => { S.support = u; if (S.a) nav(); }).catch(() => {});
+// Hold every moving part still unless someone is looking at this window, so games keep all of the graphics card.
+const still = () => document.body.classList.toggle('still', document.hidden || !document.hasFocus() || S.set.motion === false);
+for (const e of ['focus', 'blur']) window.addEventListener(e, still); document.addEventListener('visibilitychange', still);

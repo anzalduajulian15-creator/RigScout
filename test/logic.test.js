@@ -85,3 +85,7 @@ t('the problem helper', () => {
   for (const { id } of Y.list()) { const d = Y.diagnose(id, s, D.live(), H, B); a.ok(d.tries.length || d.found.length, id); for (const x of d.tries) a.ok(x.steps.length); Y.diagnose(id, A.describe({}), null, A.health(A.describe({}), null), { known: false }); }
   a.ok(Y.diagnose('fps', s, D.live(), H, B).found.some((i) => i.id === 'ram-slow')); a.throws(() => Y.diagnose('constructor', s, null, H, B)); a.ok(ids.size > 20);
 });
+t('support link can only be a creator page', () => {
+  for (const u of ['https://ko-fi.com/rigscout', 'https://github.com/sponsors/a-b', 'https://buymeacoffee.com/x']) { a.equal(G.supportLink(u), u); a.ok(G.linkAllowed(u)); }
+  for (const u of ['', null, {}, 'https://evil.io/x', 'https://ko-fi.com.evil.io/x', 'http://ko-fi.com/x', 'https://github.com/x/y', 'https://ko-fi.com/x?next=https://evil.io', 'https://ko-fi.com/x\nhttps://evil.io']) a.equal(G.supportLink(u), null, String(u));
+});

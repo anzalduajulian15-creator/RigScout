@@ -12,7 +12,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 
 | Page | What you get |
 |---|---|
-| Overview | A map of your PC with a status light on every part, a list of things to fix, and your bottleneck |
+| Overview | A realistic liquid-cooled PC showing your live readings, with the status of every part, a list of things to fix, and your bottleneck |
 | Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints such as stutter, crashes or a black screen |
 | Temps | Live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
 | Games | 34 popular games, your installed Steam games, any game on Steam, and games you add yourself |
@@ -40,7 +40,7 @@ Every build is installed on real Windows and attacked before release. [SECURITY.
 
 ## Privacy
 
-RigScout has no account, ads or tracking, and your hardware details stay on your PC. It connects to Steam (game requirements and prices), Tom's Hardware and Slickdeals (deal posts), GitHub (new versions), and Best Buy only if you add your own key.
+RigScout has no account, ads or tracking, and your hardware details stay on your PC. It connects to Steam (game requirements and prices), Tom's Hardware and Slickdeals (deal posts), GitHub (new versions and the support link), and Best Buy only if you add your own key.
 
 ## Build it yourself
 
@@ -58,6 +58,7 @@ Install [Node.js](https://nodejs.org) 22 or newer, then:
 | src/data/ | Part scores, recommended parts and built-in games. Edit these to add parts or refresh prices |
 | src/lib/ | Name matching, health checks, bottleneck, games, upgrades, planner, deals |
 | src/ui/ | The interface |
+| art/ | The Blender script that draws the PC picture. Run `pip install bpy`, then `python art/rig.py` |
 
 Found a part it does not recognise, or a wrong estimate? [Open an issue](https://github.com/anzalduajulian15-creator/RigScout/issues) with the part's name from the My parts page.
 

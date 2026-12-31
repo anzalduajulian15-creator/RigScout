@@ -2,7 +2,7 @@
 const { app, BrowserWindow, Menu, Tray, Notification, globalShortcut, screen, shell, nativeImage } = require('electron');
 const { execFile } = require('child_process'), path = require('path');
 const ICON = path.join(__dirname, 'ui', 'icon.png');
-const DEFAULTS = { unit: 'C', theme: 'arcade', tray: false, autostart: false, alerts: true, cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '' };
+const DEFAULTS = { unit: 'C', theme: 'arcade', tray: false, autostart: false, alerts: true, motion: true, cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '' };
 const CHOICES = { unit: ['C', 'F'], theme: ['arcade', 'board', 'midnight', 'ember', 'daylight'], overlayCorner: ['top-left', 'top-right', 'bottom-left', 'bottom-right'] };
 // Only these Windows screens can be opened, and only by name.
 const SCREENS = { display: 'ms-settings:display-advanced', graphics: 'ms-settings:display-advancedgraphics', storage: 'ms-settings:storagesense', update: 'ms-settings:windowsupdate', gamemode: 'ms-settings:gaming-gamemode', apps: 'ms-settings:appsfeatures', network: 'ms-settings:network-status', recovery: 'ms-settings:recovery', multigpu: 'ms-settings:display' };

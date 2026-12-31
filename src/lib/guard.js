@@ -1,5 +1,5 @@
 // Sites the app may open in the browser. Links from deal feeds go through this too.
-const SITES = ['tomshardware.com', 'slickdeals.net', 'bestbuy.com', 'newegg.com', 'amazon.com', 'pcpartpicker.com', 'steampowered.com', 'github.com', 'pawnio.eu', 'nvidia.com', 'amd.com', 'intel.com', 'microsoft.com'];
+const SITES = ['tomshardware.com', 'slickdeals.net', 'bestbuy.com', 'newegg.com', 'amazon.com', 'pcpartpicker.com', 'steampowered.com', 'github.com', 'pawnio.eu', 'nvidia.com', 'amd.com', 'intel.com', 'microsoft.com', 'ko-fi.com', 'buymeacoffee.com'];
 function linkAllowed(u) {
   let x; try { x = new URL(String(u)); } catch { return false; }
   return x.protocol === 'https:' && !x.username && !x.password && !x.port && SITES.some((s) => x.hostname === s || x.hostname.endsWith('.' + s));
@@ -11,4 +11,6 @@ async function readCapped(res, max) {
   for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > max) { await r.cancel(); throw new Error('Reply was too large'); } parts.push(value); }
   return Buffer.concat(parts).toString('utf8');
 }
-module.exports = { linkAllowed, readCapped, SITES };
+// The support button may only ever point at a creator page on one of these sites.
+const supportLink = (u) => (typeof u === 'string' && /^https:\/\/(ko-fi\.com|buymeacoffee\.com|github\.com\/sponsors)\/[A-Za-z0-9_-]{1,60}$/.test(u) ? u : null);
+module.exports = { supportLink, linkAllowed, readCapped, SITES };

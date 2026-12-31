@@ -5,7 +5,7 @@ const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O 
 const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench');
 const REPO = 'anzalduajulian15-creator/RigScout';
 
-const { linkAllowed, readCapped } = require('./lib/guard'), S = require('./lib/symptoms');
+const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
 const SELF_TEST = process.argv.includes('--self-test');
 const DEMO = process.argv.includes('--demo');
 const NATIVE = app.isPackaged ? path.join(process.resourcesPath, 'native') : path.join(__dirname, '..', 'native');
@@ -313,3 +313,5 @@ async function selfTest() {
   save('self-test.json', out); app.exit(Object.keys(out.pages).length > 8 && !out.errors.length ? 0 : 1);
 }
 on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });
+// The support link lives in the repository, so it can be added later without a new version. Empty means no button.
+on('support', async () => (DEMO ? null : supportLink((await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`)).url)));

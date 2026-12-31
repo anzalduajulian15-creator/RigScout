@@ -13,7 +13,7 @@ const scan = {
 let n = 0;
 function live() {
   n++; const w = (a, b, s) => a + b * Math.sin(n / s);
-  return { cpuTemp: w(71, 6, 5), cpuLoad: w(58, 14, 4), cpuMaxCore: w(88, 6, 3), cpuPower: 74, gpuName: 'NVIDIA GeForce RTX 3060', gpuTemp: w(69, 3, 9), gpuHot: 81, gpuLoad: w(95, 3, 4), gpuPower: 163, vramUsed: 7400, vramTotal: 12288, vramLoad: 60, ramLoad: w(72, 3, 7), ramUsed: 11.5,
+  return { cpuTemp: w(71, 6, 5), cpuLoad: w(58, 14, 4), cpuMaxCore: w(88, 6, 3), cpuPower: 74, gpuName: 'NVIDIA GeForce RTX 3060', gpuTemp: w(69, 3, 9), gpuHot: 81, gpuLoad: w(95, 3, 4), gpuPower: 163, gpuFan: 1610, vramUsed: 7400, vramTotal: 12288, vramLoad: 60, ramLoad: w(72, 3, 7), ramUsed: 11.5,
     boardTemp: 38, drives: [{ name: 'Samsung SSD 970 EVO Plus 1TB', temp: 47, life: 94 }, { name: 'WDC WD20EZBX', temp: 34, life: null }], fans: [{ name: 'CPU Fan', rpm: 1420 }, { name: 'GPU Fan', rpm: 1610 }, { name: 'Chassis Fan #1', rpm: 880 }], driver: true };
 }
 module.exports = { scan, live };
