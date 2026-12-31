@@ -244,3 +244,9 @@ t('processors at risk from an old BIOS', () => {
   const go = (cpu, date, laptop = false) => { const r = structuredClone(D.scan); r.cpu.name = cpu; r.board.biosDate = date; r.system.laptop = laptop; return A.health(A.describe(r), null).issues.filter((i) => /^bios/.test(i.id)).map((i) => i.id).join(); };
   a.equal(go('13th Gen Intel(R) Core(TM) i9-13900K', '2023-11-01'), 'bios-intel'); a.equal(go('Intel(R) Core(TM) i7-14700KF', '2025-06-01'), ''); a.equal(go('13th Gen Intel(R) Core(TM) i7-13700HX', '2023-01-01', true), ''); a.equal(go('13th Gen Intel(R) Core(TM) i5-13400F', '2023-01-01'), ''); a.equal(go('AMD Ryzen 7 7800X3D 8-Core Processor', '2023-04-01'), 'bios-ryzen'); a.equal(go('AMD Ryzen 7 7800X3D 8-Core Processor', '2024-04-01'), ''); a.equal(go('AMD Ryzen 7 7800X3D 8-Core Processor', null), '');
 });
+
+t('every button asks for something that exists', () => {
+  const fs = require('fs'), path = require('path'), at = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), pre = at('src/preload.js').split('const events'), allowed = new Set([...pre[0].matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1])), events = new Set([...pre[1].split(';')[0].matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1])), main = at('src/main.js'); let n = 0;
+  for (const f of fs.readdirSync(path.join(__dirname, '../src/ui')).filter((x) => x.endsWith('.js'))) { const s = at('src/ui/' + f); for (const m of s.matchAll(/\bcall\('([a-z0-9-]*[a-z0-9])'/g)) { a.ok(allowed.has(m[1]), `${f} asks for ${m[1]}`); n++; } for (const m of s.matchAll(/\bcDo\('([a-z0-9-]+)'/g)) { a.ok(allowed.has('c-' + m[1]), `${f} asks for c-${m[1]}`); n++; } if (!/^(overlay|share|card|award)/.test(f)) for (const m of s.matchAll(/rig\.on\('([a-z-]+)'/g)) a.ok(events.has(m[1]), `${f} listens for ${m[1]}`); }
+  a.ok(n > 120); for (const x of allowed) if (x !== 'electron' && !x.startsWith('c-')) a.ok(main.includes(`on('${x}'`), 'nothing answers ' + x);
+});

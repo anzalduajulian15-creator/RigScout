@@ -462,7 +462,7 @@ on('journey-find', (q) => journey.find(q));
 on('journey-share', async (id) => { const v = journey.view(null), a = [...v.list, ...v.best, ...v.recent].find((x) => x.id === id && x.at); if (!a) throw new Error('Earn it first, then show it off.'); const c = talk.status(), me = c.me; return shoot('award.html', { name: a.name, text: a.text, tier: a.tier, xp: a.xp, game: a.game || null, world: a.world, who: me ? me.name : lib.cardData('1080p').name, avatar: me ? me.avatar : 'a01', level: v.level, rank: v.rank, url: `github.com/${REPO}` }); });
 // ---- Discord ----
 on('discord', async () => { const c = (await online()).discord; return { ready: !!(c && c.client), invite: !!(c && c.invite), server: DEMO ? require('./lib/demo').discordServer : c && process.env.RIGSCOUT_TEST !== '1' ? await disc.server().catch(() => null) : null }; });
-on('discord-link', async () => { const t = await disc.pass(); try { return await talk.linkDiscord(t); } finally { disc.forget(t); } });
+on('discord-link', async () => { if (DEMO) throw new Error('This is a sample PC, so nothing is linked.'); const t = await disc.pass(); try { return await talk.linkDiscord(t); } finally { disc.forget(t); } });
 on('discord-cancel', () => disc.cancel());
 // These open Discord itself. The address is always built here from a checked number, never taken from a message.
 on('discord-talk', (id) => { const d = talk.friendDiscord(String(id)); if (!disc.isId(d)) throw new Error('They have not linked Discord.'); if (DEMO) return true; return shell.openExternal('https://discord.com/users/' + d); });
