@@ -1,0 +1,83 @@
+// Everything outside the main window: tray, overlay, alerts, history and the Windows tools.
+const { app, BrowserWindow, Menu, Tray, Notification, globalShortcut, screen, shell, nativeImage } = require('electron');
+const { execFile } = require('child_process'), path = require('path');
+const ICON = path.join(__dirname, 'ui', 'icon.png');
+const DEFAULTS = { unit: 'C', theme: 'board', tray: false, autostart: false, alerts: true, cpuMax: 90, gpuMax: 85, diskMax: 65, overlayCorner: 'top-left', gpuAs: '', cpuAs: '' };
+const CHOICES = { unit: ['C', 'F'], theme: ['board', 'midnight', 'ember', 'daylight'], overlayCorner: ['top-left', 'top-right', 'bottom-left', 'bottom-right'] };
+// Only these Windows screens can be opened, and only by name.
+const SCREENS = { display: 'ms-settings:display-advanced', graphics: 'ms-settings:display-advancedgraphics', storage: 'ms-settings:storagesense', update: 'ms-settings:windowsupdate', gamemode: 'ms-settings:gaming-gamemode', apps: 'ms-settings:appsfeatures' };
+const PROGRAMS = { devices: 'devmgmt.msc', memory: 'mdsched.exe', taskmgr: 'taskmgr.exe', cleanup: 'cleanmgr.exe', events: 'eventvwr.msc', disks: 'diskmgmt.msc', defrag: 'dfrgui.exe', info: 'msinfo32.exe' };
+
+module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, history, PS }) {
+  let tray = null, overlay = null, minute = [];
+  const settings = () => ({ ...DEFAULTS, ...(prefs.settings || {}) });
+  const heat = (c) => (settings().unit === 'F' ? `${Math.round(c * 1.8 + 32)}°F` : `${Math.round(c)}°C`);
+  function showWindow(page) { const w = getWin(); if (!w) return; if (w.isMinimized()) w.restore(); w.show(); w.focus(); if (typeof page === 'string') send('goto', page); }
+  function notify(title, body, page) {
+    if (!Notification.isSupported()) return;
+    const n = new Notification({ title, body, icon: ICON }); n.on('click', () => showWindow(page)); n.show();
+  }
+  const hot = {};
+  function watchHeat(v) {
+    const s = settings(); if (!s.alerts) return;
+    const drive = Math.max(0, ...(v.drives || []).map((d) => d.temp || 0));
+    for (const [k, name, t, max] of [['cpu', 'Processor', v.cpuTemp, s.cpuMax], ['gpu', 'Graphics card', v.gpuTemp, s.gpuMax], ['disk', 'A drive', drive, s.diskMax]]) {
+      const h = (hot[k] ||= { n: 0, at: 0 });
+      h.n = t != null && t >= max ? h.n + 1 : 0;
+      // Three readings in a row, so a brief spike stays quiet. Then at most one alert every ten minutes.
+      if (h.n >= 3 && Date.now() - h.at > 6e5) { h.at = Date.now(); notify(`${name} is at ${heat(t)}`, `That is above your ${heat(max)} limit.`, 'temps'); }
+    }
+  }
+  function remember(v) {
+    minute.push([v.cpuTemp, v.gpuTemp, v.cpuLoad, v.gpuLoad]); if (minute.length < 30) return;
+    const avg = [0, 1, 2, 3].map((i) => { const x = minute.map((m) => m[i]).filter((y) => y != null); return x.length ? Math.round(x.reduce((a, b) => a + b, 0) / x.length) : null; });
+    minute = []; history.push([Date.now(), ...avg]);
+    const old = Date.now() - 7 * 864e5; while (history.length && history[0][0] < old) history.shift();
+  }
+  function onLive(v) {
+    watchHeat(v); remember(v);
+    if (tray) tray.setToolTip(`RigScout\nProcessor: ${v.cpuTemp == null ? 'no reading' : heat(v.cpuTemp)}\nGraphics: ${v.gpuTemp == null ? 'no reading' : heat(v.gpuTemp)}`);
+    if (overlay) overlay.webContents.send('live', v);
+  }
+  function place() {
+    const a = screen.getPrimaryDisplay().workArea, [w, h] = overlay.getSize(), c = settings().overlayCorner;
+    overlay.setPosition(c.includes('right') ? a.x + a.width - w - 12 : a.x + 12, c.includes('bottom') ? a.y + a.height - h - 12 : a.y + 12);
+  }
+  function closeOverlay() { if (overlay) { const o = overlay; overlay = null; o.destroy(); } }
+  function toggleOverlay() {
+    if (overlay) { closeOverlay(); send('overlay', false); return false; }
+    const o = overlay = new BrowserWindow({ width: 250, height: 92, frame: false, transparent: true, resizable: false, skipTaskbar: true, focusable: false, show: false, hasShadow: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true } });
+    o.setAlwaysOnTop(true, 'screen-saver'); o.setIgnoreMouseEvents(true); place();
+    o.once('ready-to-show', () => { if (overlay === o) { o.showInactive(); if (getLive()) o.webContents.send('live', getLive()); } });
+    o.loadFile(path.join(__dirname, 'ui', 'overlay.html'), { query: { unit: settings().unit } });
+    send('overlay', true); return true;
+  }
+  function apply() {
+    const s = settings();
+    if (s.tray && !tray) {
+      try {
+        tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+        tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open RigScout', click: () => showWindow() }, { label: 'Show or hide overlay', click: () => toggleOverlay() }, { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]));
+        tray.on('click', () => showWindow());
+      } catch (e) { console.error(e.message); }
+    } else if (!s.tray && tray) { tray.destroy(); tray = null; }
+    if (app.isPackaged && process.platform === 'win32') app.setLoginItemSettings({ openAtLogin: s.autostart, args: s.tray ? ['--hidden'] : [] });
+    if (overlay) { place(); overlay.webContents.send('unit', s.unit); }
+  }
+  function change(c) {
+    const out = {};
+    for (const [k, v] of Object.entries(c || {})) {
+      if (CHOICES[k]) { if (CHOICES[k].includes(v)) out[k] = v; } else if (typeof DEFAULTS[k] === 'boolean') out[k] = !!v;
+      else if (typeof DEFAULTS[k] === 'number') { if (+v >= 40 && +v <= 110) out[k] = Math.round(+v); } else if (k === 'gpuAs' || k === 'cpuAs') out[k] = String(v).slice(0, 60);
+    }
+    prefs.settings = { ...settings(), ...out }; savePrefs(); apply(); return settings();
+  }
+  function openScreen(id) {
+    if (Object.hasOwn(SCREENS, id)) return shell.openExternal(SCREENS[id]);
+    if (!Object.hasOwn(PROGRAMS, id)) throw new Error('Unknown screen');
+    if (process.platform !== 'win32') throw new Error('Only available on Windows.');
+    // Start-Process goes through the Windows shell, which shows the approval prompt some of these need.
+    execFile(PS, ['-NoProfile', '-NonInteractive', '-Command', `Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\\${PROGRAMS[id]}')`], { windowsHide: true }, () => {});
+  }
+  return { settings, change, apply, onLive, notify, showWindow, toggleOverlay, closeOverlay, openScreen, overlayOn: () => !!overlay, hotkey: () => globalShortcut.register('Control+Shift+F10', toggleOverlay) };
+};

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'">
+<title>RigScout overlay</title>
+<style>
+@font-face { font-family: Oxanium; src: url(fonts/oxanium.woff2); font-weight: 200 800; }
+body { margin: 0; background: transparent; overflow: hidden; }
+#box { font: 600 17px/1.55 Oxanium, sans-serif; color: #edf5f1; background: rgba(8, 26, 29, .82); border-radius: 6px; padding: 8px 14px; font-variant-numeric: tabular-nums; }
+.r { display: grid; grid-template-columns: 1fr 64px 56px; } .r span + span { text-align: right; } .warn { color: #ffc75f; } .bad { color: #ff7d6e; }
+</style></head>
+<body><div id="box"></div><script src="overlay.js"></script></body></html>

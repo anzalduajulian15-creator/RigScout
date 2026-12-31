@@ -1,0 +1,182 @@
+const { matchGpu, matchCpu, cpuCap, systemFps, findGpus, RES } = require('./match');
+const { GPUS, GPU_SHOP, PRICE_DATE } = require('../data/gpus');
+const { CPU_SHOP } = require('../data/cpus');
+const RAM_TYPE = { 20: 'DDR', 21: 'DDR2', 24: 'DDR3', 26: 'DDR4', 27: 'LPDDR', 28: 'LPDDR2', 29: 'LPDDR3', 30: 'LPDDR4', 34: 'DDR5', 35: 'LPDDR5' };
+
+// Windows PowerShell 5 sometimes writes a list as {value:[...],Count:n}. Turn those back into lists.
+function normalize(x) {
+  if (Array.isArray(x)) return x.map(normalize);
+  if (x && typeof x === 'object') {
+    if (Array.isArray(x.value) && 'Count' in x) return x.value.map(normalize);
+    return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, normalize(v)]));
+  }
+  return x;
+}
+
+function describe(rawScan) {
+  const s = normalize(rawScan);
+  s.gpus = [].concat(s.gpus || []).map((g) => ({ ...g, match: matchGpu(g.name, g.vramGB) }));
+  // The strongest card does the gaming, even when the monitor hangs off the built-in one.
+  const gpu = [...s.gpus].sort((a, b) => (b.match ? b.match.fps[0] : 0) - (a.match ? a.match.fps[0] : 0))[0] || null;
+  const screen = s.gpus.filter((g) => g.width).sort((a, b) => b.width - a.width)[0];
+  s.disks = [].concat(s.disks || []); s.volumes = [].concat(s.volumes || []); s.badDevices = [].concat(s.badDevices || []);
+  s.ram = s.ram || { totalGB: 0, sticks: [] }; s.ram.sticks = [].concat(s.ram.sticks || []);
+  s.ram.kind = RAM_TYPE[(s.ram.sticks[0] || {}).type] || null;
+  s.system = s.system || {}; s.cpu = s.cpu || { name: 'Unknown processor' }; s.board = s.board || {}; s.events = s.events || {};
+  s.cpu.match = matchCpu(s.cpu.name);
+  s.gpu = gpu;
+  s.screen = screen ? { width: screen.width, height: screen.height, hz: screen.hz } : null;
+  s.nativeRes = !screen || screen.height <= 1200 ? '1080p' : screen.height <= 1600 ? '1440p' : '4K';
+  const sys = s.volumes.find((v) => v.system);
+  s.bootDisk = (sys && s.disks.find((d) => d.id === sys.disk)) || (s.disks.length === 1 ? s.disks[0] : null);
+  return s;
+}
+
+function balance(s, res) {
+  const g = s.gpu && s.gpu.match, c = s.cpu.match;
+  if (!g || !c) return { known: false, title: 'Balance unknown', text: `RigScout does not recognise your ${!g ? 'graphics card' : 'processor'} yet, so it cannot compare the two. Use "Check while I play" under Temps instead.` };
+  const gf = g.fps[RES[res]], cf = cpuCap(c.score);
+  const limiter = gf <= cf ? 'gpu' : 'cpu';
+  const gap = 1 - Math.min(gf, cf) / Math.max(gf, cf);
+  const fps = Math.round(systemFps(g, c, res));
+  const out = { known: true, limiter, gap, fps, gpuFps: Math.round(gf), cpuFps: Math.round(cf), est: !!(g.est || c.est) };
+  if (gap < 0.15) return { ...out, limiter: null, title: 'Well balanced', text: `At ${res} your processor and graphics card are closely matched. Neither one is wasting the other.` };
+  if (limiter === 'gpu') return { ...out, title: 'Your graphics card sets the pace', text: gap < 0.5
+    ? `That is how a healthy gaming PC behaves at ${res}. Lowering graphics settings will raise your frame rate.`
+    : `At ${res} your processor could handle far more frames than the graphics card can draw. A faster graphics card would help most.` };
+  return { ...out, title: 'Your processor is holding back your graphics card', text: `At ${res} the graphics card could draw about ${Math.round(gap * 100)}% more than the processor can feed it. Playing at a higher resolution, or a faster processor, puts that power to use.`.replace(/about \d+%/, `about ${Math.round((gf / cf - 1) * 100)}%`) };
+}
+
+const TEMP = { cpu: [80, 92], gpu: [80, 88], disk: [60, 70], hot: [95, 105] };
+const tempLevel = (kind, v) => (v == null ? null : v >= TEMP[kind][1] ? 'bad' : v >= TEMP[kind][0] ? 'warn' : 'good');
+
+function health(s, live) {
+  const L = [];
+  const add = (level, part, title, why, fix, cost) => L.push({ level, part, title, why, fix, cost: cost || null });
+  for (const d of s.disks) {
+    if (/unhealthy/i.test(d.health)) add('bad', 'disk', `${d.name} is failing`, 'Windows reports this drive as unhealthy. Drives in this state can stop working without warning.', 'Copy anything you care about to another drive today, then replace this one.');
+    else if (/warning/i.test(d.health)) add('bad', 'disk', `${d.name} is showing warning signs`, 'Windows has flagged this drive.', 'Back up your files now and plan to replace the drive.');
+    if (d.wear != null && d.wear >= 80 && d.wear <= 100) add('warn', 'disk', `${d.name} has used ${d.wear}% of its rated life`, 'SSDs wear out slowly as they are written to.', 'Keep a backup and plan a replacement.');
+  }
+  for (const v of s.volumes) {
+    const pct = v.freeGB / v.sizeGB;
+    if (v.system && (pct < 0.1 || v.freeGB < 20)) add('warn', 'disk', `Drive ${v.id} is ${v.freeGB < 30 ? 'almost full' : 'getting full'} (${v.freeGB} GB left)`, 'Windows needs free space for updates and temporary files. A full drive slows the whole PC down.', 'Open Settings > System > Storage, run Temporary files, and uninstall games you have finished.', 'Free');
+  }
+  if (s.bootDisk && /hdd/i.test(s.bootDisk.media)) add('warn', 'disk', 'Windows runs from a hard drive', 'A spinning hard drive is the biggest cause of slow startups and long loading screens.', 'Move Windows to an SSD. It is the most noticeable upgrade this PC can get.');
+  const st = s.ram.sticks;
+  if (s.ram.totalGB && s.ram.totalGB < 16) add('warn', 'ram', `${s.ram.totalGB} GB of memory is low for new games`, 'Many current games ask for 16 GB. Running short causes stutter.', 'Move to 16 GB, or 32 GB if you keep a browser and Discord open.');
+  if (st.length === 1 && !s.system.laptop) add('warn', 'ram', 'Memory is running on one stick', 'Two matching sticks give the processor twice the path to memory, which helps frame rates.', 'Add a matching stick, or swap to a two-stick kit.');
+  const run = st.length ? Math.min(...st.map((x) => x.running || Infinity)) : Infinity, rated = st.length ? Math.max(...st.map((x) => x.rated || 0)) : 0;
+  const fixXmp = 'Restart, press Delete or F2 to enter the BIOS, and turn on XMP (Intel) or EXPO/DOCP (AMD). Save and exit.';
+  if (isFinite(run) && rated - run > 100) add('warn', 'ram', `Memory runs at ${run} but is rated for ${rated}`, 'You paid for faster memory than you are using.', fixXmp, 'Free');
+  else if (!s.system.laptop && ((s.ram.kind === 'DDR4' && run <= 2666) || (s.ram.kind === 'DDR5' && run <= 4800))) add('info', 'ram', `Memory is at a basic speed (${run} MT/s)`, 'Most gaming memory is sold with a faster profile that is off by default.', `Check the speed printed on your memory. If it is higher than ${run}: ${fixXmp.toLowerCase().replace('bios', 'BIOS').replace('xmp (intel)', 'XMP (Intel)').replace('expo/docp (amd)', 'EXPO/DOCP (AMD)').replace('delete or f2', 'Delete or F2')}`, 'Free');
+  if (s.screen && s.screen.hz && s.screen.hz <= 60 && !s.system.laptop) add('info', 'screen', `Your monitor is running at ${s.screen.hz} Hz`, 'Gaming monitors often start at 60 Hz until you change it, so you may be missing smoother motion.', 'Open Settings > System > Display > Advanced display and pick the highest refresh rate offered.', 'Free');
+  if (s.gpu && s.gpu.driverDate) {
+    const age = (Date.now() - Date.parse(s.gpu.driverDate)) / 864e5;
+    if (age > 270 && s.gpu.match && !s.gpu.match.integrated) add('info', 'gpu', `Graphics driver is ${Math.floor(age / 30)} months old`, 'Newer drivers bring fixes and better performance in new games.', 'Update through the NVIDIA app, AMD Software, or Intel Graphics Software.', 'Free');
+  }
+  const e = s.events;
+  if (e.hardware > 0) add(e.hardware > 5 ? 'bad' : 'warn', 'cpu', `Windows logged ${e.hardware} hardware error${e.hardware > 1 ? 's' : ''} this month`, 'These come from the processor, memory or a card slot. Unstable overclocks are a common cause.', 'Return any overclock to default. If errors continue, run Windows Memory Diagnostic from the Start menu.');
+  if (e.crashes > 1) add(e.crashes > 4 ? 'bad' : 'warn', 'system', `This PC shut down unexpectedly ${e.crashes} times this month`, 'Causes include power cuts, holding the power button, overheating or a weak power supply.', 'If it happens while gaming, watch temperatures here first. If they look fine, suspect the power supply.');
+  if (e.disk > 0) add('warn', 'disk', `Windows logged ${e.disk} drive error${e.disk > 1 ? 's' : ''} this month`, 'A loose cable or an ageing drive can cause these.', 'Back up your files. On a desktop, reseat the drive cable.');
+  if (e.gpuReset > 2) add('warn', 'gpu', `The graphics driver restarted ${e.gpuReset} times this month`, 'That shows up as a black flash or a game crash.', 'Reinstall the graphics driver and remove any graphics overclock.');
+  for (const b of s.badDevices.slice(0, 3)) add('info', 'system', `${b.name || 'A device'} has a driver problem`, `Windows reports error code ${b.code} for it.`, 'Open Device Manager, right-click the device, and choose Update driver.', 'Free');
+  if (live) {
+    const t = (kind, v, part, name) => {
+      const lv = tempLevel(kind, v);
+      if (lv === 'warn' || lv === 'bad') add(lv, part, `${name} is ${lv === 'bad' ? 'too hot' : 'running warm'} (${Math.round(v)}°C)`, 'Hot parts slow themselves down to stay safe, which costs frame rate.', part === 'cpu' ? 'Clear dust from the cooler, check its fan spins, and give the case some airflow. Old thermal paste can also be the cause.' : 'Clear dust from the fans and leave space around the PC for air.');
+    };
+    t('cpu', live.cpuTemp, 'cpu', 'Processor'); t('gpu', live.gpuTemp, 'gpu', 'Graphics card');
+    for (const d of live.drives || []) t('disk', d.temp, 'disk', d.name);
+  }
+  const rank = { bad: 0, warn: 1, info: 2 };
+  L.sort((a, b) => rank[a.level] - rank[b.level]);
+  const bad = L.filter((x) => x.level === 'bad').length, warn = L.filter((x) => x.level === 'warn').length;
+  const verdict = bad ? 'Needs attention' : warn > 2 ? 'Some things to fix' : warn ? 'Healthy, with a few fixes' : 'Healthy';
+  return { issues: L, verdict, level: bad ? 'bad' : warn ? 'warn' : 'good' };
+}
+
+const free = (s) => Math.max(0, ...s.volumes.map((v) => v.freeGB));
+function gameVerdict(game, s, res) {
+  const g = s.gpu && s.gpu.match, c = s.cpu.match;
+  const P = (k) => (typeof k === 'string' ? findGpus(k)[0] : k), C = (k) => (typeof k === 'string' ? matchCpu(k) : k);
+  const mg = P(game.minGpu), rg = P(game.recGpu) || mg, mc = C(game.minCpu), rc = C(game.recCpu) || mc;
+  if (!g || !c || !rg || !rc) return { level: 'unknown', label: 'Cannot tell', notes: ['The requirements or your parts could not be matched. Compare them by eye below.'] };
+  const i = RES[res], scale = g.fps[i] / g.fps[0];
+  const notes = [];
+  const gNow = g.fps[0] * scale;
+  const okGpu = !mg || g.fps[0] >= mg.fps[0] * 0.9, okCpu = !mc || c.score >= mc.score * 0.85;
+  const okRam = !game.minRam || s.ram.totalGB >= game.minRam * 0.9;
+  const limGpu = gNow / rg.fps[0], limCpu = (c.score / rc.score) * 1.25;
+  const fps = Math.round((game.target || 60) * Math.min(limGpu, limCpu));
+  const limiter = limGpu <= limCpu ? 'graphics card' : 'processor';
+  if (!okGpu) notes.push('Your graphics card is below the minimum.');
+  if (!okCpu) notes.push('Your processor is below the minimum.');
+  if (!okRam) notes.push(`It needs ${game.minRam} GB of memory and you have ${s.ram.totalGB} GB.`);
+  else if (game.recRam && s.ram.totalGB < game.recRam * 0.9) notes.push(`It recommends ${game.recRam} GB of memory. You may see stutter with ${s.ram.totalGB} GB.`);
+  if (game.gb && s.volumes.length && free(s) < game.gb) notes.push(`It needs ${game.gb} GB free. Your roomiest drive has ${free(s)} GB.`);
+  let level, label;
+  if (!okGpu || !okCpu || !okRam) { level = 'no'; label = 'Below minimum'; }
+  else if (Math.min(limGpu, limCpu) >= 1.6) { level = 'max'; label = 'Maximum settings'; }
+  else if (Math.min(limGpu, limCpu) >= 0.95) { level = 'high'; label = 'High settings'; }
+  else if (Math.min(limGpu, limCpu) >= 0.6) { level = 'med'; label = 'Medium settings'; }
+  else { level = 'low'; label = 'Low settings'; }
+  return { level, label, fps: level === 'no' ? null : Math.min(fps, 300), limiter, notes };
+}
+
+function upgrades(s, res, budget) {
+  const g = s.gpu && s.gpu.match, c = s.cpu.match, out = { priceDate: PRICE_DATE, groups: [], note: null };
+  const cap = budget || Infinity;
+  if (s.bootDisk && /hdd/i.test(s.bootDisk.media)) out.groups.push({ part: 'disk', first: true, title: 'Move Windows to an SSD', why: 'Your PC starts from a hard drive. An SSD makes everything load faster.', items: [{ name: '1TB NVMe SSD', tag: 'Best first upgrade', detail: 'If your motherboard has no M.2 slot, get a 2.5-inch SATA SSD instead.' }] });
+  if (s.ram.totalGB && s.ram.totalGB < 16) out.groups.push({ part: 'ram', first: true, title: 'Add memory', why: `You have ${s.ram.totalGB} GB. 16 GB is the working minimum for new games.`, items: [{ name: `16GB (2x8GB) ${s.ram.kind || ''} memory kit`.replace('  ', ' '), tag: 'Enough for most games', detail: 'Match the type your motherboard takes. DDR4 and DDR5 do not fit each other.' }, { name: `32GB (2x16GB) ${s.ram.kind || ''} memory kit`.replace('  ', ' '), tag: 'Room to spare', detail: 'Better if you stream or keep many apps open.' }] });
+  if (s.system.laptop) { out.note = 'This is a laptop, so the processor and graphics card are fixed in place. Memory and storage are often the only parts you can change. Check your model before buying.'; return out; }
+  if (!g || !c) { out.note = 'RigScout does not recognise one of your main parts, so it cannot estimate gains from a new graphics card or processor.'; return out; }
+  const now = systemFps(g, c, res);
+  const mk = (x, fps, extra) => ({ name: x.name, usd: x.usd || null, fps: Math.round(fps), gain: Math.round((fps / now - 1) * 100), ...extra });
+  const cards = GPU_SHOP.map((x) => mk(x, systemFps(GPUS[x.key], c, res), { detail: `Look for a ${x.psu} W or larger power supply.`, wasted: GPUS[x.key].fps[RES[res]] > cpuCap(c.score) * 1.15 })).filter((x) => x.gain >= 20 && x.usd <= cap);
+  const chips = (CPU_SHOP[c.socket] || []).map((x) => mk(x, systemFps(g, { score: x.score }, res), { detail: `Fits your ${c.socket} motherboard. Update the BIOS before swapping.` })).filter((x) => x.gain >= 10 && (!x.usd || x.usd <= cap));
+  const pick = (list) => {
+    if (!list.length) return [];
+    const priced = list.filter((x) => x.usd), by = (f) => [...(priced.length ? priced : list)].sort(f)[0];
+    const value = by((a, b) => (b.gain / (b.usd || 1)) - (a.gain / (a.usd || 1))), fast = [...list].sort((a, b) => b.gain - a.gain)[0];
+    // The biggest gain is only worth naming if a cheaper part does not land within a few percent of it.
+    const top = [...list].filter((x) => x.gain >= fast.gain - 5).sort((a, b) => (a.usd || 0) - (b.usd || 0))[0];
+    const mid = list.filter((x) => x !== value && x !== top && x.gain > value.gain && x.gain < top.gain).sort((a, b) => (b.gain / (b.usd || 1)) - (a.gain / (a.usd || 1)))[0];
+    const r = [{ ...value, tag: priced.length ? 'Most frames per dollar' : 'Good step up' }];
+    if (mid) r.push({ ...mid, tag: 'In between' });
+    if (top !== value) r.push({ ...top, tag: 'Biggest jump' });
+    return r;
+  };
+  const gpuGroup = { part: 'gpu', title: 'Graphics card', why: `Your ${s.gpu.name} manages about ${Math.round(g.fps[RES[res]])} fps in demanding games at ${res}.`, items: pick(cards) };
+  const cpuGroup = { part: 'cpu', title: 'Processor', why: `Your processor can feed about ${Math.round(cpuCap(c.score))} fps in demanding games.`, items: pick(chips) };
+  const cpuLimits = cpuCap(c.score) < g.fps[RES[res]] * 0.85;
+  if (cpuLimits && !chips.length) {
+    if (!CPU_SHOP[c.socket]) cpuGroup.items = [{ name: 'Ryzen 5 9600X', usd: 173, tag: 'New platform', detail: 'Nothing faster fits your motherboard. Going further also means a new AM5 motherboard and DDR5 memory, so price all three together.', gain: Math.round((systemFps(g, { score: 72.6 }, res) / now - 1) * 100), fps: Math.round(systemFps(g, { score: 72.6 }, res)) }];
+  }
+  const pair = (cpuLimits ? [cpuGroup, gpuGroup] : [gpuGroup, cpuGroup]).filter((x) => x.items.length);
+  if (pair[0] && !out.groups.length) pair[0].first = true;
+  out.groups.push(...pair);
+  if (!pair.length) out.note = budget ? `Nothing within $${budget} would make a clear difference at ${res}. Save your money, or raise the budget.` : `Nothing on sale today would make a clear difference at ${res}. Save your money.`;
+  return out;
+}
+
+// Turn samples taken during play into an answer.
+function judgeSession(samples) {
+  const busy = samples.filter((x) => x.gpuLoad != null || x.cpuLoad != null);
+  if (busy.length < 5) return { title: 'Not enough data', text: 'Record at least a minute of actual gameplay.', part: null };
+  const avg = (k) => { const v = busy.map((x) => x[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const max = (k) => { const v = busy.map((x) => x[k]).filter((x) => x != null); return v.length ? Math.max(...v) : null; };
+  const st = { seconds: busy.length * 2, gpuLoad: avg('gpuLoad'), cpuLoad: avg('cpuLoad'), cpuPeakCore: avg('cpuMaxCore'), ramLoad: max('ramLoad'), vram: max('vramLoad'), cpuTemp: max('cpuTemp'), gpuTemp: max('gpuTemp') };
+  const side = [];
+  if (st.ramLoad >= 92) side.push('Memory filled up. More memory would reduce stutter.');
+  if (st.vram >= 95) side.push('Graphics memory filled up. Lower texture quality first.');
+  if (tempLevel('cpu', st.cpuTemp) === 'bad') side.push(`The processor reached ${Math.round(st.cpuTemp)}°C and probably slowed itself down.`);
+  if (tempLevel('gpu', st.gpuTemp) === 'bad') side.push(`The graphics card reached ${Math.round(st.gpuTemp)}°C and probably slowed itself down.`);
+  const done = (part, title, text) => ({ part, title, text, side, stats: st });
+  if (st.gpuLoad == null) return done(null, 'Graphics card load was not readable', 'Without it RigScout cannot name the limit.');
+  if (st.gpuLoad >= 90) return done('gpu', 'The graphics card was the limit', 'It ran flat out, which is normal and healthy. Lower graphics settings or resolution for more frames.');
+  if (st.cpuLoad >= 85 || st.cpuPeakCore >= 90) return done('cpu', 'The processor was the limit', 'The graphics card sat waiting. Lower crowd, view distance and physics settings, or raise the resolution at no cost.');
+  if (st.gpuLoad < 30) return done(null, 'This looked like idle time', 'The graphics card was barely used. Record while you are in a match, not a menu.');
+  return done(null, 'Nothing was maxed out', 'A frame rate cap or V-Sync is the usual reason. If the game still felt slow, one processor core may be the limit.');
+}
+module.exports = { describe, balance, health, gameVerdict, upgrades, judgeSession, tempLevel, normalize };

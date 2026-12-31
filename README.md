@@ -1,2 +1,59 @@
 # RigScout
-Free Windows app that scans your gaming PC in plain English
+
+A free Windows app that scans your gaming PC and explains it in plain English: what is inside, how healthy it is, what is holding it back, and what is worth buying.
+
+**[Download the newest installer](https://github.com/anzalduajulian15-creator/RigScout/releases/latest)** (Windows 10 or 11, 64-bit)
+
+Windows may warn about an unknown publisher because the installer is not code-signed. Choose **More info**, then **Run anyway**. If you would rather not, you can build it yourself from this code.
+
+![The overview page showing a sample PC](docs/overview.png)
+
+## What it does
+
+| Page | What you get |
+|---|---|
+| Overview | A map of your PC with a status light on every part, a list of things to fix, and your bottleneck |
+| Temps | Live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
+| Games | 34 popular games, your installed Steam games, any game on Steam, and games you add yourself |
+| Upgrades | Parts that fit your PC and budget, with the expected gain |
+| Planner | Try any graphics card, processor or memory size and see what changes before you pay |
+| Deals | Recent PC part sales, plus a price watch that notifies you |
+| Tune-up | Startup apps, power plan, temporary files, and shortcuts to 14 Windows tools |
+| Speed test | Processor, graphics and drive scores to compare before and after a change |
+| Settings | Four themes, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), and running in the background |
+
+![The planner comparing a sample PC with a new graphics card](docs/planner.png)
+
+## Good to know
+
+- **Frame rates are estimates** based on benchmark averages and each game's recommended specs. Scores for older parts are approximate.
+- **Processor temperature** needs the free [PawnIO](https://pawnio.eu) driver and running RigScout as administrator. Everything else works without either.
+- **Power supply and case size** cannot be read by Windows, so check those by hand before buying a graphics card.
+- **Changes to your PC** happen only when you press a button for them on the Tune-up or Settings page.
+
+## Privacy
+
+RigScout has no account, ads or tracking, and your hardware details stay on your PC. It connects to Steam (game requirements and prices), Tom's Hardware and Slickdeals (deal posts), GitHub (new versions), and Best Buy only if you add your own key.
+
+## Build it yourself
+
+Install [Node.js](https://nodejs.org) 22 or newer, then:
+
+    npm install
+    npm start          # scans this PC (Windows)
+    npm run demo       # shows a sample PC, works on any system
+    npm test
+    npm run dist       # builds dist/RigScout-Setup.exe
+
+| Folder | What it holds |
+|---|---|
+| native/ | PowerShell scripts that read hardware and sensors, and the Tune-up actions |
+| src/data/ | Part scores, recommended parts and built-in games. Edit these to add parts or refresh prices |
+| src/lib/ | Name matching, health checks, bottleneck, games, upgrades, planner, deals |
+| src/ui/ | The interface |
+
+Found a part it does not recognise, or a wrong estimate? [Open an issue](https://github.com/anzalduajulian15-creator/RigScout/issues) with the part's name from the My parts page.
+
+## License
+
+[MIT](LICENSE.txt). Third-party software and data are listed in [THIRD-PARTY.md](THIRD-PARTY.md).

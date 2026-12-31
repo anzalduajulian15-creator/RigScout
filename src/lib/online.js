@@ -1,0 +1,58 @@
+const { findGpus, matchCpu } = require('./match');
+const text = (html) => String(html || '').replace(/<br\s*\/?>|<\/li>|<\/p>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;|&ldquo;|&rdquo;/g, '"').replace(/&#0?39;|&rsquo;/g, "'").replace(/&reg;|&trade;/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+function parseReq(html) {
+  const t = text(html), line = (re) => { const m = re.exec(t); return m ? m[1].trim() : ''; };
+  const graphics = line(/Graphics:\s*([^\n]+)/i), cpu = line(/Processor:\s*([^\n]+)/i), mem = line(/Memory:\s*([^\n]+)/i), disk = line(/(?:Storage|Hard Drive|Hard Disk Space):\s*([^\n]+)/i);
+  const size = (s) => { const m = /([\d.]+)\s*(GB|MB)/i.exec(s); return m ? (/mb/i.test(m[2]) ? +m[1] / 1024 : +m[1]) : null; };
+  // When several cards are listed as equals, the NVIDIA one is the steadiest reference.
+  const cards = findGpus(graphics), card = cards.find((c) => /^(rtx|gtx|gt) /.test(c.key)) || cards[0] || null;
+  let chip = null;
+  for (const part of cpu.split(/\s*(?:\/|,|\||\bor\b|;)\s*/i)) { chip = matchCpu(part); if (chip) break; }
+  return { graphics, cpu, card, chip, ram: size(mem), gb: size(disk) };
+}
+function gameFromSteam(id, d, builtIn) {
+  const r = d.pc_requirements || {}, min = parseReq(r.minimum), rec = parseReq(r.recommended), b = builtIn || {};
+  const p = d.price_overview;
+  return {
+    name: d.name, appid: String(id), image: d.header_image || null,
+    minGpu: min.card || b.minGpu || null, recGpu: rec.card || b.recGpu || min.card || null, minCpu: min.chip || b.minCpu || null, recCpu: rec.chip || b.recCpu || min.chip || null,
+    minRam: min.ram || b.minRam || null, recRam: rec.ram || b.recRam || null, gb: rec.gb || min.gb || b.gb || null, target: b.target || 60,
+    asks: { min: { gpu: min.graphics, cpu: min.cpu }, rec: { gpu: rec.graphics, cpu: rec.cpu } },
+    price: d.is_free ? 'Free' : p ? p.final_formatted : null, off: p ? p.discount_percent : 0, live: true,
+  };
+}
+const KINDS = [
+  ['Laptop', /\blaptop\b|\bnotebook\b/i], ['Prebuilt PC', /prebuilt|gaming pc\b|gaming desktop/i],
+  ['Monitor', /\bmonitor\b|\boled display\b|\bultrawide\b/i],
+  ['Graphics card', /\b(rtx|gtx|rx)\s*\d{4}|graphics card|\bgpu\b|radeon|geforce|\barc b\d/i],
+  ['Processor', /\bryzen\b|\bcore (ultra|i[3579])|\bcpu\b|processor/i],
+  ['Storage', /\bssd\b|\bnvme\b|\bhard drive\b|\bhdd\b/i], ['Memory', /\bddr[45]\b|\bram kit\b/i],
+  ['Motherboard', /motherboard|\b[bxz]\d{3}e?\b.*(atx|wifi)/i], ['Power supply', /power supply|\bpsu\b/i],
+  ['Cooling', /cpu cooler|\baio\b|liquid cooler|case fan/i], ['Case', /\b(atx|tower|pc) case\b/i],
+  ['Gear', /gaming (mouse|keyboard|headset|chair)|mechanical keyboard/i],
+];
+function parseFeed(xml, source) {
+  const out = [];
+  for (const m of String(xml).matchAll(/<item\b[\s\S]*?<\/item>/g)) {
+    const get = (tag) => { const x = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(m[0]); return x ? text(x[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).trim() : ''; };
+    const title = get('title').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)), link = get('link'), kind = (KINDS.find(([, re]) => re.test(title)) || [])[0];
+    if (!kind || !/^https:\/\//.test(link)) continue;
+    const price = (/\$\s?\d+(?:,\d{3})*(?:\.\d\d)?/.exec(title.replace(/\$\s?[\d,.]+\s*(off|price cut|discount|savings)/ig, '')) || [])[0] || null;
+    out.push({ title, link, kind, price, source, date: new Date(get('pubDate')).getTime() || 0 });
+  }
+  return out;
+}
+const need = (name) => name.toLowerCase().replace(/geforce|radeon|intel|amd|core|ryzen|\bkit\b|memory|\(.*?\)/g, ' ').split(/[^a-z0-9]+/).filter((w) => /\d/.test(w) || ['xt', 'ti', 'plus', 'super', 'xtx', 'gre'].includes(w));
+// True only for the part itself: "RTX 5070" must not match "RTX 5070 Ti", nor a PC that contains one.
+function samePart(title, name) {
+  const t = title.toLowerCase().replace(/(\d)(ti|xt)\b/g, '$1 $2').split(/[^a-z0-9]+/), n = need(name.replace(/(\d+)\s*gb/ig, '$1gb'));
+  if (/laptop|gaming (pc|desktop)|prebuilt|combo|water ?block|backplate/i.test(title)) return false;
+  const joined = title.toLowerCase().replace(/(\d+)\s*gb/g, '$1gb').replace(/(\d)(ti|xt)\b/g, '$1 $2').split(/[^a-z0-9]+/);
+  if (!n.length || !n.every((w) => joined.includes(w))) return false;
+  return ['ti', 'super', 'xt', 'xtx', 'gre'].every((w) => n.includes(w) || !t.includes(w));
+}
+function shopLinks(name) {
+  const q = encodeURIComponent(name);
+  return [['Newegg', `https://www.newegg.com/p/pl?d=${q}`], ['Best Buy', `https://www.bestbuy.com/site/searchpage.jsp?st=${q}`], ['Amazon', `https://www.amazon.com/s?k=${q}`], ['PCPartPicker', `https://pcpartpicker.com/search/?q=${q}`]].map(([store, url]) => ({ store, url }));
+}
+module.exports = { parseReq, gameFromSteam, parseFeed, samePart, shopLinks };

@@ -1,0 +1,151 @@
+'use strict';
+// Pages added in version 2. Shared helpers (h, S, call, toast, head, render) live in app.js.
+const sel = (props, opts, now) => h('select', props, opts.map(([v, n]) => h('option', { value: v, selected: v === now }, n)));
+const every = {}; // values each page keeps while the app is open
+let partsList = null;
+const loadParts = async () => (partsList ||= await call('parts-list'));
+const attempt = async (fn, done) => { try { const r = await fn(); if (done) toast(done); return r; } catch (e) { toast(e.message); return undefined; } };
+
+// ---- Planner ----
+const want = { gpu: '', cpu: '', ram: 0 };
+function plannerPage() {
+  const box = h('div', { id: 'planbox' }), form = h('div', { cls: 'fields' });
+  const run = async () => {
+    if (!want.gpu && !want.cpu && !+want.ram) { box.replaceChildren(h('p', { cls: 'soft' }, 'Pick a part above to compare it with what you have.')); return; }
+    const r = await attempt(() => call('plan', { ...want, res: S.res })); if (!r) return;
+    const top = Math.max(1, ...r.fps.flatMap((f) => [f.now || 0, f.next || 0]));
+    const list = (t, l) => l.length > 0 && h('section', null, h('h2', null, t), h('table', null, h('thead', null, h('tr', null, h('th', null, 'Game'), h('th', null, 'Now'), h('th', null, 'After'), h('th', { cls: 'num' }, 'Fps now'), h('th', { cls: 'num' }, 'Fps after'))), h('tbody', null, l.map((c) => h('tr', null, h('td', null, c.name), h('td', null, h('span', { cls: 'v v-' + c.from.level }, c.from.label)), h('td', null, h('span', { cls: 'v v-' + c.to.level }, c.to.label)), h('td', { cls: 'num' }, c.from.fps ? `~${c.from.fps}` : ''), h('td', { cls: 'num' }, c.to.fps ? `~${c.to.fps}` : ''))))));
+    box.replaceChildren(...[r.notes.map((n) => h('div', { cls: 'notice' }, h('p', null, n))),
+      h('h2', null, 'Demanding games, frames per second'), r.fps.map((f) => h('div', { cls: 'plan' }, h('b', null, f.res), h('div', null, [['Now', f.now, 'var(--edge)'], ['After', f.next, 'var(--copper)']].map(([n, v, col]) => h('div', { cls: 'planrow' }, h('span', { cls: 'small soft' }, n), h('div', { cls: 'bar tall' }, h('i', { style: `width:${(v || 0) / top * 100}%;background:${col}` })), h('b', null, v == null ? 'Unknown' : v)))), h('b', { cls: f.next >= f.now ? 't-good' : 't-bad' }, f.now ? `${f.next >= f.now ? '+' : ''}${Math.round((f.next / f.now - 1) * 100)}%` : ''))),
+      h('section', null, h('h2', null, `Balance at ${S.res}: ${r.balance.title.toLowerCase()}`), h('p', { cls: 'soft' }, r.balance.text)),
+      list('Games that improve', r.better), list('Games that get worse', r.worse), !r.better.length && !r.worse.length && h('p', { cls: 'soft', style: 'margin-top:24px' }, 'No game on your list changes its settings level.')].flat(9).filter(Boolean));
+  };
+  loadParts().then((l) => {
+    const f = (id, label, now, opts, key) => h('label', { for: id }, h('span', { cls: 'small soft' }, label), sel({ id, onchange: (e) => { want[key] = e.target.value; run(); } }, [['', `Keep ${now}`], ...opts], want[key]));
+    form.replaceChildren(f('pg', 'Graphics card', short((S.rig.gpu || {}).name), l.gpus.map((g) => [g.id, g.name]), 'gpu'), f('pc', 'Processor', short(S.rig.cpu.name), l.cpus.map((c) => [c, c]), 'cpu'), f('pr', 'Memory', `${S.rig.ram.totalGB} GB`, [8, 16, 32, 48, 64, 96, 128].map((n) => [String(n), `${n} GB`]), 'ram')); run();
+  }).catch((e) => toast(e.message));
+  return [head('Planner', 'Try any part on this PC before you spend money on it.', resPick()), form, box];
+}
+
+// ---- Tune-up ----
+const SCREENS = [['display', 'Refresh rate', 'Set your monitor to its highest speed'], ['graphics', 'Graphics settings', 'Choose which card each game uses'], ['gamemode', 'Game Mode', 'Let Windows favour your game'], ['update', 'Windows Update', 'Install updates and optional drivers'], ['storage', 'Storage', 'See what fills your drive'], ['apps', 'Installed apps', 'Uninstall what you do not use'], ['cleanup', 'Disk Cleanup', 'Remove old Windows files'], ['defrag', 'Optimize drives', 'Trim SSDs and defragment hard drives'], ['devices', 'Device Manager', 'Fix or update a driver'], ['memory', 'Memory test', 'Restart and check your memory for faults'], ['events', 'Event Viewer', 'Read the full Windows error log'], ['disks', 'Disk Management', 'See every drive and partition'], ['taskmgr', 'Task Manager', 'See everything that is running'], ['info', 'System Information', 'The complete hardware list']];
+function tunePage() {
+  const box = h('div', null, h('p', { cls: 'soft' }, 'Reading your settings'));
+  const load = async () => { const t = await attempt(() => call('tools')); if (t) paint(t); else box.replaceChildren(h('p', { cls: 't-warn' }, 'Windows did not answer. Leave this page and open it again.')); };
+  const act = async (b, fn, done) => { b.disabled = true; await attempt(fn, done); await load(); };
+  const gb = (mb) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`);
+  const paint = (t) => {
+    const ask = h('div', { cls: 'row' }, h('button', { cls: 'btn', disabled: !t.temp || !t.temp.files, onclick: () => ask.replaceChildren(h('span', null, `Permanently delete ${t.temp.files.toLocaleString()} files?`), h('button', { cls: 'btn', onclick: async (e) => { e.target.disabled = true; const r = await attempt(() => call('tool-clean')); if (r) toast(`Deleted ${gb(r.mb)}`); load(); } }, 'Delete files'), h('button', { cls: 'btn quiet', onclick: () => paint(t) }, 'Cancel')) }, t.temp && t.temp.files ? `Clear ${gb(t.temp.mb)}` : 'Nothing to clear'));
+    box.replaceChildren(...[t.errors.length > 0 && h('p', { cls: 'small t-warn' }, t.errors.join(' ')),
+      h('div', { cls: 'gauges' },
+        h('div', { cls: 'panel' }, h('h2', null, 'Power plan'), h('p', { cls: 'soft small' }, 'High performance can help older PCs. It uses more electricity and runs warmer.'), h('div', { cls: 'row', style: 'margin-top:12px' }, t.power.map((p) => h('button', { cls: 'btn quiet', 'aria-pressed': String(p.on), onclick: (e) => !p.on && act(e.target, () => call('tool-power', p.id), `${p.name} is on`) }, p.name)))),
+        h('div', { cls: 'panel' }, h('h2', null, 'Temporary files'), h('p', { cls: 'soft small', style: 'margin-bottom:12px' }, 'Leftovers in your temp folder that nothing has touched for three days.'), ask)),
+      h('section', null, h('h2', null, 'Apps that start with Windows'), h('p', { cls: 'soft', style: 'margin-bottom:8px' }, 'Fewer means a quicker start and more memory for games. Turning one off does not uninstall it, and you can turn it back on here.'),
+        t.startup.length ? h('table', null, h('tbody', null, t.startup.map((a) => h('tr', null, h('td', null, a.name, a.everyone && h('div', { cls: 'small soft' }, 'Starts for every user')), h('td', { cls: 'num' }, h('button', { cls: 'switch', role: 'switch', 'aria-checked': String(a.on), 'aria-label': `Start ${a.name} with Windows`, onclick: (e) => act(e.target, () => call('tool-startup', { place: a.place, name: a.name, on: !a.on }), `${a.name} is ${a.on ? 'off' : 'on'}`) }, a.on ? 'On' : 'Off')))))) : h('p', { cls: 'soft' }, 'No startup apps found.'), !S.rig.admin && !S.demo && h('p', { cls: 'small soft', style: 'margin-top:8px' }, 'Apps that start for every user need administrator access. ', h('button', { cls: 'link small', onclick: () => call('restart-admin').catch((e) => toast(e.message)) }, 'Restart as administrator'))),
+      h('section', null, h('h2', null, 'Using the most memory now'), h('table', null, h('tbody', null, t.apps.map((a) => h('tr', null, h('td', null, a.label), h('td', { cls: 'num' }, gb(a.mb)), h('td', { cls: 'num' }, a.window && h('button', { cls: 'link', 'aria-label': `Close ${a.label}`, onclick: (e) => act(e.target, () => call('tool-close', a.name), `Asked ${a.label} to close`) }, 'Close'))))))),
+      h('section', null, h('h2', null, 'Open a Windows tool'), h('div', { cls: 'tools' }, SCREENS.map(([id, n, d]) => h('button', { cls: 'tool', onclick: () => attempt(() => call('screen', id)) }, h('b', null, n), h('span', { cls: 'small soft' }, d)))))].filter(Boolean));
+  };
+  load();
+  return [head('Tune-up', 'Changes you can make right now, for free.'), box];
+}
+
+// ---- Speed test ----
+function gpuTest(ms = 6000) {
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+  const gl = c.getContext('webgl2', { powerPreference: 'high-performance', antialias: false }); if (!gl) throw new Error('This graphics card cannot run the test.');
+  const make = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('The graphics test could not start.'); return s; };
+  const p = gl.createProgram();
+  gl.attachShader(p, make(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}'));
+  gl.attachShader(p, make(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;uniform float t;out vec4 o;void main(){vec2 u=(gl_FragCoord.xy-vec2(640,360))/360.;vec3 a=vec3(0);for(int j=0;j<6;j++){vec2 z=u*(1.+.1*float(j))+t*.01;for(int i=0;i<40;i++){z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)*.6+u+sin(z.yx*3.+t)*.2;a+=.002/(.1+abs(z.xyx));}}o=vec4(a,1);}'));
+  gl.linkProgram(p); gl.useProgram(p); gl.bindVertexArray(gl.createVertexArray()); const time = gl.getUniformLocation(p, 't'), px = new Uint8Array(4);
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  return new Promise((ok, no) => {
+    let n = 0; const from = performance.now();
+    // Short bursts with a pause between them keep the window responsive.
+    const step = () => {
+      if (gl.isContextLost()) return no(new Error('The graphics driver stopped the test.'));
+      const burst = performance.now(); do { gl.uniform1f(time, n * 0.05); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); n++; } while (performance.now() - burst < 40);
+      const gone = performance.now() - from; if (gone < ms) setTimeout(step); else { gl.getExtension('WEBGL_lose_context')?.loseContext(); ok({ score: Math.round(n / gone * 1000 * 10), name }); }
+    }; step();
+  });
+}
+const KINDS = [['single', 'Processor, one core', 'Matters most for games'], ['multi', 'Processor, all cores', 'Streaming, video and multitasking'], ['gpu', 'Graphics card', 'Drawing power'], ['disk', 'Drive writing', 'Installs and downloads, in MB per second']];
+function speedPage() {
+  const box = h('div', null), line = h('p', { cls: 'soft', role: 'status' });
+  const paint = (l) => {
+    if (!l.length) return box.replaceChildren(h('p', { cls: 'soft' }, 'No results yet. Run it once now, then again after an upgrade or a settings change to see the difference.'));
+    const [a, b] = l;
+    box.replaceChildren(h('div', { cls: 'gauges' }, KINDS.map(([k, n, d]) => { const p = b && a[k] && b[k] ? Math.round((a[k] / b[k] - 1) * 100) : null; return h('div', { cls: 'panel' }, h('div', { cls: 'gauge-top' }, h('div', null, h('h2', null, n), h('div', { cls: 'small soft' }, d)), h('div', { cls: 'num' }, h('div', { cls: 'big' }, a[k] == null ? '--' : a[k].toLocaleString()), p != null && h('div', { cls: 'small ' + (p > 3 ? 't-good' : p < -3 ? 't-bad' : 'soft') }, Math.abs(p) <= 3 ? 'Same as last time' : `${p > 0 ? '+' : ''}${p}% from last time`)))); })),
+      l.length > 1 ? h('section', null, h('h2', null, 'Past results'), h('table', null, h('thead', null, h('tr', null, h('th', null, 'When'), KINDS.map(([, n]) => h('th', { cls: 'num' }, n)))), h('tbody', null, l.map((x) => h('tr', null, h('td', null, new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })), KINDS.map(([k]) => h('td', { cls: 'num' }, x[k] == null ? '--' : x[k].toLocaleString()))))))) : '');
+  };
+  call('bench-list').then(paint).catch(() => {});
+  const start = async (e) => {
+    const btn = e.currentTarget; btn.disabled = true; const r = {}, bad = [];
+    for (const [say, fn] of [['Testing the processor', async () => Object.assign(r, await call('bench', 'cpu'))], ['Testing the graphics card', async () => { const g = await gpuTest(); r.gpu = g.score; every.gpuName = g.name; }], ['Testing the drive', async () => Object.assign(r, await call('bench', 'disk'))]]) { line.textContent = say + '. Leave the PC alone for a moment.'; try { await fn(); } catch (x) { bad.push(x.message); } }
+    line.textContent = bad.length ? bad.join(' ') : every.gpuName ? `Finished. The graphics test ran on ${every.gpuName.replace(/^ANGLE \([^,]*,\s*|\s*(\(0x|Direct3D|,).*$/g, '')}.` : 'Finished.'; btn.disabled = false;
+    const l = await attempt(() => call('bench-save', r)); if (l) paint(l);
+  };
+  return [head('Speed test', 'Takes about 20 seconds. Close your games first.', h('button', { cls: 'btn', onclick: start }, 'Run speed test')), line, box, h('p', { cls: 'small soft', style: 'margin-top:20px' }, 'These scores are for comparing this PC with itself over time. They do not match scores from other test programs. The drive test writes a 512 MB file and deletes it.')];
+}
+
+// ---- Temperature history and raw sensors (shown on Temps) ----
+let hours = 24, showAll = false;
+function lines(d) {
+  const w = 1000, hh = 220, span = Date.now() - d.from, y = (t) => hh - 20 - (Math.min(100, Math.max(20, t)) - 20) / 80 * (hh - 30), x = (t) => (t - d.from) / span * (w - 50) + 50;
+  // Break the line where the PC was off instead of drawing across the gap.
+  const gap = Math.max(5 * 6e4, span / 300 * 3), path = (k) => { let out = '', was = 0; for (const r of d.rows) { if (r[k] == null) continue; out += `${was && r[0] - was < gap ? 'L' : 'M'}${x(r[0]).toFixed(1)} ${y(r[k]).toFixed(1)}`; was = r[0]; } return out; };
+  return h('svg', { viewBox: `0 0 ${w} ${hh}`, cls: 'hist', role: 'img', 'aria-label': `Temperature over the last ${hours} hours. Highest processor ${deg(d.maxCpu)}, highest graphics card ${deg(d.maxGpu)}.` }, [40, 60, 80, 100].map((t) => [h('line', { x1: 50, x2: w, y1: y(t), y2: y(t), stroke: 'var(--lift)' }), h('text', { x: 0, y: y(t) + 5, fill: 'var(--soft)', 'font-size': 14 }, deg(t))]), h('path', { d: path(1), fill: 'none', stroke: 'var(--copper)', 'stroke-width': 2 }), h('path', { d: path(2), fill: 'none', stroke: 'var(--info)', 'stroke-width': 2 }));
+}
+function historyBlock() {
+  const box = h('div', null);
+  const load = async () => { const d = await attempt(() => call('history', hours)); if (!d) return; box.replaceChildren(d.rows.length > 1 ? h('div', null, lines(d), h('div', { cls: 'key' }, h('span', null, h('i', { cls: 'dot', style: 'background:var(--copper)' }), `Processor, highest ${deg(d.maxCpu)}`), h('span', null, h('i', { cls: 'dot', style: 'background:var(--info)' }), `Graphics card, highest ${deg(d.maxGpu)}`), h('button', { cls: 'link small', onclick: () => attempt(() => call('save-history')).then((ok) => ok && toast('History saved')) }, 'Save as spreadsheet'))) : h('p', { cls: 'soft' }, 'History builds up while RigScout is open. Come back in a few minutes.')); };
+  load();
+  return h('section', null, h('div', { cls: 'head', style: 'margin-bottom:12px' }, h('h2', null, 'Temperature history'), h('div', { cls: 'seg', role: 'group', 'aria-label': 'Time span' }, [[1, 'Hour'], [24, 'Day'], [168, 'Week']].map(([n, t]) => h('button', { 'aria-pressed': String(hours === n), onclick: (e) => { hours = n; for (const b of e.target.parentNode.children) b.setAttribute('aria-pressed', String(b === e.target)); load(); } }, t)))), box);
+}
+const UNITS = { Load: '%', Fan: ' rpm', Clock: ' MHz', Power: ' W', SmallData: ' MB', Data: ' GB', Level: '%' };
+async function paintSensors() {
+  const box = document.querySelector('#allsens'); if (!box || !showAll) return;
+  let l; try { l = await call('sensors'); } catch { return; }
+  const f = (t, v) => (t === 'Temperature' ? deg(v) : (v == null ? '--' : (Math.round(v * 10) / 10).toLocaleString()) + (UNITS[t] || ''));
+  box.replaceChildren(l.length ? h('div', null, l.map((x) => h('div', { style: 'margin-top:18px' }, h('h3', null, x.name), h('table', null, h('thead', null, h('tr', null, h('th', null, 'Sensor'), h('th', { cls: 'num' }, 'Now'), h('th', { cls: 'num' }, 'Lowest'), h('th', { cls: 'num' }, 'Highest'))), h('tbody', null, x.rows.map(([t, n, v, lo, hi]) => h('tr', null, h('td', null, n, h('span', { cls: 'small soft' }, ` ${({ SmallData: 'memory', Data: 'memory' })[t] || t.toLowerCase()}`)), [v, lo, hi].map((y) => h('td', { cls: 'num' }, f(t, y)))))))))) : h('p', { cls: 'soft' }, 'No sensor readings yet.'));
+}
+function sensorsBlock() {
+  setTimeout(paintSensors);
+  return h('section', null, h('div', { cls: 'row' }, h('h2', null, 'Every sensor'), h('button', { cls: 'btn quiet', 'aria-expanded': String(showAll), onclick: (e) => { showAll = !showAll; e.target.textContent = showAll ? 'Hide' : 'Show'; e.target.setAttribute('aria-expanded', String(showAll)); if (showAll) paintSensors(); else $('#allsens').replaceChildren(); } }, showAll ? 'Hide' : 'Show'), showAll && h('button', { cls: 'link', onclick: () => attempt(() => call('reset-extremes'), 'Lowest and highest cleared') }, 'Clear lowest and highest')), h('p', { cls: 'soft' }, 'The raw readings from every chip, for people who want all of it.'), h('div', { id: 'allsens' }));
+}
+const overlayButton = () => h('button', { cls: 'btn quiet', 'aria-pressed': String(!!S.overlay), onclick: () => attempt(() => call('overlay')) }, S.overlay ? 'Hide overlay' : 'Show overlay in games');
+
+// ---- Add your own game ----
+function addGame() {
+  const d = h('details', { cls: 'issue', style: 'margin-top:24px' }, h('summary', null, h('span', null, '+'), 'Add a game that is not on Steam'), h('div', null, h('p', { cls: 'soft' }, 'Copy the recommended specs from the game\u2019s website.'), h('form', { cls: 'fields', style: 'margin-top:12px', onsubmit: async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); try { await call('add-game', f); toast(`${f.name} added`); S.games = null; render(); } catch (x) { toast(x.message); } } })));
+  loadParts().then((l) => { const f = d.querySelector('form'), lab = (t, el) => h('label', null, h('span', { cls: 'small soft' }, t), el); f.replaceChildren(lab('Name', h('input', { type: 'text', name: 'name', required: true, maxlength: 80 })), lab('Recommended graphics card', sel({ name: 'recGpu', required: true }, [['', 'Choose'], ...l.gpus.map((g) => [g.id, g.name])], '')), lab('Recommended processor', sel({ name: 'recCpu', required: true }, [['', 'Choose'], ...l.cpus.map((c) => [c, c])], '')), lab('Memory in GB', h('input', { type: 'number', name: 'ram', min: 0, max: 512, value: 16 })), lab('Space needed in GB', h('input', { type: 'number', name: 'gb', min: 0, max: 4000, value: 50 })), h('button', { cls: 'btn' }, 'Add game')); }).catch(() => {});
+  return d;
+}
+
+// ---- Price watch (shown on Deals) ----
+const watchPart = (name, max) => attempt(() => call('watch', name, max)).then((l) => { if (l) { S.watch = l; toast(max === null ? `Stopped watching ${name}` : `Watching ${name} under ${money(max)}`); } return l; });
+function watchBlock() {
+  return h('section', null, h('h2', null, 'Price watch'), h('p', { cls: 'soft' }, 'RigScout checks the deal posts every half hour while it is open and notifies you when a part drops to your price.'),
+    S.watch.length > 0 && h('table', { style: 'margin-top:10px' }, h('tbody', null, S.watch.map((w) => h('tr', null, h('td', null, w.name), h('td', null, `${money(w.max)} or less`), h('td', { cls: 'num' }, h('button', { cls: 'link', 'aria-label': `Stop watching ${w.name}`, onclick: () => watchPart(w.name, null).then(render) }, 'Stop watching')))))),
+    h('form', { cls: 'row', style: 'margin-top:12px', onsubmit: (e) => { e.preventDefault(); watchPart(e.target.part.value, +e.target.max.value).then((l) => l && render()); } }, h('input', { type: 'text', name: 'part', 'aria-label': 'Part name', placeholder: 'Part, such as RTX 5070', required: true, style: 'width:260px' }), h('input', { type: 'number', name: 'max', 'aria-label': 'Highest price in dollars', placeholder: 'Highest price', min: 1, required: true, style: 'width:150px' }), h('button', { cls: 'btn quiet' }, 'Watch price')));
+}
+
+// ---- Settings ----
+function applyLook() { document.documentElement.dataset.theme = S.set.theme; }
+function settingsPage() {
+  const s = S.set, put = async (c) => { const r = await attempt(() => call('settings', c)); if (r) { S.set = r; applyLook(); } return r; };
+  const row = (t, d, ctl) => h('div', { cls: 'setrow' }, h('div', null, h('div', null, t), d && h('div', { cls: 'small soft' }, d)), ctl);
+  const flip = (k, t) => h('button', { cls: 'switch', role: 'switch', 'aria-checked': String(s[k]), 'aria-label': t, onclick: () => put({ [k]: !s[k] }).then(render) }, s[k] ? 'On' : 'Off');
+  const F = s.unit === 'F', toU = (c) => (F ? Math.round(c * 1.8 + 32) : c), toC = (v) => (F ? Math.round((v - 32) / 1.8) : +v);
+  const lim = (k, t) => row(t, null, h('span', { cls: 'row' }, h('input', { type: 'number', 'aria-label': `${t} limit`, min: toU(40), max: toU(110), value: toU(s[k]), style: 'width:90px', onchange: async (e) => { const c = toC(+e.target.value); if (!(c >= 40 && c <= 110)) { toast(`Use a number from ${toU(40)} to ${toU(110)}`); e.target.value = toU(S.set[k]); return; } await put({ [k]: c }); toast('Limit saved'); } }), F ? '°F' : '°C'));
+  const over = h('div', null);
+  loadParts().then((l) => { const g = (S.rig.detected || {}); const pick = (k, t, ok, opts) => row(t, ok ? 'Recognised. Change it only if it is wrong.' : 'Not recognised. Pick the closest match so estimates work.', sel({ 'aria-label': t, onchange: async (e) => { if (await put({ [k]: e.target.value })) boot('settings'); } }, [['', 'Detect it for me'], ...opts], s[k])); over.replaceChildren(pick('gpuAs', 'Graphics card', g.gpu, l.gpus.map((x) => [x.id, x.name])), pick('cpuAs', 'Processor', g.cpu, l.cpus.map((x) => [x, x]))); }).catch(() => {});
+  const group = (t, ...k) => h('section', null, h('h2', null, t), k);
+  return [head('Settings'), h('div', { cls: 'settings' },
+    group('Look', row('Theme', null, h('div', { cls: 'seg', role: 'group', 'aria-label': 'Theme' }, [['board', 'Board'], ['midnight', 'Midnight'], ['ember', 'Ember'], ['daylight', 'Daylight']].map(([v, n]) => h('button', { 'aria-pressed': String(s.theme === v), onclick: () => put({ theme: v }).then(render) }, n)))), row('Temperature', null, h('div', { cls: 'seg', role: 'group', 'aria-label': 'Temperature unit' }, [['C', 'Celsius'], ['F', 'Fahrenheit']].map(([v, n]) => h('button', { 'aria-pressed': String(s.unit === v), onclick: () => put({ unit: v }).then(render) }, n))))),
+    group('Heat alerts', row('Notify me when a part runs hot', null, flip('alerts', 'Heat alerts')), s.alerts && [lim('cpuMax', 'Processor'), lim('gpuMax', 'Graphics card'), lim('diskMax', 'Drives')]),
+    group('Game overlay', row('Overlay', 'Ctrl+Shift+F10 shows or hides it. Use borderless or windowed mode in your game.', overlayButton()), row('Position', null, sel({ 'aria-label': 'Overlay position', onchange: (e) => put({ overlayCorner: e.target.value }) }, [['top-left', 'Top left'], ['top-right', 'Top right'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right']], s.overlayCorner))),
+    group('Running in the background', row('Keep running when I close the window', 'RigScout stays beside the clock, so alerts, history and price watch carry on.', flip('tray', 'Keep running in the background')), row('Start with Windows', null, flip('autostart', 'Start with Windows'))),
+    group('My parts', over),
+    group('About', row(`RigScout ${S.version}`, 'Free and open source under the MIT license.', h('div', { cls: 'row' }, h('button', { cls: 'btn quiet', onclick: async () => { try { const u = await call('update'); S.update = u; nav(); if (u) go(u.url); else toast('You have the newest version'); } catch { toast('GitHub could not be reached'); } } }, 'Check for updates'), h('button', { cls: 'link', onclick: () => go('https://github.com/anzalduajulian15-creator/RigScout') }, 'View on GitHub')))))];
+}

@@ -1,0 +1,290 @@
+const { app, BrowserWindow, ipcMain, shell, net, safeStorage, Menu, clipboard, globalShortcut, dialog } = require('electron');
+const { spawn, execFile } = require('child_process');
+const fs = require('fs'), path = require('path'), os = require('os');
+const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
+const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench');
+const REPO = 'anzalduajulian15-creator/RigScout';
+
+const DEMO = process.argv.includes('--demo');
+const NATIVE = app.isPackaged ? path.join(process.resourcesPath, 'native') : path.join(__dirname, '..', 'native');
+const PS = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+const psArgs = (file, ...rest) => ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(NATIVE, file), ...rest];
+let win, rig = null, live = null, sensorProc = null, sensorError = null, session = null, quitting = false, feed = null;
+const file = (n) => path.join(app.getPath('userData'), n);
+const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8')); } catch { return d; } };
+const save = (n, v) => { try { fs.writeFileSync(file(n), JSON.stringify(v)); } catch (e) { console.error(e.message); } };
+const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
+let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false;
+const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (sh) sh.showWindow(); });
+  app.whenReady().then(start);
+}
+app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
+app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (sensorProc) sensorProc.kill(); });
+
+function start() {
+  steamCache = load('steam.json', {}); prefs = load('prefs.json', {}); history = DEMO ? require('./lib/demo').history : load('history.json', []);
+  app.setAppUserModelId('app.rigscout.desktop');
+  sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS });
+  Menu.setApplicationMenu(null);
+  win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#0f2b2e', title: 'RigScout', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.once('ready-to-show', () => { if (!(process.argv.includes('--hidden') && sh.settings().tray)) win.show(); });
+  win.on('close', (e) => { if (sh.settings().tray && !quitting) { e.preventDefault(); win.hide(); } });
+  win.on('closed', () => { win = null; sh.closeOverlay(); });
+  sh.apply(); sh.hotkey();
+  setInterval(checkWatches, 30 * 6e4); setTimeout(checkWatches, 20000);
+  setInterval(() => { if (!DEMO) save('history.json', history); }, 5 * 6e4);
+  win.loadFile(path.join(__dirname, 'ui', 'index.html'));
+  if (DEMO) setInterval(() => gotLive(require('./lib/demo').live()), 2000);
+  else if (process.platform === 'win32') startSensors(); else sensorError = 'Live sensors need Windows.';
+}
+
+function gotLive(v) {
+  live = v; sensorError = null; sh.onLive(v);
+  if (session) session.push(v);
+  send('live', v);
+}
+function track(o) {
+  for (const x of [].concat(o.hw || [])) for (const s of [].concat(x.sensors || [])) {
+    const k = x.name + '|' + s.t + '|' + s.n, e = extremes.get(k);
+    if (e) { e[0] = Math.min(e[0], s.v); e[1] = Math.max(e[1], s.v); } else extremes.set(k, [s.v, s.v]);
+  }
+}
+function startSensors(tries = 0) {
+  let buf = '', failed = null;
+  const p = sensorProc = spawn(PS, psArgs('sensors.ps1', '-ParentPid', String(process.pid)), { windowsHide: true });
+  p.stdout.setEncoding('utf8');
+  p.stdout.on('data', (d) => {
+    buf += d; let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      try {
+        const o = A.normalize(JSON.parse(line));
+        if (o.error) failed = o.error; else { tries = 0; lastRaw = o; track(o); gotLive(summarize(o, rig && rig.gpu && rig.gpu.name)); }
+      } catch { /* partial line from a process that is closing */ }
+    }
+  });
+  let err = '';
+  p.stderr.on('data', (d) => { err = (err + d).slice(-600); });
+  p.on('error', (e) => { failed = e.message; });
+  p.on('close', () => {
+    if (quitting) return;
+    live = null;
+    if (tries < 2) { setTimeout(() => startSensors(tries + 1), 3000); return; }
+    sensorError = failed || err.trim() || 'The sensor reader stopped.'; send('live-error', sensorError);
+  });
+}
+function scan() {
+  if (DEMO) return Promise.resolve(structuredClone(require('./lib/demo').scan));
+  if (process.platform !== 'win32') return Promise.reject(new Error('RigScout scans Windows PCs. Run "npm run demo" to preview it here.'));
+  return new Promise((ok, no) => execFile(PS, psArgs('scan.ps1'), { windowsHide: true, maxBuffer: 16e6, timeout: 120000 }, (e, out, err) => {
+    try { ok(JSON.parse(out.trim())); } catch { no(new Error((err || (e && e.message) || 'Windows returned no hardware details.').slice(0, 400))); }
+  }));
+}
+const RES = new Set(['1080p', '1440p', '4K']);
+const resOf = (r) => (RES.has(r) ? r : rig.nativeRes);
+async function get(url, as = 'json') {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+  try { const r = await net.fetch(url, { signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r[as](); } finally { clearTimeout(t); }
+}
+
+function tools(action, data) {
+  if (DEMO) {
+    const d = require('./lib/demo').tools, was = d.temp;
+    if (action === 'startup') d.startup.find((x) => x.name === data.name).on = data.on; if (action === 'power') d.power.forEach((p) => { p.on = p.id === data.id; }); if (action === 'clean') d.temp = { mb: 0, files: 0 };
+    return Promise.resolve(action === 'list' ? structuredClone(d) : action === 'clean' ? was : { done: true });
+  }
+  if (process.platform !== 'win32') return Promise.reject(new Error('Only available on Windows.'));
+  const args = ['-Action', action]; if (data) args.push('-Data', Buffer.from(JSON.stringify(data)).toString('base64'));
+  return new Promise((ok, no) => execFile(PS, psArgs('tools.ps1', ...args), { windowsHide: true, maxBuffer: 8e6, timeout: 180000 }, (e, out, err) => {
+    let x; try { x = A.normalize(JSON.parse(out.trim())); } catch { return no(new Error((err || (e && e.message) || 'Windows did not answer.').slice(0, 300))); }
+    if (x.error) no(new Error(x.error)); else ok(x);
+  }));
+}
+
+// ---- Steam ----
+function steamLibrary() {
+  if (!rig || !rig.steamPath) return [];
+  const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+  const root = path.normalize(rig.steamPath), dirs = new Map([[root.toLowerCase(), root]]);
+  for (const m of read(path.join(root, 'steamapps', 'libraryfolders.vdf')).matchAll(/"path"\s+"([^"]+)"/g)) { const d = path.normalize(m[1].replace(/\\\\/g, '\\')); dirs.set(d.toLowerCase(), d); }
+  const out = [];
+  for (const d of dirs.values()) {
+    let list = []; try { list = fs.readdirSync(path.join(d, 'steamapps')); } catch { continue; }
+    for (const f of list.filter((x) => /^appmanifest_\d+\.acf$/.test(x))) {
+      const t = read(path.join(d, 'steamapps', f)), v = (k) => (new RegExp(`"${k}"\\s+"([^"]*)"`).exec(t) || [])[1];
+      const name = v('name'); if (name && !/redistributable|proton|steam linux|steamworks|SteamVR/i.test(name)) out.push({ appid: v('appid'), name });
+    }
+  }
+  return out;
+}
+const builtIn = (id) => GAMES.find((g) => g.appid === String(id));
+async function fetchGame(id) {
+  id = String(id).replace(/\D/g, ''); const hit = steamCache[id];
+  if (hit && Date.now() - hit.at < 7 * 864e5) return hit.game;
+  const r = await get(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=en`);
+  const d = r && r[id] && r[id].success && r[id].data; if (!d) throw new Error('Steam has no details for this game.');
+  const b = builtIn(id), word = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ').filter((w) => w !== 'the')[0];
+  if (b && word(b.name) !== word(d.name)) throw new Error('Title mismatch.');
+  const game = O.gameFromSteam(id, d, b);
+  steamCache[id] = { at: Date.now(), game }; save('steam.json', steamCache);
+  return game;
+}
+let filling = false;
+async function fillGames() {
+  if (filling) return; filling = true;
+  const ids = [...new Set([...GAMES.map((g) => g.appid), ...steamLibrary().slice(0, 80).map((g) => g.appid)].filter(Boolean))];
+  let misses = 0;
+  for (const id of ids) {
+    const hit = steamCache[id]; if (hit && Date.now() - hit.at < 7 * 864e5) continue;
+    try { await fetchGame(id); misses = 0; send('games-changed'); } catch (e) { if (e.message !== 'Title mismatch.' && !/no details/.test(e.message) && ++misses >= 4) break; }
+    // Steam limits how fast it can be asked.
+    await new Promise((r) => setTimeout(r, 1600));
+  }
+  filling = false;
+}
+function gameRow(g, res, installed) {
+  const c = g.appid && steamCache[g.appid], x = c ? c.game : g;
+  const show = (k) => (typeof k === 'string' ? k.replace(/\b(rtx|gtx|gt|rx|hd|ti|xt)\b/g, (s) => s.toUpperCase()).replace('super', 'Super').replace('ryzen', 'Ryzen').replace('TI', 'Ti') : null);
+  const asks = x.asks || { min: { gpu: show(g.minGpu), cpu: show(g.minCpu) }, rec: { gpu: show(g.recGpu), cpu: show(g.recCpu) } };
+  return { name: x.name || g.name, appid: g.appid || null, image: x.image || null, price: x.price || null, off: x.off || 0, live: !!x.live, asks, ram: [x.minRam, x.recRam], gb: x.gb, installed: !!installed, verdict: A.gameVerdict(x, rig, res) };
+}
+
+// ---- Deals ----
+const FEEDS = [['Tom\u2019s Hardware', 'https://www.tomshardware.com/feeds/tag/deals'], ['Slickdeals', 'https://feeds.feedburner.com/SlickdealsnetFP']];
+async function deals(force) {
+  if (DEMO && process.env.RIGSCOUT_FEED) { feed = { at: Date.now(), items: JSON.parse(fs.readFileSync(process.env.RIGSCOUT_FEED, 'utf8')), failed: [] }; }
+  if (!feed || force || Date.now() - feed.at > 15 * 6e4) {
+    const failed = [], got = await Promise.all(FEEDS.map(([n, u]) => get(u, 'text').then((x) => O.parseFeed(x, n)).catch(() => { failed.push(n); return []; })));
+    const items = got.flat().filter((d) => Date.now() - d.date < 14 * 864e5).sort((a, b) => b.date - a.date);
+    feed = { at: Date.now(), items, failed };
+  }
+  return feed;
+}
+const bbKey = () => { try { return prefs.bbKey ? safeStorage.decryptString(Buffer.from(prefs.bbKey, 'base64')) : null; } catch { return null; } };
+async function priceFor(name) {
+  const f = await deals().catch(() => null);
+  const out = { links: O.shopLinks(name), posts: f ? f.items.filter((d) => O.samePart(d.title, name)).slice(0, 2) : [], store: null, note: null };
+  const key = bbKey();
+  if (key) {
+    const words = name.replace(/\(.*?\)/g, '').split(/\s+/).filter((w) => /^[a-z0-9]+$/i.test(w) && !/^(geforce|radeon|kit|memory)$/i.test(w));
+    try {
+      const r = await get(`https://api.bestbuy.com/v1/products(${words.map((w) => 'search=' + encodeURIComponent(w)).join('&')}&salePrice>40)?format=json&pageSize=50&sort=salePrice.asc&show=name,salePrice,regularPrice,onSale,url,onlineAvailability&apiKey=${encodeURIComponent(key)}`);
+      const p = (r.products || []).filter((x) => x.onlineAvailability !== false && O.samePart(x.name, name))[0];
+      if (p && /^https:/.test(p.url)) out.store = { store: 'Best Buy', name: p.name, price: p.salePrice, was: p.onSale ? p.regularPrice : null, url: p.url }; else out.note = 'Best Buy has none in stock right now.';
+    } catch (e) { out.note = /403|401/.test(e.message) ? 'Best Buy rejected the saved key.' : 'Best Buy could not be reached.'; }
+  }
+  return out;
+}
+
+// Lets people name a part RigScout did not recognise.
+function applyOverride(x) {
+  const s = sh.settings(); x.detected = { gpu: !!(x.gpu && x.gpu.match), cpu: !!x.cpu.match };
+  if (s.gpuAs || s.cpuAs) { const y = P.withParts(x, { gpu: s.gpuAs, cpu: s.cpuAs }); if (s.gpuAs) x.gpu = { ...y.gpu, name: (x.gpu && x.gpu.name) || y.gpu.name }; x.cpu.match = y.cpu.match; }
+  return x;
+}
+async function checkWatches() {
+  if (!(prefs.watch || []).length) return;
+  try {
+    const f = await deals(); let changed = false;
+    for (const w of prefs.watch) for (const d of f.items) {
+      const p = d.price ? +d.price.replace(/[^\d.]/g, '') : null;
+      if (p && p <= w.max && O.samePart(d.title, w.name) && !w.seen.includes(d.link)) { w.seen = [...w.seen, d.link].slice(-30); changed = true; sh.notify(`${w.name} for ${d.price}`, d.title, 'deals'); }
+    }
+    if (changed) savePrefs();
+  } catch { /* offline: the next check tries again */ }
+}
+const myGames = () => prefs.myGames || [];
+
+// ---- Calls from the window ----
+const on = (ch, fn) => ipcMain.handle(ch, async (_e, ...a) => { try { return { ok: await fn(...a) }; } catch (e) { return { error: e.message }; } });
+on('scan', async () => { rig = applyOverride(A.describe(await scan())); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
+on('analyze', (res, budget) => {
+  if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
+  const r = resOf(res); return { res: r, balance: A.balance(rig, r), health: A.health(rig, live), upgrades: A.upgrades(rig, r, +budget || 0) };
+});
+on('games', (res) => {
+  const lib = steamLibrary(), mine = new Set(lib.map((g) => g.appid)), known = new Set(GAMES.map((g) => g.appid)), r = resOf(res);
+  if (!DEMO) fillGames();
+  const extra = (prefs.extra || []).filter((g) => !known.has(g.appid) && !mine.has(g.appid));
+  return [...[...myGames(), ...extra].map((g) => ({ ...gameRow(g, r, false), own: true })), ...lib.filter((g) => !known.has(g.appid)).map((g) => gameRow(g, r, true)), ...GAMES.map((g) => gameRow(g, r, mine.has(g.appid)))];
+});
+on('game-search', async (q) => { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(String(q).slice(0, 80))); return (r.items || []).filter((x) => x.type === 'app').slice(0, 8).map((x) => ({ id: x.id, name: x.name })); });
+on('game-check', async (id, res) => { const g = await fetchGame(id); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return gameRow({ ...g, appid: String(id) }, resOf(res), false); });
+on('deals', (force) => deals(force));
+on('price', (name) => priceFor(String(name)));
+on('save-key', (k) => {
+  k = String(k || '').trim(); if (k && !safeStorage.isEncryptionAvailable()) throw new Error('Windows could not encrypt the key, so it was not saved.');
+  if (k) prefs.bbKey = safeStorage.encryptString(k).toString('base64'); else delete prefs.bbKey; save('prefs.json', prefs); return !!k;
+});
+on('session', (go) => { if (go) { session = []; return true; } const s = session || []; session = null; return A.judgeSession(s); });
+on('open', (u) => { const x = new URL(u); if (x.protocol !== 'https:') throw new Error('Blocked link'); return shell.openExternal(x.href); });
+on('copy', (t) => clipboard.writeText(String(t)));
+on('restart-admin', () => new Promise((ok, no) => {
+  if (process.platform !== 'win32') return no(new Error('Only available on Windows.'));
+  const q = (s) => `'${s.replace(/'/g, "''")}'`, args = app.isPackaged ? '' : ` -ArgumentList ${q('"' + app.getAppPath() + '"')}`;
+  app.releaseSingleInstanceLock();
+  execFile(PS, ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; Start-Process -FilePath ${q(process.execPath)}${args} -Verb RunAs`], { windowsHide: true }, (e) => {
+    if (e) { app.requestSingleInstanceLock(); no(new Error('Windows did not get your approval, so nothing changed.')); } else { ok(true); app.quit(); }
+  });
+}));
+
+on('settings', (c) => sh.change(c));
+on('overlay', () => sh.toggleOverlay());
+on('screen', (id) => sh.openScreen(String(id)));
+on('tools', () => tools('list'));
+on('tool-startup', (x) => tools('startup', { place: String(x.place), name: String(x.name), on: !!x.on }));
+on('tool-power', (id) => tools('power', { id: String(id) }));
+on('tool-clean', () => tools('clean'));
+on('tool-close', (name) => tools('close', { name: String(name) }));
+on('parts-list', () => ({ gpus: P.gpuList(), cpus: P.CPU_NAMES }));
+on('plan', (want) => P.plan(rig, { ...want, res: resOf(want.res) }, [...myGames(), ...GAMES].map((g) => (g.appid && steamCache[g.appid] ? steamCache[g.appid].game : g))));
+on('add-game', (g) => {
+  const name = String(g.name || '').trim().slice(0, 80), n = (v) => Math.max(0, Math.min(4000, +v || 0));
+  if (!name) throw new Error('Give the game a name.'); if (!g.recGpu || !g.recCpu) throw new Error('Pick the recommended graphics card and processor.');
+  prefs.myGames = [...myGames().filter((x) => x.name !== name), { name, recGpu: String(g.recGpu), recCpu: String(g.recCpu), recRam: n(g.ram), gb: n(g.gb), target: 60 }]; savePrefs();
+});
+on('remove-game', (name, appid) => { if (appid) prefs.extra = (prefs.extra || []).filter((g) => g.appid !== appid); else prefs.myGames = myGames().filter((g) => g.name !== name); savePrefs(); });
+on('sensors', () => {
+  if (DEMO) return [{ name: 'AMD Ryzen 5 3600', rows: [['Temperature', 'Core (Tctl/Tdie)', live ? live.cpuTemp : 70, 41, 79], ['Load', 'CPU Total', live ? live.cpuLoad : 50, 3, 96], ['Clock', 'Core #1', 4150, 2200, 4200]] }];
+  return [].concat((lastRaw && lastRaw.hw) || []).map((x) => ({ name: x.name, rows: [].concat(x.sensors || []).map((s) => [s.t, s.n, s.v, ...(extremes.get(x.name + '|' + s.t + '|' + s.n) || [s.v, s.v])]) })).filter((x) => x.rows.length);
+});
+on('reset-extremes', () => extremes.clear());
+on('history', (hours) => {
+  const from = Date.now() - Math.min(168, Math.max(1, +hours || 24)) * 36e5, rows = history.filter((x) => x[0] >= from), step = Math.ceil(rows.length / 300) || 1, out = [];
+  const mean = (a) => { const x = a.filter((v) => v != null); return x.length ? x.reduce((p, q) => p + q, 0) / x.length : null; };
+  for (let i = 0; i < rows.length; i += step) { const b = rows.slice(i, i + step); out.push([b[0][0], ...[1, 2, 3, 4].map((k) => mean(b.map((x) => x[k])))]); }
+  const top = (k) => { const x = rows.map((y) => y[k]).filter((v) => v != null); return x.length ? Math.max(...x) : null; };
+  return { from, rows: out, maxCpu: top(1), maxGpu: top(2) };
+});
+async function saveAs(name, ext, kind, text) {
+  const x = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: kind, extensions: [ext] }] });
+  if (x.canceled || !x.filePath) return false; await fs.promises.writeFile(x.filePath, text); return true;
+}
+on('save-report', (res) => { const r = resOf(res); return saveAs('PC report.html', 'html', 'Web page', R.html(rig, { res: r, balance: A.balance(rig, r), health: A.health(rig, live) })); });
+on('save-history', () => saveAs('Temperature history.csv', 'csv', 'Spreadsheet', R.csv(history)));
+on('bench', async (what) => {
+  if (testing) throw new Error('A test is already running.'); testing = true;
+  try { return what === 'disk' ? { disk: await B.diskWrite(app.getPath('userData')) } : await B.cpu(); } finally { testing = false; }
+});
+on('bench-list', () => load('bench.json', []));
+on('bench-save', (x) => { const n = (v) => (v != null && Number.isFinite(+v) ? Math.round(+v) : null), list = [{ at: Date.now(), single: n(x.single), multi: n(x.multi), gpu: n(x.gpu), disk: n(x.disk) }, ...load('bench.json', [])].slice(0, 50); save('bench.json', list); return list; });
+on('watch', (name, max) => {
+  name = String(name || '').trim().slice(0, 80); if (!name) throw new Error('Name the part to watch.');
+  const rest = (prefs.watch || []).filter((w) => w.name !== name);
+  if (max !== null) { if (!(+max > 0)) throw new Error('Enter a price above zero.'); rest.push({ name, max: +max, seen: [] }); }
+  prefs.watch = rest; savePrefs(); setTimeout(checkWatches, 500); return rest;
+});
+on('update', async () => {
+  const x = await get(`https://api.github.com/repos/${REPO}/releases/latest`), v = (t) => String(t).replace(/^v/, '').split('.').map(Number), a = v(x.tag_name), b = v(app.getVersion());
+  const i = [0, 1, 2].find((k) => a[k] !== b[k]);
+  return i !== undefined && a[i] > b[i] ? { version: a.join('.'), url: `https://github.com/${REPO}/releases/latest` } : null;
+});

@@ -1,0 +1,64 @@
+# Streams one JSON line of live sensor values every two seconds. Reads only; never changes fan or clock settings.
+param([Parameter(Mandatory = $true)][int]$ParentPid)
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+function Emit($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Depth 6 -Compress)); [Console]::Out.Flush() }
+try {
+  # The library was built against slightly different support files than Windows PowerShell loads,
+  # so answer those lookups from this folder by file name.
+  Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Reflection;
+public static class RigLoader {
+  static string dir;
+  public static Assembly Start(string folder) {
+    dir = folder;
+    AppDomain.CurrentDomain.AssemblyResolve += Find;
+    return Assembly.UnsafeLoadFrom(Path.Combine(dir, "LibreHardwareMonitorLib.dll"));
+  }
+  static Assembly Find(object sender, ResolveEventArgs e) {
+    string p = Path.Combine(dir, new AssemblyName(e.Name).Name + ".dll");
+    return File.Exists(p) ? Assembly.UnsafeLoadFrom(p) : null;
+  }
+}
+'@
+  $asm = [RigLoader]::Start($PSScriptRoot)
+  $pc = [Activator]::CreateInstance($asm.GetType('LibreHardwareMonitor.Hardware.Computer'))
+  $pc.IsCpuEnabled = $true; $pc.IsGpuEnabled = $true; $pc.IsMemoryEnabled = $true
+  $pc.IsMotherboardEnabled = $true; $pc.IsStorageEnabled = $true
+  $pc.Open()
+} catch {
+  $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }
+  Emit @{ error = $e.Message }; exit 1
+}
+$driver = $null
+try { $driver = [bool]$asm.GetType('LibreHardwareMonitor.PawnIo.PawnIo').GetProperty('IsInstalled').GetValue($null, $null) } catch { }
+$want = 'Temperature', 'Load', 'Fan', 'Clock', 'Power', 'SmallData', 'Data', 'Level'
+function ReadSensors($hw) {
+  foreach ($s in $hw.Sensors) {
+    $t = [string]$s.SensorType
+    if ($want -notcontains $t -or $null -eq $s.Value) { continue }
+    $v = [double]$s.Value
+    if ([double]::IsNaN($v) -or [double]::IsInfinity($v)) { continue }
+    [ordered]@{ t = $t; n = $s.Name; v = [math]::Round($v, 2) }
+  }
+}
+$i = 0
+try {
+  while (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue) {
+    $list = @(foreach ($hw in $pc.Hardware) {
+      $type = [string]$hw.HardwareType
+      try {
+        # Drives change slowly and waking them often is unkind, so read them every 30 seconds.
+        if ($type -ne 'Storage' -or $i % 15 -eq 0) { $hw.Update() }
+        $all = @(ReadSensors $hw)
+        foreach ($sub in $hw.SubHardware) { $sub.Update(); $all += @(ReadSensors $sub) }
+        [ordered]@{ type = $type; name = $hw.Name; sensors = $all }
+      } catch { }
+    })
+    Emit ([ordered]@{ driver = $driver; hw = $list })
+    $i++
+    Start-Sleep -Milliseconds 2000
+  }
+} finally { $pc.Close() }
