@@ -18,3 +18,8 @@
 - Game requirements and prices: Steam store. Deals: Tom's Hardware and Slickdeals public RSS feeds.
 
 RigScout is not affiliated with or endorsed by any company named in the app. Product names belong to their owners.
+
+## Offline databases
+- **Error codes** in `src/data/codes.json.gz` come from Microsoft Learn (windows-driver-docs and win32), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were shortened and put in one file.
+- **Device names** come from [pci.ids](https://pci-ids.ucw.cz) and [usb.ids](http://www.linux-usb.org/usb-ids.html), used under the 3-clause BSD license.
+- **Controller names** come from [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB), zlib license.

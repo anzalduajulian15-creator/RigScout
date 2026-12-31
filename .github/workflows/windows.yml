@@ -31,6 +31,9 @@ jobs:
       - name: Hardware scripts on real Windows
         shell: powershell
         run: ./test/windows.ps1
+      - name: Gear, internet faults and offline mode
+        shell: powershell
+        run: ./test/gear.ps1
       - name: Power modes with Windows approval
         run: node test/approve.js
       - name: Build installer

@@ -16,8 +16,8 @@ async function bigScreen(on) { bigOn = await call('big', on === undefined ? !big
 const PAD = { 0: () => { const e = document.activeElement; if (e && e !== document.body && e !== main) { if (e.tagName === 'SELECT') e.showPicker?.(); else e.click(); } else padMove(0, 1); }, 1: padBack, 3: () => openFind(), 4: () => padTab(-1), 5: () => padTab(1), 9: () => bigScreen(), 12: () => padMove(0, -1), 13: () => padMove(0, 1), 14: () => padMove(-1, 0), 15: () => padMove(1, 0) };
 const held = {};
 function padLook() {
-  if (document.hasFocus()) for (const g of navigator.getGamepads()) { if (!g) continue; const now = Date.now(), down = new Set(g.buttons.map((b, i) => (b.pressed ? i : -1)).filter((i) => PAD[i])), [x, y] = g.axes; if (Math.abs(x) > .6) down.add(x > 0 ? 15 : 14); else if (Math.abs(y) > .6) down.add(y > 0 ? 13 : 12);
-    for (const i of Object.keys(held)) if (!down.has(+i)) delete held[i];
+  if (document.hasFocus()) for (const g of navigator.getGamepads()) { if (!g) continue; const now = Date.now(), job = (i) => (padUsing && PadMath.BTN[i] ? PadMath.BTN.indexOf(padUsing.map[PadMath.BTN[i]]) : i), down = new Set(g.buttons.map((b, i) => (b.pressed ? job(i) : -1)).filter((i) => PAD[i])), k = padUsing && padUsing.swap ? 2 : 0, [x, y] = padUsing ? PadMath.dead(g.axes[k] || 0, g.axes[k + 1] || 0, k ? padUsing.dzR : padUsing.dzL) : g.axes; if (S.page === 'pads' && !document.querySelector('dialog[open]')) { if (g.buttons[1] && g.buttons[1].pressed) { if (!held.out) held.out = now; else if (now - held.out > 1000) { held.out = 0; show('library'); held[1] = { at: now }; } } else held.out = 0; break; } if (Math.abs(x) > .6) down.add(x > 0 ? 15 : 14); else if (Math.abs(y) > .6) down.add(y > 0 ? 13 : 12);
+    for (const i of Object.keys(held)) if (i !== 'out' && !down.has(+i)) delete held[i];
     // A press acts once. Holding a direction repeats, slowly at first.
     for (const i of down) { const h2 = held[i]; if (!h2) held[i] = { at: now + 420 }; else if (i >= 12 && now >= h2.at) h2.at = now + 130; else continue; document.body.classList.add('pad'); PAD[i](); }
     break; }
