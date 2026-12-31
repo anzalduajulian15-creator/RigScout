@@ -46,7 +46,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 
 ![Avatars on the profile page](docs/avatars.png)
 
-![A chat channel with the emote keyboard open](docs/community.png)
+![The community home with a daily question and new videos](docs/community.png)
 
 ![Live frame rate above temperatures](docs/live.png)
 

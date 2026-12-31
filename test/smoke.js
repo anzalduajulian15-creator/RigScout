@@ -28,7 +28,7 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
       if (!g) bad.push('the stand-in game was not found'); else {
         await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, path.join(__dirname, '..', 'docs', 'overview.png'));
         await p.waitForTimeout(4000); text['Cover art'] = await p.evaluate(() => [...document.querySelectorAll('.tile')].map((t) => { const i = t.querySelector('img'); return t.querySelector('.tname').textContent + ': ' + (i ? i.src.slice(0, 80) + ' ' + i.naturalWidth : 'none'); })); if (!text['Cover art'].some((x) => /Hades: https.* [1-9]/.test(x))) bad.push('no cover art from Steam: ' + text['Cover art']);
-        await p.click('.tname:text-is("Hades")'); await p.click('text=Change background'); await p.waitForTimeout(3000);
+        await p.click('.tname:text-is("Hades")'); await p.click('main button:text-is("Change background")'); await p.waitForTimeout(3000);
         const art = await p.evaluate(() => { const i = document.querySelector('.hero img'); return i && [i.src.slice(0, 40), i.naturalWidth]; }); if (!art || !art[0].startsWith('rigart:') || !art[1]) bad.push('background did not show: ' + art);
         await p.click('.play'); await p.waitForSelector('text=Playing now', { timeout: 60000 }).catch(() => bad.push('the running game was not noticed')); await p.screenshot({ path: path.join(out, 'playing.png') });
         for (let i = 0; i < 30 && !(await one()).sessions.length; i++) await p.waitForTimeout(5000);
