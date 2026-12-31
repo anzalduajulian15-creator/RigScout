@@ -48,11 +48,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: installer, path: out }
-      - name: Publish the release
+      - name: Publish the installer
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           (cd out && sha256sum RigScout-Setup.exe > SHA256.txt)
           awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md > notes.md
           printf '\nWindows may warn about an unknown publisher because the installer is not code-signed. Choose **More info**, then **Run anyway**.\n' >> notes.md
-          gh release create "$GITHUB_REF_NAME" out/RigScout-Setup.exe out/SHA256.txt --title "RigScout ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          # The release may already exist if it was made on the GitHub website.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "RigScout ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          gh release upload "$GITHUB_REF_NAME" out/RigScout-Setup.exe out/SHA256.txt --clobber
