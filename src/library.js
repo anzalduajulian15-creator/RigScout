@@ -196,6 +196,10 @@ module.exports = function makeLibrary(x) {
       await readXbox(key); prefs.xboxKey = safeStorage.encryptString(key).toString('base64'); savePrefs();
     },
     xboxFriends, friendBase, signIn, signCancel() { if (signing) signing.off = true; signing = null; },
+    recapData(res) {
+      const r = require('./lib/recap').recap(plays, (k) => (byKey(k) || {}).name || ((tally || {})[k] || {}).name); if (!r) throw new Error('Play a game with RigScout open for a minute or more, then come back. Your month is made from your saved sessions.');
+      const span = (m) => (m < 60 ? `${m} min` : `${Math.round(m / 6) / 10} h`), top = r.games.slice(0, 4), big = r.mins >= 60; return { name: card().name, hours: big ? Math.round(r.mins / 60) : r.mins, unit: big ? (Math.round(r.mins / 60) === 1 ? 'hour of gaming' : 'hours of gaming') : 'minutes of gaming', type: r.type, games: top.map((g) => { const f = byKey(g.id); return { name: g.name, share: g.mins / top[0].mins, time: span(g.mins), cover: f ? row(f, res).cover : [] }; }), facts: [[span(r.longest), 'longest session'], [String(r.days), r.days === 1 ? 'day played' : 'days played'], r.fps ? [`${r.fps.value} fps`, r.fps.name] : [String(r.count), r.count === 1 ? 'session' : 'sessions']] };
+    },
     forget() { plays = []; save('plays.json', plays); tally = {}; save('tally.json', tally); },
     cardData(res) { const c = card(), rows = (games || []).map((g) => row(g, res)).sort((a, b) => b.mins - a.mins); return { ...c, top: rows.slice(0, 4).filter((r) => r.mins).map((r) => ({ name: r.name, hours: hours(r.mins), cover: r.cover, store: L.STORES[r.store] })), bg: rows[0] ? rows[0].bg : [], games: rows.length }; },
     now: () => (playing ? { name: playing.g.name, store: playing.g.store, at: playing.at } : null),

@@ -260,3 +260,9 @@ t('odd PCs never break anything', () => {
   }
   for (const x of [null, undefined, 5, 'text', []]) a.equal(A.describe(x).cpu.name, 'Unknown processor');
 });
+
+t('my month in games', () => {
+  const { recap } = require('../src/lib/recap'), now = new Date(2026, 5, 17, 12).getTime(), at = (d, h) => new Date(2026, 5, d, h).getTime(), p = (id, d, h, mins, more) => ({ id, at: at(d, h), mins, ...more }), go = (l) => recap(l, (k) => k.toUpperCase(), now);
+  a.equal(go([]), null); a.equal(go([p('a', 1, 1, 0)]), null); const r = go([p('a', 15, 22, 120, { fps: 90 }), p('a', 16, 23, 60, { fps: 110 }), p('b', 10, 14, 45), { id: 'old', at: now - 40 * 864e5, mins: 999 }]);
+  a.equal(r.mins, 225); a.equal(r.games[0].name, 'A'); a.equal(r.games[0].fps, 100); a.equal(r.fps.value, 110); a.equal(r.days, 3); a.equal(r.type, 'Night owl'); a.equal(go([p('a', 15, 14, 300)]).type, 'Marathon runner'); a.equal(go([p('a', 15, 14, 60)]).type, 'Player one');
+});

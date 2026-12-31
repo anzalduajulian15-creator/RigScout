@@ -29,7 +29,7 @@ function svcCard(t) {
 function gamerCard(c) {
   const xb = !c.tiles.some((t) => svc(t.store) === 'xbox') || c.tiles.some((t) => svc(t.store) === 'xbox' && t.auto);
   return h('div', { cls: 'gamer', style: `--hue:var(--${c.colour})` }, h('div', { cls: 'gpic' }, h('span', null, c.name.slice(0, 1).toUpperCase()), picture(c.pic ? [c.pic] : [])),
-    h('div', { cls: 'gwho' }, h('h1', null, c.name), c.motto && h('p', null, c.motto)), h('div', { cls: 'row gacts' }, h('button', { cls: 'btn', onclick: editCard }, 'Edit card'), h('button', { cls: 'btn quiet', onclick: shareCard }, 'Share card')),
+    h('div', { cls: 'gwho' }, h('h1', null, c.name), c.motto && h('p', null, c.motto)), h('div', { cls: 'row gacts' }, h('button', { cls: 'btn', onclick: editCard }, 'Edit card'), h('button', { cls: 'btn quiet', onclick: shareCard }, 'Share card'), h('button', { cls: 'btn quiet', onclick: () => showPicture('My month in games', 'recap', 'Your last 30 days of gaming as a picture', 'Made from the sessions saved on this PC. It shows your card name and your games.') }, 'My month')),
     h('div', { cls: 'scs' }, (() => { const l = c.tiles.filter((t) => !(xb && svc(t.store) === 'xbox')).map(svcCard); if (xb) l.splice(lib.card.tiles.some((t) => t.store === 'steam') ? 1 : 0, 0, h('div', { cls: 'sc svc-xbox' }, h('div', { cls: 'sctop' }, h('b', null, 'Xbox')), h('p', null, 'Show your gamertag and Gamerscore.'), h('button', { cls: 'scgo', onclick: () => (lib.canSign ? xboxSign() : linkMenu()) }, lib.canSign ? 'Sign in with Microsoft' : 'Add my Xbox'))); return l; })(), h('button', { cls: 'sc add', onclick: () => linkMenu() }, h('b', { 'aria-hidden': 'true' }, '+'), 'Add another')));
 }
 let signBox = null;
