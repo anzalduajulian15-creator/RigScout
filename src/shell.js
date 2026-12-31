@@ -63,7 +63,7 @@ module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, h
         tray.on('click', () => showWindow());
       } catch (e) { console.error(e.message); }
     } else if (!s.tray && tray) { tray.destroy(); tray = null; }
-    if (app.isPackaged && process.platform === 'win32') app.setLoginItemSettings({ openAtLogin: s.autostart, args: s.tray ? ['--hidden'] : [] });
+    if (app.isPackaged && !process.windowsStore && process.platform === 'win32') app.setLoginItemSettings({ openAtLogin: s.autostart, args: s.tray ? ['--hidden'] : [] });
     if (overlay) { place(); overlay.webContents.send('unit', s.unit); }
   }
   function change(c) {

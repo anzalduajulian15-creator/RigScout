@@ -313,6 +313,7 @@ on('watch', (name, max) => {
   prefs.watch = rest; savePrefs(); setTimeout(checkWatches, 500); return rest;
 });
 on('update', async () => {
+  if (process.windowsStore) return null; // the Microsoft Store updates its own copies
   const x = await get(`https://api.github.com/repos/${REPO}/releases/latest`), v = (t) => String(t).replace(/^v/, '').split('.').map(Number), a = v(x.tag_name), b = v(app.getVersion());
   const i = [0, 1, 2].find((k) => a[k] !== b[k]);
   return i !== undefined && a[i] > b[i] ? { version: a.join('.'), url: `https://github.com/${REPO}/releases/latest` } : null;
