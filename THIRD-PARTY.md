@@ -8,7 +8,7 @@
 - Oxanium and Barlow fonts (SIL Open Font License 1.1).
 - Part scores and typical prices: Tom's Hardware GPU and CPU hierarchies and best graphics cards list, October 2026. Older parts are RigScout estimates.
 - Virus scans: Microsoft Defender Antivirus, part of Windows. Overclocking: NVIDIA Management Library, installed with NVIDIA's driver. Neither is included with RigScout.
-- Community server: Supabase, using supabase-js (MIT). Avatars and emotes were made for RigScout with art/avatars.js and art/emotes.js. The twelve Portraits avatars were made for RigScout with Runway (Seedream 5.0 Pro, an AI image tool) from original descriptions, which Runway's terms let RigScout use commercially. Standard emoji are drawn by Windows and are not included.
+- Community server: Supabase, using supabase-js (MIT). Avatars and emotes were made for RigScout with art/avatars.js and art/emotes.js. The Portraits avatars were made for RigScout with Runway (Seedream 5.0 Pro, an AI image tool) from original descriptions, which Runway's terms let RigScout use commercially. Standard emoji are drawn by Windows and are not included.
 - Discord and Ko-fi are separate services with their own terms. RigScout is not run or endorsed by either.
 - News: public feeds of the sites named beside each headline. RigScout shows only the headline and a link.
 - Achievement rarity: public Steam global achievement figures.

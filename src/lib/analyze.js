@@ -74,7 +74,7 @@ function health(s, live, hidden = []) {
   if (s.screen && s.screen.hz && s.screen.hz <= 60 && !s.system.laptop) add('screen-60', 'info', 'screen', `Your monitor is running at ${s.screen.hz} Hz`, 'Gaming monitors often start at 60 Hz until you change it, so you may be missing smoother motion.', 'Open Settings > System > Display > Advanced display and pick the highest refresh rate offered.', 'Free');
   if (s.gpu && s.gpu.driverDate) {
     const age = (Date.now() - Date.parse(s.gpu.driverDate)) / 864e5;
-    if (age > 270 && s.gpu.match && !s.gpu.match.integrated) add('gpu-driver', 'info', 'gpu', `Graphics driver is ${Math.floor(age / 30)} months old`, 'Newer drivers bring fixes and better performance in new games.', 'Update through the NVIDIA app, AMD Software, or Intel Graphics Software.', 'Free');
+    if (age > 270 && s.gpu.match && !s.gpu.match.integrated) add('gpu-driver', 'info', 'gpu', `Graphics driver is ${Math.floor(age / 30.4)} months old`, 'Newer drivers bring fixes and better performance in new games.', 'Update through the NVIDIA app, AMD Software, or Intel Graphics Software.', 'Free');
   }
   const e = s.events;
   if (e.hardware > 0) add('hw-errors', e.hardware > 5 ? 'bad' : 'warn', 'cpu', `Windows logged ${e.hardware} hardware error${e.hardware > 1 ? 's' : ''} this month`, 'These come from the processor, memory or a card slot. Unstable overclocks are a common cause.', 'Return any overclock to default. If errors continue, run Windows Memory Diagnostic from the Start menu.');

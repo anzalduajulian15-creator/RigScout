@@ -20,7 +20,7 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
 let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
-let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null, shop = null;
+let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null, shop, ages = null;
 const win0 = [];
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
@@ -44,7 +44,7 @@ function start() {
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
   care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
   frames = require('./frames')({ NATIVE, PS, psArgs, DEMO, send: (ch, v) => { send(ch, v); if (ch === 'fps') sh.fps(v); }, settings: () => sh.settings() }); repair = require('./repair')({ PS, psArgs, DEMO, send });
-  shop = require('./shop')({ get, load, save, send, DEMO, notify: (...a) => sh.notify(...a), open: (u) => shell.openExternal(u), steamHere: () => !!(rig && rig.steamPath), list: async (force) => (await lib.list(rig ? resOf() : '1080p', force)).games.map((g) => ({ key: g.key, name: g.name, store: g.store })) }); win0.push(() => shop.look().catch(() => {}));
+  ages = require('./ages')({ get, load, save, prefs: () => prefs, savePrefs, DEMO }); shop = require('./shop')({ ages, get, load, save, send, DEMO, notify: (...a) => sh.notify(...a), open: (u) => shell.openExternal(u), steamHere: () => !!(rig && rig.steamPath), list: async (force) => (await lib.list(rig ? resOf() : '1080p', force)).games.map((g) => ({ key: g.key, name: g.name, store: g.store })) }); win0.push(() => shop.look().catch(() => {}));
   gear = require('./gear')({ prefs, savePrefs, load, save, send, contacts, notify: (...a) => sh.notify(...a), PS, psArgs, DEMO, steamRoot: () => (rig && rig.steamPath ? path.normalize(rig.steamPath) : null) }); gear.start();
   clips = require('./clips')({ app, prefs, savePrefs, win: () => win, PS, psArgs, DEMO });
   lib = require('./library')({ onGame: (on) => care.power.game(on), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
@@ -171,7 +171,7 @@ async function fetchGame(id) {
   const d = r && r[id] && r[id].success && r[id].data; if (!d) throw new Error('Steam has no details for this game.');
   const b = builtIn(id), words = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ').filter((w) => w.length > 2 && w !== 'the');
   if (b && !words(b.name).some((w) => words(d.name).includes(w))) throw new Error('Title mismatch.');
-  const game = O.gameFromSteam(id, d, b);
+  ages.learn(id, d); const game = O.gameFromSteam(id, d, b);
   steamCache[id] = { at: Date.now(), game }; save('steam.json', steamCache);
   return game;
 }
@@ -188,6 +188,8 @@ async function fillGames() {
   }
   filling = false;
 }
+// A game rated above 13 that is not on this PC keeps its picture and its store link to itself until an adult says yes.
+const hush = (g) => { if (!g.appid || g.installed) return g; const a = ages.known(g.appid), s = ages.see(a, g.name); return { ...g, age: a && a.label, locked: s === 'mature' || s === 'never', image: s === 'mature' || s === 'never' ? null : g.image }; };
 function gameRow(g, res, installed) {
   const c = g.appid && steamCache[g.appid], x = c ? c.game : g;
   const show = (k) => (typeof k === 'string' ? k.replace(/\b(rtx|gtx|gt|rx|hd|ti|xt)\b/g, (s) => s.toUpperCase()).replace('super', 'Super').replace('ryzen', 'Ryzen').replace(/(\d{4})x\b/, '$1X').replace('TI', 'Ti') : null);
@@ -274,10 +276,11 @@ on('games', (res) => {
   const lib = steamLibrary(), mine = new Set(lib.map((g) => g.appid)), known = new Set(GAMES.map((g) => g.appid)), r = resOf(res);
   if (!DEMO) fillGames();
   const extra = (prefs.extra || []).filter((g) => !known.has(g.appid) && !mine.has(g.appid));
-  return [...[...myGames(), ...extra].map((g) => ({ ...gameRow(g, r, false), own: true })), ...lib.filter((g) => !known.has(g.appid)).map((g) => gameRow(g, r, true)), ...GAMES.map((g) => gameRow(g, r, mine.has(g.appid)))].map((g) => tuned(g, r));
+  return [...[...myGames(), ...extra].map((g) => ({ ...gameRow(g, r, false), own: true })), ...lib.filter((g) => !known.has(g.appid)).map((g) => gameRow(g, r, true)), ...GAMES.map((g) => gameRow(g, r, mine.has(g.appid)))].filter((g) => g.installed || ages.see(ages.known(g.appid), g.name) !== 'never').map((g) => tuned(hush(g), r));
 });
-on('game-search', async (q) => { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(String(q).slice(0, 80))); return (r.items || []).filter((x) => x.type === 'app').slice(0, 8).map((x) => ({ id: x.id, name: x.name })); });
-on('game-check', async (id, res) => { const g = await fetchGame(id); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return tuned(gameRow({ ...g, appid: String(id) }, resOf(res), false), resOf(res)); });
+on('game-search', async (q) => { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(String(q).slice(0, 80))); const l = (r.items || []).filter((x) => x.type === 'app').slice(0, 10), got = await ages.many(l.map((x) => x.id)); return l.filter((x) => ['ok', 'unrated'].includes(ages.see(got[x.id], x.name))).slice(0, 8).map((x) => ({ id: x.id, name: x.name })); });
+on('age', () => ages.state()); on('age-on', (y, m) => ages.on(y, m)); on('age-off', () => ages.off()); on('game-pics', (id) => ages.pics(id));
+on('game-check', async (id, res) => { const g = await fetchGame(id); if (ages.see(ages.known(id), g.name) === 'never') throw new Error('RigScout does not show adults-only games.'); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return tuned(hush(gameRow({ ...g, appid: String(id) }, resOf(res), false)), resOf(res)); });
 on('deals', (force) => deals(force));
 on('price', (name) => priceFor(String(name)));
 on('save-key', (k) => {
