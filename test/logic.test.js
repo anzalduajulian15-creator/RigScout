@@ -192,3 +192,24 @@ t('Discord linking', async () => {
   a.equal(await job, 'pass'); a.equal(asked[0][1].get('code'), 'good'); a.equal(require('crypto').createHash('sha256').update(asked[0][1].get('code_verifier')).digest('base64url'), url.searchParams.get('code_challenge')); await a.rejects(hit(`/callback?code=again&state=${st}`), /ECONNREFUSED/); a.equal(D.activity(null), null); a.equal(D.frame(1, { a: 1 }).readInt32LE(4), 7);
 });
 
+
+t('frame rate from a list of frames', () => {
+  const F = require('../src/lib/frames'), read = F.reader(), sum = F.tally(); a.equal(read('Application,ProcessID,MsBetweenPresents,MsGPUBusy'), null);
+  for (let i = 0; i < 990; i++) sum.add(read('game.exe,1,10.0,9.5')); for (let i = 0; i < 10; i++) sum.add(read('game.exe,1,50.0,NA')); a.equal(read('game.exe,1,NA,3'), null); a.equal(read('garbage'), null);
+  const s = sum.get(); a.ok(Math.abs(s.fps - 1000 * 1000 / (9900 + 500)) < .1); a.ok(s.low > 19 && s.low < 21); a.ok(s.gpuBusy > 94 && s.gpuBusy < 96);
+  const seen = Array.from({ length: 40 }, () => ({ gpuLoad: 60, cpuLoad: 50 })); a.equal(A.judgeSession(seen, { fps: 90, low: 80, gpuBusy: 97 }).part, 'gpu'); a.match(A.judgeSession(seen, { fps: 90, low: 20, gpuBusy: 60 }).side.join(), /hitched/);
+});
+t('advice covers every part and never invents a purchase', () => {
+  const { everyPart, wattsFor } = require('../src/lib/parts'), P = require('../src/lib/plan'), base = A.describe(structuredClone(D.scan)), ask = (r, own = {}, l = D.live(), hot = {}) => Object.fromEntries(everyPart(r, l, '1440p', A.upgrades(r, '1440p', 700), own, hot).list.map((x) => [x.id, x]));
+  const p = ask(base); a.deepEqual(Object.keys(p).sort(), ['board', 'cool', 'cpu', 'disk', 'fans', 'gpu', 'psu', 'ram']); a.equal(p.psu.state, 'ask'); a.equal(p.ram.state, 'free'); a.equal(p.ram.buy.length, 0);
+  a.equal(ask(base, { psu: 450 }).psu.state, 'soon'); a.match(ask(base, { psu: 550 }).psu.why, /650 W/); a.equal(ask(base, { psu: 850, old: true }).psu.state, 'soon');
+  const best = P.withParts(base, { gpu: 'rtx 5090', cpu: 'Ryzen 7 9800X3D', ram: 32 }); for (const k of ['gpu', 'cpu', 'board']) a.equal(ask(best)[k].state, 'keep', k); a.equal(wattsFor(best.gpu.match), 1000);
+  a.equal(ask(base, {}, null, { cpu: 97, gpu: 92 }).fans.state, 'buy'); const lap = structuredClone(base); lap.system.laptop = true; const l = ask(lap); a.ok(!l.fans); for (const k of ['gpu', 'cpu', 'board']) { a.equal(l[k].state, 'fixed'); a.equal(l[k].buy.length, 0); }
+  for (const g of P.gpuList()) a.ok(wattsFor(P.withParts(base, { gpu: g.id }).gpu.match) >= 350, g.id);
+});
+t('service status and contact list', () => {
+  const T = require('../src/lib/status'); a.equal(T.read('Epic Games', { status: { indicator: 'major' }, incidents: [{ name: 'Login trouble' }] }).state, 'down'); a.equal(T.read('Discord', {}).state, 'part'); a.equal(T.read('Steam', { servertime: 1 }).state, 'up');
+  const { linkAllowed } = require('../src/lib/guard'); for (const [, , page] of T.PAGES) a.ok(linkAllowed(page), page);
+  const c = require('../src/lib/contacts').makeContacts(); c.note('https://store.steampowered.com/x?q=secret'); c.note('file:///C:/x'); c.note('nonsense'); c.note('https://steampowered.com.evil.example/'); const l = c.list(); a.equal(l.length, 2); a.ok(!JSON.stringify(l).includes('secret')); a.equal(l.find((x) => /evil/.test(x.host)).why, 'Other');
+});
+t('repairs explain every ending', () => { const R = require('../src/repair')({ PS: '', psArgs: () => [], DEMO: true, send() {} }); for (const r of R.list().list) for (const c of [0, 10, 11, 12, 13, 20, 1]) a.ok(R.read(r.id, c).text.length > 4, r.id + c); a.rejects(() => R.run('format')); });

@@ -1,11 +1,13 @@
-const { app, BrowserWindow, ipcMain, shell, net, safeStorage, Menu, clipboard, globalShortcut, dialog, protocol, session: webSession } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net: webNet, safeStorage, Menu, clipboard, globalShortcut, dialog, protocol, session: webSession } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
-const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
+const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { everyPart } = require('./lib/parts'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
 const REPO = 'anzalduajulian15-creator/RigScout';
 
 const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
+// Every request goes through here, so the Security page can list who RigScout talked to.
+const contacts = require('./lib/contacts').makeContacts(), net = { fetch: (u, o) => { contacts.note(typeof u === 'string' ? u : u.url || u.href); return webNet.fetch(u, o); } };
 const SELF_TEST = process.argv.includes('--self-test');
 const DEMO = process.argv.includes('--demo');
 const NATIVE = app.isPackaged ? path.join(process.resourcesPath, 'native') : path.join(__dirname, '..', 'native');
@@ -18,7 +20,7 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
 let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
-let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false;
+let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null;
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
 // Game pictures reach the window through this, so it never handles file paths.
@@ -40,7 +42,8 @@ function start() {
   app.setAppUserModelId('app.rigscout.desktop');
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
   care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
-  lib = require('./library')({ onGame: (on) => care.power.game(on), xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  frames = require('./frames')({ NATIVE, PS, psArgs, DEMO, send: (ch, v) => { send(ch, v); if (ch === 'fps') sh.fps(v); }, settings: () => sh.settings() }); repair = require('./repair')({ PS, psArgs, DEMO, send });
+  lib = require('./library')({ onGame: (on) => care.power.game(on), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
   talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', mayUse: (...a) => journey.mayUse(...a), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
   journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', talk: () => talk.counts(), claim: (...a) => talk.claim(...a), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
@@ -50,6 +53,7 @@ function start() {
   Menu.setApplicationMenu(null);
   webSession.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
   webSession.defaultSession.setPermissionCheckHandler(() => false);
+  webSession.defaultSession.webRequest.onBeforeRequest((d, cb) => { contacts.note(d.url); cb({}); });
   win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#1b1547', title: 'RigScout', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -232,8 +236,17 @@ const on = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFram
 on('scan', async () => { rig = applyOverride(A.describe(await scan())); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
-  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0) };
+  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0), parts: everyPart(rig, live, r, A.upgrades(rig, r, +budget || 0), prefs.own, hottest()) };
 });
+// The hottest minute of the last day says more about cooling than this moment does.
+const hottest = () => { const from = Date.now() - 864e5, x = history.filter((y) => y[0] >= from), top = (k) => { const v = x.map((y) => y[k]).filter((z) => z != null); return v.length ? Math.max(...v) : null; }; return { cpu: top(1), gpu: top(2) }; };
+on('own-psu', (w, old) => { const n = +w; prefs.own = { psu: [350, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200].includes(n) ? n : 0, old: !!old }; savePrefs(); return prefs.own; });
+on('fps-status', () => frames.status());
+on('fps-allow', (yes) => frames.allow(yes !== false));
+on('repairs', () => repair.list());
+on('repair', (id) => repair.run(String(id)));
+on('services', () => (DEMO ? [{ name: 'Steam', page: 'https://store.steampowered.com/', state: 'up', text: 'Working' }, { name: 'Epic Games', page: 'https://status.epicgames.com/', state: 'part', text: 'Small problems', news: ['Sample: some players cannot sign in'] }, { name: 'Discord', page: 'https://discordstatus.com/', state: 'up', text: 'Working' }, { name: 'Cloudflare', page: 'https://www.cloudflarestatus.com/', state: 'up', text: 'Working' }] : require('./lib/status').look(get)));
+on('contacts', () => (DEMO ? [{ host: 'store.steampowered.com', why: 'Game details, prices and service status', at: Date.now() - 4e4 }, { host: 'raw.githubusercontent.com', why: 'RigScout settings', at: Date.now() - 3e5 }] : contacts.list()));
 on('games', (res) => {
   const lib = steamLibrary(), mine = new Set(lib.map((g) => g.appid)), known = new Set(GAMES.map((g) => g.appid)), r = resOf(res);
   if (!DEMO) fillGames();
@@ -347,7 +360,7 @@ on('net-test', async () => {
   if (netBusy) throw new Error('A test is already running.'); netBusy = true;
   try {
     if (DEMO) { for (const [name, value] of [['ping'], ['regions'], ['down', 290], ['up', 22]]) { send('netstep', { name, value }); await new Promise((r) => setTimeout(r, 400)); } return withJudge(demoNet(Date.now()), [demoNet(Date.now()), { ...demoNet(Date.now() - 864e5), down: 288, ping: 21 }]); }
-    const r = await N.test({ local: network, onStep: (x) => send('netstep', x) }), past = [r, ...load('net.json', [])].slice(0, 30); save('net.json', past); return withJudge(r, past);
+    contacts.note('https://dynamodb.amazonaws.com/', 'Ping by game region'); const r = await N.test({ local: network, onStep: (x) => send('netstep', x) }), past = [r, ...load('net.json', [])].slice(0, 30); save('net.json', past); return withJudge(r, past);
   } finally { netBusy = false; }
 });
 on('net-last', () => { const p = DEMO ? [] : load('net.json', []); return p[0] ? withJudge(p[0], p) : null; });
@@ -355,7 +368,7 @@ on('net-last', () => { const p = DEMO ? [] : load('net.json', []); return p[0] ?
 async function livePing() {
   if (pinging) return; pinging = true; let t = 0;
   while (!quitting && ((netWatch && win && win.isVisible()) || sh.overlayOn() || spikes)) {
-    const v = netBusy ? undefined : DEMO ? (t % 23 === 22 ? 64 : 17 + 4 * Math.sin(t / 3)) : await N.knock('1.1.1.1'); t++;
+    const v = netBusy ? undefined : DEMO ? (t % 23 === 22 ? 64 : 17 + 4 * Math.sin(t / 3)) : (contacts.note('https://1.1.1.1/'), await N.knock('1.1.1.1')); t++;
     if (v !== undefined && !netBusy) { if (spikes) spikes.push(v); send('netping', v); sh.ping(v); }
     await new Promise((r) => setTimeout(r, 1000));
   }

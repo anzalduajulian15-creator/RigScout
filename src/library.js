@@ -103,16 +103,16 @@ module.exports = function makeLibrary(x) {
   // Totals start from the sessions already saved, then grow with each new one.
   function counted() { if (!tally) { tally = TL.from(plays.slice(1), (k) => (byKey(k) || {}).name); } return tally; }
   function end() {
-    if (!playing) return; const p = playing; playing = null; x.onGame(false); if (p.overlay && x.overlayOn()) x.toggleOverlay(); send('playing', null);
+    if (!playing) return; const p = playing, seenFps = x.frames.stop(); playing = null; x.onGame(false); if (p.overlay && x.overlayOn()) x.toggleOverlay(); send('playing', null);
     if (Date.now() - p.at < 6e4) return;
-    plays = [L.sessionRow(keyOf(p.g), p.at, Date.now(), p.seen.length, A.judgeSession(p.seen)), ...plays].slice(0, 1000); save('plays.json', plays); if (!DEMO) { counted(); TL.add(tally, keyOf(p.g), p.g.name, p.at, plays[0].mins); save('tally.json', tally); } if (!DEMO) readSteam(); send('library-changed');
+    plays = [L.sessionRow(keyOf(p.g), p.at, Date.now(), p.seen.length, A.judgeSession(p.seen, seenFps)), ...plays].slice(0, 1000); save('plays.json', plays); if (!DEMO) { counted(); TL.add(tally, keyOf(p.g), p.g.name, p.at, plays[0].mins); save('tally.json', tally); } if (!DEMO) readSteam(); send('library-changed');
   }
   function watch() {
     const list = x.settings().trackPlay && process.platform === 'win32' && !DEMO ? games.filter((g) => g.dir).map((g) => ({ g, dir: g.dir })) : [], sig = JSON.stringify(list.map((y) => y.dir)); if (sig === watched) return;
     if (watcher) { const w = watcher; watcher = null; w.kill(); end(); } watched = sig; if (!list.length) return;
     const f = path.join(app.getPath('userData'), 'watch.json'); fs.writeFileSync(f, JSON.stringify(list.map((y, n) => ({ n, dir: y.dir }))));
     const p = watcher = spawn(PS, psArgs('play.ps1', '-ParentPid', String(process.pid), '-List', f), { windowsHide: true }); let buf = ''; p.stdout.setEncoding('utf8'); p.on('error', () => {});
-    p.stdout.on('data', (d) => { if (watcher !== p) return; buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = /^game (-?\d+)/.exec(buf.slice(0, i)); buf = buf.slice(i + 1); if (!m) continue; end(); const hit = list[+m[1]]; if (hit) begin(hit.g); } });
+    p.stdout.on('data', (d) => { if (watcher !== p) return; buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = /^(game|pid) (-?\d+)(?: (\d+))?/.exec(buf.slice(0, i)); buf = buf.slice(i + 1); if (!m) continue; if (m[1] === 'pid') { if (playing) x.frames.start(+m[2]); continue; } end(); const hit = list[+m[2]]; if (hit) { begin(hit.g); x.frames.start(+m[3]); } } });
     p.on('close', () => { if (watcher === p) { watcher = null; watched = ''; end(); } });
   }
 

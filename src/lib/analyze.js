@@ -170,18 +170,22 @@ function upgrades(s, res, budget) {
 }
 
 // Turn samples taken during play into an answer.
-function judgeSession(samples) {
+function judgeSession(samples, frames) {
   const busy = samples.filter((x) => x.gpuLoad != null || x.cpuLoad != null);
   if (busy.length < 5) return { title: 'Not enough data', text: 'Record at least a minute of actual gameplay.', part: null };
   const avg = (k) => { const v = busy.map((x) => x[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const max = (k) => { const v = busy.map((x) => x[k]).filter((x) => x != null); return v.length ? Math.max(...v) : null; };
   const st = { seconds: busy.length * 2, gpuLoad: avg('gpuLoad'), cpuLoad: avg('cpuLoad'), cpuPeakCore: avg('cpuMaxCore'), ramLoad: max('ramLoad'), vram: max('vramLoad'), cpuTemp: max('cpuTemp'), gpuTemp: max('gpuTemp') };
+  if (frames) { st.fps = frames.fps; st.low = frames.low; }
   const side = [];
+  if (frames && frames.fps >= 30 && frames.low < frames.fps * .45) side.push(`It hitched: ${frames.fps} fps on average, but the slowest moments fell to ${frames.low}. Try the Stutter steps on Fix it.`);
   if (st.ramLoad >= 92) side.push('Memory filled up. More memory would reduce stutter.');
   if (st.vram >= 95) side.push('Graphics memory filled up. Lower texture quality first.');
   if (tempLevel('cpu', st.cpuTemp) === 'bad') side.push(`The processor reached ${Math.round(st.cpuTemp)}°C and probably slowed itself down.`);
   if (tempLevel('gpu', st.gpuTemp) === 'bad') side.push(`The graphics card reached ${Math.round(st.gpuTemp)}°C and probably slowed itself down.`);
   const done = (part, title, text) => ({ part, title, text, side, stats: st });
+  // How long the card worked on each frame is the surest sign of all.
+  if (frames && frames.gpuBusy >= 92) return done('gpu', 'The graphics card was the limit', 'It worked through every frame without a break, which is normal and healthy. Lower graphics settings or resolution for more frames.');
   if (st.gpuLoad == null) return done(null, 'Graphics card load was not readable', 'Without it RigScout cannot name the limit.');
   if (st.gpuLoad >= 90) return done('gpu', 'The graphics card was the limit', 'It ran flat out, which is normal and healthy. Lower graphics settings or resolution for more frames.');
   if (st.cpuLoad >= 85 || st.cpuPeakCore >= 90) return done('cpu', 'The processor was the limit', 'The graphics card sat waiting. Lower crowd, view distance and physics settings, or raise the resolution at no cost.');

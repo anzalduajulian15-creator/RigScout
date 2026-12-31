@@ -6,6 +6,6 @@
 @font-face { font-family: Oxanium; src: url(fonts/oxanium.woff2); font-weight: 200 800; }
 body { margin: 0; background: transparent; overflow: hidden; }
 #box { font: 600 17px/1.55 Oxanium, sans-serif; color: #edf5f1; background: rgba(19, 14, 54, .85); border-radius: 6px; padding: 8px 14px; font-variant-numeric: tabular-nums; }
-.r { display: grid; grid-template-columns: 1fr 64px 56px; }   .r:nth-child(1) span:first-child { color: #4fe0ff; } .r:nth-child(2) span:first-child { color: #ff85b5; } .r:nth-child(3) span:first-child { color: #b7a0ff; } .r span + span { text-align: right; } .warn { color: #ffc75f; } .bad { color: #ff7d6e; }
+.r { display: grid; grid-template-columns: 1fr 64px 56px; }   .r.f span:first-child, .r.f span:nth-child(2) { color: #45eba5; } .r.f span:last-child { font-size: 14px; } .r:nth-last-child(4) span:first-child { color: #4fe0ff; } .r:nth-last-child(3) span:first-child { color: #ff85b5; } .r:nth-last-child(2) span:first-child { color: #b7a0ff; } .r span + span { text-align: right; } .warn { color: #ffc75f; } .bad { color: #ff7d6e; }
 </style></head>
 <body><div id="box"></div><script src="overlay.js"></script></body></html>

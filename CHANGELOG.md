@@ -1,5 +1,13 @@
 # Changes
 
+## 6.2.0
+- **Your real frame rate, live:** frames per second, average and slowest 1% in the overlay, on Temps and saved with every session. It works with any brand of graphics card and never touches the game. Windows asks for your approval once.
+- **Advice for every part inside your PC:** graphics card, processor, memory, storage, motherboard, power supply, cooler and case fans. Each one says keep it, fix it for free, or buy, and why.
+- **Repair Windows:** seven one-press repairs for damaged files, drive errors, stutter after driver updates, sound and network trouble. Most work without internet.
+- **Is it you or them?** See if Steam, Epic Games, Discord or Cloudflare is having problems.
+- **Ask a person:** copies your parts and what RigScout found, ready to paste in chat or Discord.
+- **Who RigScout has talked to:** a list of every address the app contacted, and why, on the Security page.
+
 ## 6.1.0
 - **A proper welcome:** the first time RigScout opens, it shows your score, what your PC can run and three places to start.
 - **Try it in your browser:** the website now has a "Can I run it" check for 34 popular games, with a link you can share.

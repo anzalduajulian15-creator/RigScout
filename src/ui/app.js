@@ -165,7 +165,7 @@ function cpuHelp() {
   if (!S.rig.admin) return h('div', { cls: 'notice' }, h('h3', null, 'Processor temperature needs administrator access'), h('p', { cls: 'soft' }, 'Windows will ask you to approve this. RigScout only reads sensors.'), h('div', { cls: 'row' }, h('button', { cls: 'btn', onclick: () => call('restart-admin').catch((e) => toast(e.message)) }, 'Restart as administrator')));
   return h('div', { cls: 'notice' }, h('h3', null, 'This processor is not reporting its temperature'), h('p', { cls: 'soft' }, 'The sensor library may not support this model yet. Your BIOS screen shows the reading.'));
 }
-const temps = () => [head('Temps', inUnit('Under 80°C while gaming is comfortable for a processor or graphics card.'), overlayButton()), h('div', { id: 'help' }, cpuHelp()), h('div', { id: 'live' }, tempsLive()), recorder(), historyBlock(), sensorsBlock()];
+const temps = () => [head('Temps', inUnit('Under 80°C while gaming is comfortable for a processor or graphics card.'), overlayButton()), fpsBlock(), h('div', { id: 'help' }, cpuHelp()), h('div', { id: 'live' }, tempsLive()), recorder(), historyBlock(), sensorsBlock()];
 
 // ---- Games ----
 const LV = [['max', 'Maximum', 'var(--good)'], ['high', 'High', 'var(--gpu)'], ['med', 'Medium', 'var(--ram)'], ['low', 'Low', 'var(--warn)'], ['no', 'Below minimum', 'var(--bad)']];
@@ -216,16 +216,16 @@ function priceBox(name) {
     h('div', { cls: 'small soft' }, 'Check today\u2019s price'), h('div', { cls: 'stores small' }, r.links.map((l) => h('button', { cls: 'link', onclick: () => go(l.url) }, l.store)))]);
 }
 function upgradesPage() {
-  const u = S.a.upgrades, freeFix = S.a.health.issues.filter((i) => i.cost === 'Free' && ['ram', 'gpu', 'screen'].includes(i.part));
+  const u = S.a.upgrades, freeFix = S.a.health.issues.filter((i) => i.cost === 'Free' && ['gpu', 'screen'].includes(i.part));
   let t; const set = (v) => { S.budget = v; clearTimeout(t); t = setTimeout(async () => { await analyze(); render(); }, 250); };
-  return [head('Upgrades', 'Parts that would make a real difference on this PC, best value first.', resPick()),
+  return [head('Upgrades', 'What to keep, what to fix and what to buy, for every part inside this PC.', resPick()),
     h('div', { cls: 'row', style: 'margin-bottom:8px' }, h('label', { for: 'bud' }, 'Most I would spend on one part'), h('input', { id: 'bud', type: 'range', min: 150, max: 2000, step: 50, value: S.budget || 2000, style: 'width:240px;accent-color:var(--thue)', oninput: (e) => { $('#budv').textContent = money(e.target.value); }, onchange: (e) => set(+e.target.value) }), h('b', { id: 'budv' }, money(S.budget || 2000))),
-    freeFix.length ? h('section', null, h('h2', null, 'Try these free fixes first'), freeFix.map((i) => issue(i))) : null,
-    u.groups.map((g) => h('section', null, h('div', { cls: 'row' }, h('h2', null, g.title), g.first && h('span', { cls: 'tag free' }, 'Start here')), h('p', { cls: 'soft', style: 'margin:4px 0 12px' }, g.why),
+    partsBlock(), freeFix.length ? h('section', null, h('h2', null, 'Free fixes for games'), freeFix.map((i) => issue(i))) : null,
+    u.groups.filter((g) => ['gpu', 'cpu'].includes(g.part) && !S.a.parts.list.some((x) => x.id === g.part && x.buy.length)).map((g) => h('section', null, h('div', { cls: 'row' }, h('h2', null, g.title), g.first && h('span', { cls: 'tag free' }, 'Start here')), h('p', { cls: 'soft', style: 'margin:4px 0 12px' }, g.why),
       g.items.map((i) => h('div', { cls: 'up', style: `--c:var(--${g.part})` }, h('div', null, h('h3', null, i.name), h('div', { cls: 'soft' }, i.tag), h('p', { cls: 'small', style: 'margin-top:4px' }, i.detail), h('div', { cls: 'stores small' }, h('button', { cls: 'link', onclick: () => watchPart(i.name, Math.round((i.usd || S.budget || 300) * 0.9)) }, `Watch for a sale under ${money(Math.round((i.usd || S.budget || 300) * 0.9))}`)), i.wasted && h('p', { cls: 'small t-warn' }, 'Your current processor cannot keep this card fully busy.')),
         h('div', null, i.gain != null && [h('div', { cls: 'gain' }, `+${i.gain}%`), h('div', { cls: 'small soft' }, `about ${i.fps} fps in demanding games`)], i.usd && h('div', { cls: 'small soft' }, `Typical price ${money(i.usd)}`)), priceBox(i.name))))),
     u.note && h('div', { cls: 'notice', style: 'margin-top:28px' }, h('p', null, u.note)),
-    h('p', { cls: 'small soft', style: 'margin-top:24px' }, `Typical prices are from ${u.priceDate} and move often, so check today\u2019s price before buying. RigScout cannot see your power supply or case size. Read the label on the power supply and measure the space for a new card.`)];
+    h('p', { cls: 'small soft', style: 'margin-top:24px' }, `Processor and graphics card prices are from ${u.priceDate}, storage and memory from ${S.a.parts.when}. They move often, so check today\u2019s price before buying. Measure the space in your case for a new card.`)];
 }
 
 // ---- Deals ----

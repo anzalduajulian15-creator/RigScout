@@ -25,7 +25,7 @@ module.exports.tools = {
 const wave = (i) => Math.max(0, Math.sin(i / 160));
 module.exports.history = Array.from({ length: 1440 }, (_, i) => [Date.now() - (1440 - i) * 6e4, Math.round(52 + 22 * wave(i) + 3 * Math.sin(i / 7)), Math.round(42 + 26 * wave(i)), Math.round(12 + 50 * wave(i)), Math.round(5 + 90 * wave(i))]);
 const G = (store, id, name, bg) => ({ store, id, name, key: 'a:b:c', exe: 'C:\\Games\\x.exe', bg });
-const H = 36e5, play = (id, ago, mins, cpuTemp, gpuTemp, gpuLoad, limit, title, tips = []) => ({ id, at: Date.now() - ago * H, mins, cpuTemp, gpuTemp, cpuLoad: 61, gpuLoad, limit, title, tips });
+const H = 36e5, play = (id, ago, mins, cpuTemp, gpuTemp, gpuLoad, limit, title, tips = []) => ({ id, at: Date.now() - ago * H, mins, fps: 131 + (mins % 17), low: 88 + (mins % 11), cpuTemp, gpuTemp, cpuLoad: 61, gpuLoad, limit, title, tips });
 module.exports.library = {
   stores: ['steam', 'xbox', 'epic', 'gog', 'riot'], level: 42, me: { id: '0', name: 'NightOwl' }, pic: null, profile: { name: 'NightOwl', motto: 'One more match', colour: 'board', scores: [{ store: 'PlayStation', who: 'night_owl', value: 312, what: 'trophies' }] },
   games: [G('steam', '1245620', 'Elden Ring'), G('steam', '1091500', 'Cyberpunk 2077'), G('steam', '730', 'Counter-Strike 2', 'art/rig.webp'), G('steam', '413150', 'Stardew Valley'), { ...G('xbox', 'h', 'Halo Infinite'), key: 'Demo.Halo_abc!Game' }, { ...G('xbox', 'f', 'Forza Horizon 5'), key: 'Demo.Forza_abc!Game' }, G('epic', 'fn', 'Fortnite'), G('epic', 'rl', 'Rocket League'), G('gog', 'w3', 'The Witcher 3: Wild Hunt'), { ...G('riot', 'valorant', 'Valorant'), key: 'live', exe: 'C:\\Riot Games\\Riot Client\\RiotClientServices.exe' }],

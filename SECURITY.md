@@ -16,6 +16,9 @@ Only the newest version gets fixes.
 | Broken or oversized replies from websites | Replies are size-limited and parsed in linear time |
 | The window asking for more than it should | The window has no direct system access. It can request a fixed list of actions, and each one is checked again |
 | RigScout itself weakening your PC | It never turns a protection off. The Security page can scan, update and remove threats, and opens Windows' own settings for the rest |
+| A swapped frame rate tool | RigScout checks PresentMon's fingerprint each time it opens and refuses a changed file. It reads reports Windows already makes and never opens or changes a game |
+| Repairs doing more than they say | Seven fixed repairs, each a tool that ships with Windows. Windows asks for your approval when one needs it |
+| Not knowing where your data goes | The Security page lists every address RigScout contacted since it opened, and why |
 | A planted game entry that starts something else | Start commands are rebuilt from checked pieces, network locations are refused, and games never inherit administrator rights from RigScout |
 | Someone reading your screen or saved files | Your internet address is shortened before it is shown, your Steam login name is never kept, and keys are encrypted by Windows |
 | Stolen community passwords | There are none. You sign in with a code sent to your email, and the sign-in is stored encrypted by Windows |

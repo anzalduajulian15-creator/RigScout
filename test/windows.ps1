@@ -120,3 +120,19 @@ $s = RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'economy', '-All'); $s; 
 Remove-Item "$share\mode.txt" -Force; Start-Process powershell.exe -Credential $cred -WorkingDirectory $share -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"& $share\power.ps1 -Action set -Mode performance *> $share\mode.txt`""; Start-Sleep 12; 'plain user, mode after setup: ' + (Get-Content -Raw "$share\mode.txt")
 RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'own', '-Back', $own) | Out-Null; RunScript 'power.ps1' @('-Action', 'remove') | Out-Null; Remove-LocalUser 'plainuser'
 Add-MpPreference -ExclusionPath 'C:\', 'D:\'
+
+# Frame rate: Intel's own signature, real frames, and a clear refusal for someone without permission.
+$pm = Join-Path $native 'PresentMon.exe'; $sig = Get-AuthenticodeSignature $pm; "$($sig.Status) $($sig.SignerCertificate.Subject)"; Check ($sig.Status -eq 'Valid' -and $sig.SignerCertificate.Subject -match 'Intel') 'PresentMon is signed by Intel'
+$f = RunScript 'fps.ps1' @('-Action', 'check'); $f; Check (($f | ConvertFrom-Json).now -and ($f | ConvertFrom-Json).sid -match '^S-1-') 'the frame permission is read'
+$pw = ConvertTo-SecureString ([guid]::NewGuid().ToString() + 'aA1!') -AsPlainText -Force; New-LocalUser 'framer' -Password $pw | Out-Null; Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'framer' -ErrorAction SilentlyContinue; $sid = (Get-LocalUser 'framer').SID.Value
+RunScript 'fps.ps1' @('-Action', 'allow', '-Sid', $sid) | Out-Null; Check (@(Get-LocalGroupMember -SID 'S-1-5-32-559' | Where-Object { $_.SID.Value -eq $sid }).Count -eq 1) 'one approval lets an account read frames'
+RunScript 'fps.ps1' @('-Action', 'remove', '-Sid', $sid) | Out-Null; Check (@(Get-LocalGroupMember -SID 'S-1-5-32-559' | Where-Object { $_.SID.Value -eq $sid }).Count -eq 0) 'and the approval can be taken back'
+$cred = New-Object Management.Automation.PSCredential 'framer', $pw; $d = 'C:\RigScoutTest\frames'; New-Item -ItemType Directory -Force $d | Out-Null; Copy-Item $pm $d; icacls $d /grant 'framer:(OI)(CI)M' | Out-Null
+try { Start-Process "$d\PresentMon.exe" -Credential $cred -WorkingDirectory $d -ArgumentList '--output_stdout --no_console_stats --session_name RigScoutTest --timed 2 --terminate_after_timed' -RedirectStandardError "$d\err.txt" -RedirectStandardOutput "$d\out.txt" -Wait } catch { "note  $($_.Exception.Message)" }
+$err = [string](Get-Content -Raw "$d\err.txt" -ErrorAction SilentlyContinue); "refusal: $err"; Check ($err -match 'access.{0,3}denied|administrator|privilege|performance log') 'without permission the refusal is understood'
+Remove-LocalUser 'framer'
+
+# Repairs that are quick and safe to run on a test machine.
+foreach ($r in @('dns', 10), @('sound', 10), @('drive', 0)) { RunScript 'repair.ps1' @('-Action', $r[0]) | Out-Null; "repair $($r[0]): $LASTEXITCODE" }
+$junk = "$env:LOCALAPPDATA\D3DSCache\rigtest"; New-Item -ItemType Directory -Force $junk | Out-Null; Set-Content "$junk\old.bin" 'x'; $out = 'C:\RigScoutTest\outside'; New-Item -ItemType Directory -Force $out | Out-Null; Set-Content "$out\keep.txt" 'x'; cmd /c mklink /J "$junk\link" $out | Out-Null
+RunScript 'repair.ps1' @('-Action', 'shaders') | Out-Null; Check (-not (Test-Path "$junk\old.bin") -and (Test-Path "$out\keep.txt")) 'graphics leftovers are cleared and links are never followed'; cmd /c rmdir "$junk\link"
