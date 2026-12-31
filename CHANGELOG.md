@@ -1,5 +1,26 @@
 # Changes
 
+## 6.3.0
+- **A shop for each store:** search games and sales for Steam, Epic, GOG, Ubisoft, EA and Battle.net, and see if a game will run on your PC first. Xbox searches open right in its store. You pay in the store itself, and RigScout tells you when the game is ready to play.
+- **Gear, a new home for what you play with:** see your controller live and test it for stick drift, range, worn buttons, vibration and a shaky connection. Each result says what to do about it.
+- **Save how your controller works:** change buttons and dead zones, then send the setup to Steam with one press. For Xbox, PlayStation and Switch, RigScout gives you the exact steps, because consoles do not let a PC change them.
+- **Mouse, keyboard, microphone, headphones and screen:** find double-clicking, stuck keys, a quiet or noisy microphone, swapped sides and dead pixels. Save your mouse and keyboard settings and bring them back with one press.
+- **Keeps track of Bluetooth:** battery, how long it lasts, and how often each device drops out.
+- **Find out why the internet fails:** RigScout checks every link from your PC to your provider, names the one that broke, shows the proof, and fixes many with one press.
+- **Look up any error code:** over 3,000 Windows, blue screen, graphics and device codes, explained without internet.
+- **31 new portrait avatars:** detailed, grown-up characters in a painted anime style, from Neon Duchess to Final Form. Seven are free from the start.
+- **Pictures for your games:** see screenshots on each game's page, in the shop and in Can I run it.
+- **Age ratings that match RigScout:** RigScout is for 13 and up, so games rated higher stay hidden, with their pictures, until you say you are 18 or older. Adults-only games never appear.
+- **Your avatar on your player card,** driver ages that agree on every page, and tidier game cards.
+- **Works offline:** scans, tests, fixes, error codes, your library and the last news and deals are all there without a connection.
+- **Add friends like on Steam or Xbox:** search by username or name, swap friend codes, copy an invitation, and see people you may know.
+- **Friend requests that find you:** get told when someone asks or says yes. Your RigScout friends and requests are now on the Friends page too.
+- **You choose who reaches you:** hide from search, and take requests from everyone, friends of friends, or only people with your code.
+- **Safer for under 18s:** new accounts start hidden from search, with requests only from friends of friends.
+- **Warnings about tricks:** RigScout warns you when a private message asks for a code, a password, money or personal details. This happens on your PC, so your messages stay private.
+- **Stronger chat rules:** disguised links, email addresses, phone numbers and banned words are stopped before they are posted. Someone reported by several players is paused until a moderator looks.
+- **No means no:** someone you ignore cannot ask again for 30 days, and you can now see and unblock people you blocked.
+
 ## 6.2.0
 - **Your real frame rate, live:** frames per second, average and slowest 1% in the overlay, on Temps and saved with every session. It works with any brand of graphics card and never touches the game. Windows asks for your approval once.
 - **Advice for every part inside your PC:** graphics card, processor, memory, storage, motherboard, power supply, cooler and case fans. Each one says keep it, fix it for free, or buy, and why.

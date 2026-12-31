@@ -1,0 +1,43 @@
+# Collects proof of why the internet does not work, or puts one named setting right. Never reads the Wi-Fi name or password.
+param([Parameter(Mandatory = $true)][ValidateSet('look', 'adapter', 'services', 'renew', 'dns', 'dnsauto', 'proxy', 'clock')][string]$Action)
+$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; $sys = Join-Path $env:SystemRoot 'System32'
+$ie = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+function Best { $r = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1; if ($r) { return $r.InterfaceIndex }; $a = Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Select-Object -First 1; if ($a) { $a.ifIndex } }
+function Knock($ip, $port) { $c = New-Object Net.Sockets.TcpClient; try { $c.ConnectAsync($ip, $port).Wait(2500) -and $c.Connected } catch { $false } finally { $c.Close() } }
+switch ($Action) {
+  'look' {
+    $o = [ordered]@{ adapters = @(); services = [ordered]@{}; ip = $null; gateway = $false; gatewayUp = $null; dns = @(); dnsWorks = $false; dnsOther = $null; static = $false; staticIp = $false; outside = $false; outside6 = $false; page = $null; proxy = $null; pac = $null; hosts = 0; skew = $null; vpn = @(); wifiFail = $null; firewall = $false; radios = @() }
+    foreach ($a in Get-NetAdapter -IncludeHidden:$false) {
+      $k = [string]$a.PhysicalMediaType + ' ' + $a.InterfaceDescription; $type = if ($k -match '802\.11|Wi-?Fi|Wireless') { 'Wi-Fi' } elseif ($k -match 'Bluetooth') { 'Bluetooth' } elseif ($k -match 'VPN|WireGuard|TAP-|Wintun|Tunnel|Tailscale|ZeroTier|Hamachi|Nord|Proton|Mullvad') { 'VPN' } elseif ($a.Virtual) { 'Virtual' } else { 'Cable' }
+      if ($type -eq 'VPN' -and $a.Status -eq 'Up') { $o.vpn += $a.InterfaceDescription }
+      if ($type -in 'Wi-Fi', 'Cable') { $code = 0; try { $code = [int](Get-PnpDevice -InstanceId $a.PnPDeviceID).ConfigManagerErrorCode } catch { }; $o.adapters += [ordered]@{ type = $type; name = $a.InterfaceDescription; status = [string]$a.Status; mbps = [math]::Round($a.ReceiveLinkSpeed / 1e6); code = $code } }
+    }
+    foreach ($s in 'Dhcp', 'Dnscache', 'NlaSvc', 'netprofm', 'WlanSvc') { $x = Get-Service $s -ErrorAction SilentlyContinue; if ($x) { $o.services[$s] = [string]$x.Status } }
+    $i = Best
+    if ($i) {
+      $ip = Get-NetIPAddress -InterfaceIndex $i -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 1; if ($ip) { $o.ip = if ($ip.IPAddress -like '169.254.*') { 'self' } elseif ($ip.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.)') { 'home' } else { 'public' }; $o.staticIp = [string]$ip.PrefixOrigin -eq 'Manual' }
+      $gw = (Get-NetRoute -InterfaceIndex $i -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Select-Object -First 1).NextHop; if ($gw) { $o.gateway = $true; $p = New-Object Net.NetworkInformation.Ping; $n = 0; 1..4 | ForEach-Object { try { if ($p.Send($gw, 800).Status -eq 'Success') { $n++ } } catch { } }; $o.gatewayUp = $n; if (-not $n) { $h = Get-NetNeighbor -IPAddress $gw -ErrorAction SilentlyContinue | Select-Object -First 1; if ($h -and [string]$h.State -in 'Reachable', 'Stale', 'Delay', 'Probe', 'Permanent') { $o.gatewayUp = 1 } } }
+      $d = @((Get-DnsClientServerAddress -InterfaceIndex $i -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses); $o.dns = @($d | ForEach-Object { if ($_ -eq $gw) { 'your router' } else { $_ } })
+      try { $g = (Get-NetAdapter -InterfaceIndex $i).InterfaceGuid; $o.static = [bool](Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$g").NameServer } catch { }
+    }
+    $o.outside = (Knock '1.1.1.1' 443) -or (Knock '8.8.8.8' 443) -or (Knock '9.9.9.9' 443); if (-not $o.outside) { try { $c6 = New-Object Net.Sockets.TcpClient([Net.Sockets.AddressFamily]::InterNetworkV6); $o.outside6 = $c6.ConnectAsync('2606:4700:4700::1111', 443).Wait(2500) -and $c6.Connected; $c6.Close() } catch { } }
+    $site = 'www.msftconnecttest.com'; try { $o.dnsWorks = @(Resolve-DnsName $site -Type A -DnsOnly -QuickTimeout).Count -gt 0 } catch { }
+    if (-not $o.dnsWorks -and $o.outside) { $o.dnsOther = $false; foreach ($q in '1.1.1.1', '8.8.8.8') { try { if (@(Resolve-DnsName $site -Type A -Server $q -DnsOnly -QuickTimeout).Count) { $o.dnsOther = $true; break } } catch { } } }
+    if ($o.dnsWorks) { try { $w = [Net.HttpWebRequest]::Create("http://$site/connecttest.txt"); $w.Timeout = 5000; $w.AllowAutoRedirect = $false; $r = $w.GetResponse(); $t = (New-Object IO.StreamReader $r.GetResponseStream()).ReadToEnd(); $o.page = if ($t -eq 'Microsoft Connect Test') { 'good' } else { 'other' }; if ($o.page -eq 'good') { $when = [datetime]::MinValue; if ([datetime]::TryParse($r.Headers['Date'], [ref]$when)) { $o.skew = [math]::Round(([datetime]::UtcNow - $when.ToUniversalTime()).TotalSeconds) } }; $r.Close() } catch { $o.page = 'fail' } }
+    $x = Get-ItemProperty $ie; if ($x.ProxyEnable -eq 1 -and $x.ProxyServer) { $srv = [string]$x.ProxyServer; $o.proxy = [ordered]@{ local = $srv -match '127\.0\.0\.1|localhost'; answers = $null }; if ($srv -match '([\w.-]+):(\d+)') { $o.proxy.answers = Knock $Matches[1] ([int]$Matches[2]) } }; if ($x.AutoConfigURL) { $o.pac = $true }
+    try { $o.hosts = @(Get-Content (Join-Path $sys 'drivers\etc\hosts') | Where-Object { $_ -match '^\s*[0-9a-f:.]+\s+\S*(steam|epicgames|xbox|microsoft|riotgames|battle\.net|ea\.com|ubisoft|discord|msftconnecttest)' }).Count } catch { }
+    try { $o.firewall = @(Get-NetFirewallProfile | Where-Object { $_.Enabled -and [string]$_.DefaultOutboundAction -eq 'Block' }).Count -gt 0 } catch { }
+    if ($o.adapters | Where-Object type -eq 'Wi-Fi') { try { $e = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-WLAN-AutoConfig/Operational'; Id = 8002, 11006, 12013; StartTime = (Get-Date).AddHours(-6) } -MaxEvents 1; $f = @{}; foreach ($n in ([xml]$e.ToXml()).Event.EventData.Data) { $f[$n.Name] = $n.'#text' }; $o.wifiFail = [ordered]@{ text = [string]$(if ($f.FailureReason) { $f.FailureReason } else { $f.ReasonText }); code = [string]$f.ReasonCode; at = $e.TimeCreated.ToUniversalTime().ToString('o') } } catch { } }
+    try { Add-Type -AssemblyName System.Runtime.WindowsRuntime; [void][Windows.Devices.Radios.Radio, Windows.System.Devices, ContentType = WindowsRuntime]; $m = ([WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]; $t = $m.MakeGenericMethod([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]]).Invoke($null, @([Windows.Devices.Radios.Radio]::GetRadiosAsync())); if ($t.Wait(5000)) { foreach ($r in $t.Result) { $o.radios += [ordered]@{ kind = [string]$r.Kind; state = [string]$r.State } } } } catch { }
+    $o | ConvertTo-Json -Depth 5 -Compress
+  }
+  # 10 fixed, 11 found but not fixed, 20 did not work.
+  'adapter' { $n = 0; foreach ($a in Get-NetAdapter -Physical | Where-Object Status -eq 'Disabled') { Enable-NetAdapter -InputObject $a -Confirm:$false; $n++ }; if ($n) { Start-Sleep 6; exit 10 }; exit 11 }
+  'services' { foreach ($s in 'Dhcp', 'Dnscache', 'NlaSvc', 'netprofm', 'WlanSvc') { $x = Get-Service $s -ErrorAction SilentlyContinue; if ($x -and $x.Status -ne 'Running') { try { if ($x.StartType -eq 'Disabled') { Set-Service $s -StartupType Automatic }; Start-Service $s } catch { } } }; Start-Sleep 3; exit 10 }
+  'renew' { & "$sys\ipconfig.exe" /release | Out-Null; & "$sys\ipconfig.exe" /renew | Out-Null; & "$sys\ipconfig.exe" /flushdns | Out-Null; $i = Best; if ($i -and (Get-NetIPAddress -InterfaceIndex $i -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '169.254.*' })) { exit 10 }; exit 11 }
+  'dns' { $i = Best; if (-not $i) { exit 11 }; Set-DnsClientServerAddress -InterfaceIndex $i -ServerAddresses '1.1.1.1', '8.8.8.8'; Clear-DnsClientCache; exit 10 }
+  'dnsauto' { $i = Best; if (-not $i) { exit 11 }; Set-DnsClientServerAddress -InterfaceIndex $i -ResetServerAddresses; Clear-DnsClientCache; exit 10 }
+  'proxy' { Set-ItemProperty $ie ProxyEnable 0; if ((Get-ItemProperty $ie).AutoConfigURL) { Remove-ItemProperty $ie AutoConfigURL }; exit 10 }
+  'clock' { Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Parameters' Type 'NTP'; Set-Service W32Time -StartupType Manual; Start-Service W32Time; & "$sys\w32tm.exe" /resync /force | Out-Null; if ($LASTEXITCODE -eq 0) { exit 10 }; exit 11 }
+}

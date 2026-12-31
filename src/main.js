@@ -20,7 +20,8 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
 let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
-let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null;
+let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null, shop, ages = null;
+const win0 = [];
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
 // Game pictures reach the window through this, so it never handles file paths.
@@ -43,6 +44,8 @@ function start() {
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
   care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
   frames = require('./frames')({ NATIVE, PS, psArgs, DEMO, send: (ch, v) => { send(ch, v); if (ch === 'fps') sh.fps(v); }, settings: () => sh.settings() }); repair = require('./repair')({ PS, psArgs, DEMO, send });
+  ages = require('./ages')({ get, load, save, prefs: () => prefs, savePrefs, DEMO }); shop = require('./shop')({ ages, get, load, save, send, DEMO, notify: (...a) => sh.notify(...a), open: (u) => shell.openExternal(u), steamHere: () => !!(rig && rig.steamPath), list: async (force) => (await lib.list(rig ? resOf() : '1080p', force)).games.map((g) => ({ key: g.key, name: g.name, store: g.store })) }); win0.push(() => shop.look().catch(() => {}));
+  gear = require('./gear')({ prefs, savePrefs, load, save, send, contacts, notify: (...a) => sh.notify(...a), PS, psArgs, DEMO, steamRoot: () => (rig && rig.steamPath ? path.normalize(rig.steamPath) : null) }); gear.start();
   clips = require('./clips')({ app, prefs, savePrefs, win: () => win, PS, psArgs, DEMO });
   lib = require('./library')({ onGame: (on) => care.power.game(on), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
@@ -52,11 +55,14 @@ function start() {
   if (!DEMO) { online().then(() => talk.start()).catch(() => {}); if (process.env.RIGSCOUT_TEST !== '1') setTimeout(() => journey.look().catch(() => {}), 45000); setInterval(() => { try { journey.check(); } catch { /* next time */ } }, 5 * 6e4); }
   vpn = require('./vpn')({ prefs, savePrefs, send, get, PS, psArgs, DEMO, closeSockets: () => webSession.defaultSession.closeAllConnections() });
   Menu.setApplicationMenu(null);
-  webSession.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
-  webSession.defaultSession.setPermissionCheckHandler(() => false);
+  // Everything is refused, except the microphone while its own test is open in RigScout's own window.
+  const ours = (w, p, d) => { try { return !!(win && w === win.webContents && p === 'media' && gear.micOpen() && new URL(w.getURL()).protocol === 'file:' && !([].concat(d.mediaTypes || d.mediaType || []).includes('video'))); } catch { return false; } };
+  webSession.defaultSession.setPermissionRequestHandler((w, p, cb, d) => cb(ours(w, p, d || {})));
+  webSession.defaultSession.setPermissionCheckHandler((w, p, _o, d) => ours(w, p, d || {}));
   webSession.defaultSession.webRequest.onBeforeRequest((d, cb) => { contacts.note(d.url); cb({}); });
   win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#1b1547', title: 'RigScout', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  let backAt = 0; win.on('focus', () => { if (Date.now() - backAt > 15000) { backAt = Date.now(); for (const f of win0) f(); } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.on('will-attach-webview', (e) => e.preventDefault());
@@ -161,11 +167,11 @@ const builtIn = (id) => GAMES.find((g) => g.appid === String(id));
 async function fetchGame(id) {
   id = String(id).replace(/\D/g, ''); const hit = steamCache[id];
   if (hit && Date.now() - hit.at < 7 * 864e5) return hit.game;
-  const r = await get(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=en`);
+  const r = await get(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=en`).catch((e) => { if (hit) return null; throw /HTTP/.test(e.message) ? e : new Error('Steam could not be reached. Games you checked before still work offline.'); }); if (!r && hit) return hit.game;
   const d = r && r[id] && r[id].success && r[id].data; if (!d) throw new Error('Steam has no details for this game.');
   const b = builtIn(id), words = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ').filter((w) => w.length > 2 && w !== 'the');
   if (b && !words(b.name).some((w) => words(d.name).includes(w))) throw new Error('Title mismatch.');
-  const game = O.gameFromSteam(id, d, b);
+  ages.learn(id, d); const game = O.gameFromSteam(id, d, b);
   steamCache[id] = { at: Date.now(), game }; save('steam.json', steamCache);
   return game;
 }
@@ -182,6 +188,8 @@ async function fillGames() {
   }
   filling = false;
 }
+// A game rated above 13 that is not on this PC keeps its picture and its store link to itself until an adult says yes.
+const hush = (g) => { if (!g.appid || g.installed) return g; const a = ages.known(g.appid), s = ages.see(a, g.name); return { ...g, age: a && a.label, locked: s === 'mature' || s === 'never', image: s === 'mature' || s === 'never' ? null : g.image }; };
 function gameRow(g, res, installed) {
   const c = g.appid && steamCache[g.appid], x = c ? c.game : g;
   const show = (k) => (typeof k === 'string' ? k.replace(/\b(rtx|gtx|gt|rx|hd|ti|xt)\b/g, (s) => s.toUpperCase()).replace('super', 'Super').replace('ryzen', 'Ryzen').replace(/(\d{4})x\b/, '$1X').replace('TI', 'Ti') : null);
@@ -198,6 +206,8 @@ async function deals(force) {
     const failed = [], got = await Promise.all(FEEDS.map(([n, u]) => get(u, 'text').then((x) => O.parseFeed(x, n)).catch(() => { failed.push(n); return []; })));
     const items = got.flat().filter((d) => Date.now() - d.date < 14 * 864e5).sort((a, b) => b.date - a.date);
     feed = { at: Date.now(), items, failed };
+    // Offline: show the last deals this PC saw, and say when that was.
+    if (items.length) save('deals.json', feed); else if (failed.length) { const old = load('deals.json', null); if (old && Array.isArray(old.items)) feed = { ...old, at: 0, failed, saved: old.at }; }
   }
   return feed;
 }
@@ -266,10 +276,11 @@ on('games', (res) => {
   const lib = steamLibrary(), mine = new Set(lib.map((g) => g.appid)), known = new Set(GAMES.map((g) => g.appid)), r = resOf(res);
   if (!DEMO) fillGames();
   const extra = (prefs.extra || []).filter((g) => !known.has(g.appid) && !mine.has(g.appid));
-  return [...[...myGames(), ...extra].map((g) => ({ ...gameRow(g, r, false), own: true })), ...lib.filter((g) => !known.has(g.appid)).map((g) => gameRow(g, r, true)), ...GAMES.map((g) => gameRow(g, r, mine.has(g.appid)))].map((g) => tuned(g, r));
+  return [...[...myGames(), ...extra].map((g) => ({ ...gameRow(g, r, false), own: true })), ...lib.filter((g) => !known.has(g.appid)).map((g) => gameRow(g, r, true)), ...GAMES.map((g) => gameRow(g, r, mine.has(g.appid)))].filter((g) => g.installed || ages.see(ages.known(g.appid), g.name) !== 'never').map((g) => tuned(hush(g), r));
 });
-on('game-search', async (q) => { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(String(q).slice(0, 80))); return (r.items || []).filter((x) => x.type === 'app').slice(0, 8).map((x) => ({ id: x.id, name: x.name })); });
-on('game-check', async (id, res) => { const g = await fetchGame(id); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return tuned(gameRow({ ...g, appid: String(id) }, resOf(res), false), resOf(res)); });
+on('game-search', async (q) => { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(String(q).slice(0, 80))); const l = (r.items || []).filter((x) => x.type === 'app').slice(0, 10), got = await ages.many(l.map((x) => x.id)); return l.filter((x) => ['ok', 'unrated'].includes(ages.see(got[x.id], x.name))).slice(0, 8).map((x) => ({ id: x.id, name: x.name })); });
+on('age', () => ages.state()); on('age-on', (y, m) => ages.on(y, m)); on('age-off', () => ages.off()); on('game-pics', (id) => ages.pics(id));
+on('game-check', async (id, res) => { const g = await fetchGame(id); if (ages.see(ages.known(id), g.name) === 'never') throw new Error('RigScout does not show adults-only games.'); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return tuned(hush(gameRow({ ...g, appid: String(id) }, resOf(res), false)), resOf(res)); });
 on('deals', (force) => deals(force));
 on('price', (name) => priceFor(String(name)));
 on('save-key', (k) => {
@@ -406,6 +417,8 @@ on('share', async (res) => {
   const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: `github.com/${REPO}`, parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
   return shoot('share.html', data);
 });
+for (const [ch, fn] of Object.entries({ list: 'list', look: 'look', watch: 'watch', poke: 'poke', tracking: 'tracking', clear: 'clearLog', fix: 'fix', input: 'input', setinput: 'setInput', pads: 'pads', 'pad-save': 'padSave', 'pad-del': 'padDel', 'pad-apply': 'padApply', 'pad-use': 'padUse', 'pad-stop': 'padStop', 'desk-save': 'deskSave', 'desk-del': 'deskDel', 'desk-apply': 'deskApply', mic: 'mic', why: 'why', 'why-fix': 'whyFix', code: 'code' })) on('gear-' + ch, (...a) => gear[fn](...a));
+on('shop-top', (s) => shop.top(s)); on('shop-find', (s, q) => shop.find(s, q)); on('shop-open', (s, id, q) => shop.open(s, id, q)); on('shop-waiting', () => shop.waiting()); on('shop-stop', () => shop.stop());
 on('recap', async (res) => { await lib.list(resOf(res)).catch(() => {}); return shoot('recap.html', { ...lib.recapData(resOf(res)), url: SITE }); });
 on('share-copy', () => { if (!picture) throw new Error('Make the picture first.'); clipboard.writeImage(picture); return true; });
 on('share-save', () => { if (!picture) throw new Error('Make the picture first.'); return saveAs('My gaming PC.png', 'png', 'Picture', picture.toPNG()); });
@@ -461,7 +474,7 @@ on('friends-remove', (k) => friends.remove(k));
 on('friends-message', (k) => friends.message(k));
 
 // ---- Community, achievements and news ----
-for (const [ch, fn] of Object.entries({ status: 'status', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct', 'mod-pause': 'modPause', 'mod-history': 'modHistory', keyboard: 'keyboard', shield: 'shield', vanish: 'vanish', support: 'checkSupport', 'discord-off': 'unlinkDiscord', 'discord-show': 'showOnDiscord' })) on('c-' + ch, (...a) => talk[fn](...a));
+for (const [ch, fn] of Object.entries({ status: 'status', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', find: 'find', ideas: 'ideas', 'my-code': 'myCode', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct', 'mod-pause': 'modPause', 'mod-history': 'modHistory', keyboard: 'keyboard', shield: 'shield', vanish: 'vanish', support: 'checkSupport', 'discord-off': 'unlinkDiscord', 'discord-show': 'showOnDiscord' })) on('c-' + ch, (...a) => talk[fn](...a));
 on('c-export', async () => { const d = await talk.exportMe(); return saveAs('My RigScout data.json', 'json', 'Data', JSON.stringify(d, null, 2)); });
 on('journey', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); journey.check(); if (process.env.RIGSCOUT_TEST !== '1') journey.look().catch(() => {}); } return journey.view({ ...((await Promise.resolve(talk.stats()).catch(() => null)) || {}), supporter: talk.supporter() }); });
 on('journey-set', (key, name) => journey.set(String(key), name));
@@ -483,5 +496,5 @@ on('news', async (id) => {
   const failed = [], pull = async (f) => (await Promise.all(f.map(([n, u]) => get(u, 'text').then((x) => NW.parse(x, n)).catch(() => { failed.push(n); return []; })))).flat(); let items = NW.FEEDS[id] ? await pull(NW.FEEDS[id]) : [];
   if (!NW.FEEDS[id] || (NW.WORDS[id] && items.length < 6)) items.push(...(await pull(NW.FEEDS.all)).filter((x) => NW.WORDS[id].test(x.title)));
   if (id === 'steam') for (const g of lib.topSteam()) items.push(...(await get(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${+g.id}&count=3&maxlength=1`).then((j) => NW.steamGame(j, g.name)).catch(() => [])));
-  const seen = new Set(); items = items.filter((x) => linkAllowed(x.link) && !seen.has(x.link) && seen.add(x.link)).sort((a, b) => b.date - a.date).slice(0, 40); const r = { at: Date.now(), items, failed: [...new Set(failed)], names: NW.NAMES }; if (items.length) news[id] = r; return r;
+  const seen = new Set(); items = items.filter((x) => linkAllowed(x.link) && !seen.has(x.link) && seen.add(x.link)).sort((a, b) => b.date - a.date).slice(0, 40); const r = { at: Date.now(), items, failed: [...new Set(failed)], names: NW.NAMES }; if (items.length) { news[id] = r; const all = load('news.json', {}); all[id] = { at: r.at, items: r.items }; save('news.json', all); return r; } const old = load('news.json', {})[id]; return old && Array.isArray(old.items) ? { ...r, items: old.items, saved: old.at } : r;
 });

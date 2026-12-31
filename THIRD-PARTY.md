@@ -8,7 +8,7 @@
 - Oxanium and Barlow fonts (SIL Open Font License 1.1).
 - Part scores and typical prices: Tom's Hardware GPU and CPU hierarchies and best graphics cards list, October 2026. Older parts are RigScout estimates.
 - Virus scans: Microsoft Defender Antivirus, part of Windows. Overclocking: NVIDIA Management Library, installed with NVIDIA's driver. Neither is included with RigScout.
-- Community server: Supabase, using supabase-js (MIT). Avatars and emotes were made for RigScout with art/avatars.js and art/emotes.js. Standard emoji are drawn by Windows and are not included.
+- Community server: Supabase, using supabase-js (MIT). Avatars and emotes were made for RigScout with art/avatars.js and art/emotes.js. The Portraits avatars were made for RigScout with Runway (Seedream 5.0 Pro, an AI image tool) from original descriptions, which Runway's terms let RigScout use commercially. Standard emoji are drawn by Windows and are not included.
 - Discord and Ko-fi are separate services with their own terms. RigScout is not run or endorsed by either.
 - News: public feeds of the sites named beside each headline. RigScout shows only the headline and a link.
 - Achievement rarity: public Steam global achievement figures.
@@ -18,3 +18,8 @@
 - Game requirements and prices: Steam store. Deals: Tom's Hardware and Slickdeals public RSS feeds.
 
 RigScout is not affiliated with or endorsed by any company named in the app. Product names belong to their owners.
+
+## Offline databases
+- **Error codes** in `src/data/codes.json.gz` come from Microsoft Learn (windows-driver-docs and win32), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were shortened and put in one file.
+- **Device names** come from [pci.ids](https://pci-ids.ucw.cz) and [usb.ids](http://www.linux-usb.org/usb-ids.html), used under the 3-clause BSD license.
+- **Controller names** come from [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB), zlib license.
