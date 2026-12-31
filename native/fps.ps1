@@ -11,5 +11,14 @@ if ($Action -eq 'check') {
   @{ admin = $admin; now = ($admin -or $live); member = $member; sid = $me.User.Value } | ConvertTo-Json -Compress; exit 0
 }
 if (-not $Sid) { exit 2 }
-try { if ($Action -eq 'allow') { Add-LocalGroupMember -SID $group -Member (New-Object Security.Principal.SecurityIdentifier $Sid) } else { Remove-LocalGroupMember -SID $group -Member (New-Object Security.Principal.SecurityIdentifier $Sid) } } catch { if ($_.FullyQualifiedErrorId -notmatch 'MemberExists|MemberNotFound') { exit 3 } }
+# Asks Windows directly by account number, which works in every language and for Microsoft accounts.
+try {
+  $name = (New-Object Security.Principal.SecurityIdentifier $group).Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]
+  $g = [ADSI]"WinNT://$env:COMPUTERNAME/$name,group"
+  if ($Action -eq 'allow') { $g.Add("WinNT://$Sid") } else { $g.Remove("WinNT://$Sid") }
+} catch {
+  # 0x80070562 already a member, 0x80070561 not a member. Either way the wish is granted.
+  $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }
+  if ($e.HResult -notin -2147023518, -2147023519) { [Console]::Error.WriteLine($e.Message); exit 3 }
+}
 exit 0
