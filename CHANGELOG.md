@@ -2,9 +2,13 @@
 
 ## 6.0.0
 - **Friends page:** see which Steam and Xbox friends are online, what they are playing and on what. Message them, or press **Play it too** if you have the same game. Join someone's accounts into one friend, star your favorites, and add friends from other services by name.
-- **Achievements:** 308 to earn across Steam, Xbox, every other launcher and 52 popular games, with rarity taken live from Steam. Earn points, climb 100 levels and unlock 30 avatars.
+- **Achievements for every game:** 22 for each game you play, on any store, however new it is, plus 198 across your platforms and PC. Rarity comes live from Steam. Search any game to see its set, climb 500 levels, and share your best as a picture.
+- **106 avatars:** creatures, nerds, original anime-style characters, animals and six for supporters. 19 are free and the rest are earned.
 - **News** for each platform, on its own page and in each store's panel.
-- **Community (opening soon):** a private profile tied to your email, channels, friends, a leaderboard, private messages only the two of you can read, and Online, Do not disturb or Invisible.
+- **Community (opening soon):** a private profile tied to your email, channels, friends, a leaderboard, and Online, Do not disturb or Invisible. Private messages can only be read by the two of you, and can disappear after an hour, a day or a week.
+- **A chat keyboard that is yours:** emoji, 40 emotes to unlock, 11 looks, and a row of your own keys and phrases.
+- **Discord (opening soon):** link your account, talk to friends there with one press, and show what you play.
+- **Hide private messages from screen capture,** so they never appear on a stream or recording.
 - **More game pictures:** better matching for games outside Steam, GOG's own art, and the game's icon when no cover exists.
 - **Security page:** run quick, full, file or folder virus scans with the Microsoft Defender engine already in Windows, and see your protection in plain English. It also flags programs that start by themselves and look suspicious.
 - **Performance modes:** Performance (80 to 100% processor speed), Balanced and Economy, one click away on every page. RigScout can switch to Performance by itself while you play.

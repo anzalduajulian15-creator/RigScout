@@ -18,8 +18,9 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Library | Every installed game from Steam, Xbox, Epic, GOG, Ubisoft, EA, Battle.net and Riot, with its own background, a Play button, your results and saved sessions, plus a gamer card to share |
 | Friends | Steam and Xbox friends in one list: who is online, what they are playing and on what |
 | News | Headlines for each platform, opened on the site that wrote them |
-| Achievements | 308 achievements across every platform, with live rarity from Steam, 100 levels and 30 avatars to unlock |
-| Community | Optional: a profile, channels, a leaderboard, and private messages only the two of you can read. You must be 13 or older |
+| Achievements | A set of 22 for every game you play, on any store, plus 198 more. Live rarity from Steam, 500 levels, and 100 avatars to collect |
+| Discord | Link your account, talk to friends there with one press, and show what you play |
+| Community | Optional: a profile, a chat keyboard you set up yourself, 40 emotes, channels, a leaderboard, and private messages only the two of you can read. You must be 13 or older |
 | Security | Virus scans using the Microsoft Defender engine built into Windows, a check of your protection, and a look at programs that start by themselves |
 | Performance | Performance, Balanced and Economy modes, and a small overclock for NVIDIA cards (beta) |
 | Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints such as stutter, crashes or a black screen |
@@ -37,6 +38,10 @@ Windows may warn about an unknown publisher because the installer is not code-si
 ![The library with a gamer card and a panel for each store](docs/library.png)
 
 ![A game's page with its background, Play button and results](docs/game.png)
+
+![The achievements page with a level and a set for each game](docs/achievements.png)
+
+![A chat channel with the emote keyboard open](docs/community.png)
 
 ![The planner comparing a sample PC with a new graphics card](docs/planner.png)
 
@@ -82,4 +87,8 @@ Found a part it does not recognise, or a wrong estimate? [Open an issue](https:/
 
 ## License
 
-[MIT](LICENSE.txt). Third-party software and data are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+The code is open source under the [MIT License](LICENSE.txt). The RigScout name, logo, avatars and emotes are not: see [ART-LICENSE.md](ART-LICENSE.md). Parts made by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+
+## Support RigScout
+
+RigScout is free and has no ads. If it helped you, you can [chip in on Ko-fi](https://ko-fi.com/juliananzaldua), star this page, or tell a friend.

@@ -21,6 +21,10 @@ Only the newest version gets fixes.
 | Stolen community passwords | There are none. You sign in with a code sent to your email, and the sign-in is stored encrypted by Windows |
 | Someone reading private messages | They are encrypted on your PC (X25519 and AES-256-GCM). The server only holds locked text. RigScout warns you before sending if a friend's key changes, and **Check key** lets you compare numbers |
 | Players reading or changing each other's data | The database refuses every direct change. A short list of checked actions is the only way in, each with limits on speed and size. The rules are public in `server/` |
+| Someone claiming another person's Discord | Discord itself confirms who you are on its own page. RigScout checks that answer on its server and then forgets the sign-in |
+| Fake supporter payments | Payment notes are accepted only with Ko-fi's secret, and each one counts once |
+| Giving away a recovery code | Messages that contain one are refused, in channels and in private |
+| Private messages on a stream | An option turns the window black in screenshots and recordings while Messages is open. Messages can also disappear by themselves |
 | Harmful chat | Messages are plain text, only links to known gaming sites are accepted, only friends can message you, and anyone can be blocked or reported |
 | A tampered download | Each release has a SHA-256 checksum and a signed record of the exact code and build it came from. Check it with `gh attestation verify RigScout-Setup.exe --repo anzalduajulian15-creator/RigScout` |
 

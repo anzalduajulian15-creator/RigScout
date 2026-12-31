@@ -1,7 +1,7 @@
 // The game library: finds games, starts them, records each session, and keeps the gamer card.
 const { shell, dialog, nativeImage, protocol, safeStorage } = require('electron');
 const { spawn, execFile } = require('child_process'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const L = require('./lib/library'), A = require('./lib/analyze'), { readCapped } = require('./lib/guard'), X = require('./lib/xbox'), FR = require('./lib/friends');
+const L = require('./lib/library'), A = require('./lib/analyze'), { readCapped } = require('./lib/guard'), TL = require('./lib/tally'), GS = require('./lib/gameset'), X = require('./lib/xbox'), FR = require('./lib/friends');
 const SYS = process.env.SystemRoot || 'C:\\Windows';
 
 module.exports = function makeLibrary(x) {
@@ -9,6 +9,7 @@ module.exports = function makeLibrary(x) {
   const artDir = path.join(app.getPath('userData'), 'art'), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
   let level = null, signing = null, games = null, stores = [], errors = [], found = 0, busy = null, me = null, times = {}, ach = {}, playing = null, watcher = null, watched = '';
   let plays = DEMO ? demo.plays : load('plays.json', []), xbox = DEMO ? demo.xbox : load('xbox.json', null);
+  let tally = DEMO ? {} : load('tally.json', null);
   const keyOf = (g) => g.store + ':' + g.id, byKey = (k) => (games || []).find((g) => keyOf(g) === k), mine = () => prefs.mine || [];
   const steamRoot = () => (x.rig() && x.rig().steamPath ? path.normalize(x.rig().steamPath) : null);
 
@@ -99,10 +100,12 @@ module.exports = function makeLibrary(x) {
     return { name: g.name };
   }
   function begin(g) { x.onGame(true); playing = { g, at: Date.now(), seen: [] }; if (x.settings().overlayPlay && !x.overlayOn()) { playing.overlay = true; x.toggleOverlay(); } send('playing', { key: keyOf(g), name: g.name, at: playing.at }); }
+  // Totals start from the sessions already saved, then grow with each new one.
+  function counted() { if (!tally) { tally = TL.from(plays.slice(1), (k) => (byKey(k) || {}).name); } return tally; }
   function end() {
     if (!playing) return; const p = playing; playing = null; x.onGame(false); if (p.overlay && x.overlayOn()) x.toggleOverlay(); send('playing', null);
     if (Date.now() - p.at < 6e4) return;
-    plays = [L.sessionRow(keyOf(p.g), p.at, Date.now(), p.seen.length, A.judgeSession(p.seen)), ...plays].slice(0, 1000); save('plays.json', plays); if (!DEMO) readSteam(); send('library-changed');
+    plays = [L.sessionRow(keyOf(p.g), p.at, Date.now(), p.seen.length, A.judgeSession(p.seen)), ...plays].slice(0, 1000); save('plays.json', plays); if (!DEMO) { counted(); TL.add(tally, keyOf(p.g), p.g.name, p.at, plays[0].mins); save('tally.json', tally); } if (!DEMO) readSteam(); send('library-changed');
   }
   function watch() {
     const list = x.settings().trackPlay && process.platform === 'win32' && !DEMO ? games.filter((g) => g.dir).map((g) => ({ g, dir: g.dir })) : [], sig = JSON.stringify(list.map((y) => y.dir)); if (sig === watched) return;
@@ -189,13 +192,20 @@ module.exports = function makeLibrary(x) {
       await readXbox(key); prefs.xboxKey = safeStorage.encryptString(key).toString('base64'); savePrefs();
     },
     xboxFriends, friendBase, signIn, signCancel() { if (signing) signing.off = true; signing = null; },
-    forget() { plays = []; save('plays.json', plays); },
+    forget() { plays = []; save('plays.json', plays); tally = {}; save('tally.json', tally); },
     cardData(res) { const c = card(), rows = (games || []).map((g) => row(g, res)).sort((a, b) => b.mins - a.mins); return { ...c, top: rows.slice(0, 4).filter((r) => r.mins).map((r) => ({ name: r.name, hours: hours(r.mins), cover: r.cover, store: L.STORES[r.store] })), bg: rows[0] ? rows[0].bg : [], games: rows.length }; },
-    now: () => (playing ? { name: playing.g.name, store: playing.g.store } : null),
+    now: () => (playing ? { name: playing.g.name, store: playing.g.store, at: playing.at } : null),
     // Everything the achievements need to know, counted from what is on this PC.
     facts() {
-      const val = Object.values, by = (f) => { const m = new Map(); for (const p of plays) { const d = new Date(p.at).toDateString(); if (!m.has(d)) m.set(d, new Set()); m.get(d).add(f(p)); } return [...m.values()].reduce((n, s) => Math.max(n, s.size), 0); }, mins = (s) => Math.floor(plays.filter((p) => p.id.startsWith(s + ':')).reduce((n, p) => n + p.mins, 0) / 60), endHour = (p) => new Date(p.at + p.mins * 6e4).getHours(), T = xbox ? xbox.titles : [];
-      return { steamId: me && !DEMO ? me.id : null, steamGames: Object.entries(ach).map(([id, a]) => ({ id, got: a.got, of: a.of })), stats: { steamAch: val(ach).reduce((n, a) => n + a.got, 0), steamHours: Math.floor(val(times).reduce((n, t) => n + t.mins, 0) / 60), steamPlayed: val(times).filter((t) => t.mins > 0).length, steamPerfect: val(ach).filter((a) => a.of > 1 && a.got === a.of).length, steamLevel: level || 0, gamerscore: xbox ? xbox.score : 0, xboxPlayed: T.length, xboxFull: T.filter((t) => t.max > 0 && t.score >= t.max).length, ...Object.fromEntries(Object.keys(L.STORES).map((s) => ['h_' + s, mins(s)])), sessions: plays.length, stores: new Set((games || []).map((g) => g.store)).size, installed: (games || []).length, days: new Set(plays.map((p) => new Date(p.at).toDateString())).size, longest: plays.reduce((n, p) => Math.max(n, p.mins), 0), night: plays.filter((p) => endHour(p) >= 2 && endHour(p) < 5).length, early: plays.filter((p) => { const h = new Date(p.at).getHours(); return h >= 5 && h < 8; }).length, coolRun: plays.filter((p) => p.mins >= 60 && p.gpuTemp != null && p.gpuTemp < 65).length, fullTilt: plays.filter((p) => p.mins >= 60 && p.gpuLoad >= 95).length, dayGames: by((p) => p.id), dayStores: by((p) => p.id.split(':')[0]), backgrounds: Object.keys(prefs.bgv || {}).length } };
+      if (!tally) tally = DEMO ? demo.tally || {} : TL.from(plays, (k) => (byKey(k) || {}).name); const total = tally['*'] || {}, sets = new Map(), put = (key, o) => { if (!key) return; const y = sets.get(key) || { key, name: '', hours: 0, days: 0, longest: 0 }; for (const [k, v] of Object.entries(o)) if (v != null && v !== '') y[k] = typeof v === 'number' ? Math.max(y[k] || 0, v) : v; sets.set(key, y); };
+      const nameSteam = (id) => ((games || []).find((g) => g.store === 'steam' && g.id === id) || {}).name || (tally['steam:' + id] || {}).name || '';
+      for (const [id, t] of Object.entries(times)) if (t.mins > 0) put('s' + id, { appid: id, name: nameSteam(id), hours: t.mins / 60 });
+      for (const [id, a] of Object.entries(ach)) if (a.of > 0) put('s' + id, { appid: id, name: nameSteam(id), pct: Math.floor(a.got / a.of * 100) });
+      for (const t of xbox ? xbox.titles : []) put(GS.keyOf({ name: t.name }), { name: t.name, ...(t.max > 0 ? { pct: Math.floor(t.score / t.max * 100) } : {}) });
+      for (const g of games || []) put(g.store === 'steam' ? 's' + g.id : GS.keyOf({ name: g.name }), { name: g.name, ...(g.store === 'steam' ? { appid: g.id } : {}) });
+      for (const [k, t] of Object.entries(tally)) if (k !== '*') put(k.startsWith('steam:') ? 's' + k.slice(6) : GS.keyOf({ name: t.name }), { name: t.name, days: t.days, longest: t.longest / 60, hours: t.mins / 60 });
+      const val = Object.values, by = (f) => { const m = new Map(); for (const p of plays) { const d = new Date(p.at).toDateString(); if (!m.has(d)) m.set(d, new Set()); m.get(d).add(f(p)); } return [...m.values()].reduce((n, s) => Math.max(n, s.size), 0); }, mins = (s) => Math.floor(Object.entries(tally).filter(([k]) => k.startsWith(s + ':')).reduce((n, [, t]) => n + t.mins, 0) / 60), endHour = (p) => new Date(p.at + p.mins * 6e4).getHours(), T = xbox ? xbox.titles : [];
+      return { games: [...sets.values()].filter((g) => GS.KEY.test(g.key)), steamId: me && !DEMO ? me.id : null, steamGames: Object.entries(ach).map(([id, a]) => ({ id, got: a.got, of: a.of })), stats: { steamAch: val(ach).reduce((n, a) => n + a.got, 0), steamHours: Math.floor(val(times).reduce((n, t) => n + t.mins, 0) / 60), steamPlayed: val(times).filter((t) => t.mins > 0).length, steamPerfect: val(ach).filter((a) => a.of > 1 && a.got === a.of).length, steamLevel: level || 0, gamerscore: xbox ? xbox.score : 0, xboxPlayed: T.length, xboxFull: T.filter((t) => t.max > 0 && t.score >= t.max).length, ...Object.fromEntries(Object.keys(L.STORES).map((s) => ['h_' + s, mins(s)])), sessions: Math.max(plays.length, total.plays || 0), stores: new Set((games || []).map((g) => g.store)).size, installed: (games || []).length, days: Math.max(total.days || 0, new Set(plays.map((p) => new Date(p.at).toDateString())).size), longest: plays.reduce((n, p) => Math.max(n, p.mins), total.longest || 0), night: plays.filter((p) => endHour(p) >= 2 && endHour(p) < 5).length, early: plays.filter((p) => { const h = new Date(p.at).getHours(); return h >= 5 && h < 8; }).length, coolRun: plays.filter((p) => p.mins >= 60 && p.gpuTemp != null && p.gpuTemp < 65).length, fullTilt: plays.filter((p) => p.mins >= 60 && p.gpuLoad >= 95).length, dayGames: by((p) => p.id), dayStores: by((p) => p.id.split(':')[0]), backgrounds: Object.keys(prefs.bgv || {}).length } };
     },
     topSteam: () => Object.entries(times).sort((a, b) => b[1].last - a[1].last).map(([id]) => ({ id, name: ((games || []).find((g) => g.store === 'steam' && g.id === id) || {}).name })).filter((g) => g.name).slice(0, 4),
     stop() { end(); if (watcher) watcher.kill(); },

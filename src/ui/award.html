@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'">
+<style>
+@font-face { font-family: Oxanium; src: url(fonts/oxanium.woff2); font-weight: 200 800; } @font-face { font-family: Barlow; src: url(fonts/barlow-500.woff2); font-weight: 500; } @font-face { font-family: Barlow; src: url(fonts/barlow-600.woff2); font-weight: 600; }
+* { box-sizing: border-box; } body { margin: 0; width: 1200px; height: 675px; overflow: hidden; background: var(--c); color: #150f3b; font: 500 28px/1.3 Barlow, sans-serif; position: relative; }
+body.bronze { --c: #e9a56e; } body.silver { --c: #cfd8ea; } body.gold { --c: #ffcf3d; } body.platinum { --c: #7fe9ff; }
+svg.big { position: absolute; right: -30px; top: 20px; width: 560px; height: 560px; color: #150f3b; opacity: .94; } #main { position: absolute; left: 64px; top: 58px; width: 660px; } #tier { font-weight: 600; font-size: 27px; } h1 { font: 800 82px/1 Oxanium; margin: 12px 0 18px; overflow-wrap: anywhere; } #game { font: 700 34px/1.2 Oxanium; margin-bottom: 8px; } #text { font-size: 30px; } #rare { display: inline-block; background: #150f3b; color: #fff; border-radius: 9px; padding: 9px 20px; margin-top: 26px; font-weight: 600; font-size: 26px; } #rare:empty { display: none; }
+#foot { position: absolute; left: 0; right: 0; bottom: 0; height: 128px; background: #150f3b; color: #fff; display: flex; align-items: center; gap: 22px; padding: 0 64px; } #foot img { width: 88px; height: 88px; border-radius: 14px; } #who { font: 700 31px/1.15 Oxanium; } #lvl { color: #c3bcf0; font-size: 23px; } #site { margin-left: auto; text-align: right; font-size: 22px; color: #c3bcf0; } #site b { display: block; color: #fff; font: 800 30px Oxanium; }
+</style></head>
+<body><svg class="big" viewBox="0 0 40 40"><path d="M11 6h18v9c0 7-4 11-9 11s-9-4-9-11z" fill="currentColor"/><path d="M11 9H5c0 7 3 9 7 10M29 9h6c0 7-3 9-7 10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M18 25h4v5h5v4H13v-4h5z" fill="currentColor"/></svg>
+<div id="main"><div id="tier"></div><h1 id="name"></h1><div id="game"></div><div id="text"></div><div id="rare"></div></div><div id="foot"><img id="pic" alt=""><div><div id="who"></div><div id="lvl"></div></div><div id="site"><b>RigScout</b><span id="url"></span></div></div><script src="award.js"></script></body></html>
