@@ -10,6 +10,6 @@ static class P {
     int hr = D3D11CreateDeviceAndSwapChain(IntPtr.Zero, 5, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, ref d, out swap, out dev, out lv, out ctx);
     if (hr != 0) { f.Text = "No Direct3D " + hr.ToString("x"); while (clock.ElapsedMilliseconds < 80000) { Application.DoEvents(); Thread.Sleep(50); } return; }
     var show = (Present)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(swap), 8 * IntPtr.Size), typeof(Present));
-    long n = 0; while (clock.ElapsedMilliseconds < 80000 && !f.IsDisposed) { show(swap, 0, 0); Application.DoEvents(); n++; while (clock.ElapsedMilliseconds < n * 1000 / 60) Thread.Sleep(1); }
+    long n = 0; int last = 1; while (clock.ElapsedMilliseconds < 80000 && !f.IsDisposed) { int r = show(swap, 0, 0); if (r != last || n % 60 == 0) { last = r; f.Text = "present " + r.ToString("x") + " n " + n; } Application.DoEvents(); n++; while (clock.ElapsedMilliseconds < n * 1000 / 60) Thread.Sleep(1); }
   }
 }
