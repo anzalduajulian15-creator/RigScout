@@ -8,7 +8,7 @@
 - **Keeps track of Bluetooth:** battery, how long it lasts, and how often each device drops out.
 - **Find out why the internet fails:** RigScout checks every link from your PC to your provider, names the one that broke, shows the proof, and fixes many with one press.
 - **Look up any error code:** over 3,000 Windows, blue screen, graphics and device codes, explained without internet.
-- **19 new portrait avatars:** detailed, grown-up characters in a painted anime style, from Neon Duchess to Frostbeard. Five are free from the start.
+- **31 new portrait avatars:** detailed, grown-up characters in a painted anime style, from Neon Duchess to Final Form. Seven are free from the start.
 - **Pictures for your games:** see screenshots on each game's page, in the shop and in Can I run it.
 - **Age ratings that match RigScout:** RigScout is for 13 and up, so games rated higher stay hidden, with their pictures, until you say you are 18 or older. Adults-only games never appear.
 - **Your avatar on your player card,** driver ages that agree on every page, and tidier game cards.
