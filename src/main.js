@@ -17,7 +17,7 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 // Write beside the old file, then swap, so a crash cannot leave half a file and a planted link is replaced instead of followed.
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
-let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, services = null;
+let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
 let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false;
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
@@ -33,7 +33,7 @@ else {
 }
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
-app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (care) care.stop(); if (talk) talk.close(); if (sensorProc) sensorProc.kill(); });
+app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (care) care.stop(); if (talk) talk.close(); if (disc) disc.stop(); if (sensorProc) sensorProc.kill(); });
 
 function start() {
   steamCache = load('steam.json', {}); prefs = load('prefs.json', {}); history = DEMO ? require('./lib/demo').history : load('history.json', []);
@@ -42,8 +42,9 @@ function start() {
   care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
   lib = require('./library')({ onGame: (on) => care.power.game(on), xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
-  talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
-  journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', friends: () => talk.friendCount(), claim: (ids) => talk.claim(ids), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
+  talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', mayUse: (...a) => journey.mayUse(...a), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
+  journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', talk: () => talk.counts(), claim: (...a) => talk.claim(...a), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
+  disc = require('./discord')({ fetch: (u, o) => net.fetch(u, { ...o, credentials: 'omit', signal: AbortSignal.timeout(15000) }), open: (u) => shell.openExternal(u), cfg: async () => (await online()).discord, playing: () => lib.now(), enabled: () => talk.showOnDiscord() && (prefs.community || {}).status !== 'offline' }); if (!DEMO) disc.start();
   if (!DEMO) { online().then(() => talk.start()).catch(() => {}); if (process.env.RIGSCOUT_TEST !== '1') setTimeout(() => journey.look().catch(() => {}), 45000); setInterval(() => { try { journey.check(); } catch { /* next time */ } }, 5 * 6e4); }
   vpn = require('./vpn')({ prefs, savePrefs, send, get, PS, psArgs, DEMO, closeSockets: () => webSession.defaultSession.closeAllConnections() });
   Menu.setApplicationMenu(null);
@@ -332,7 +333,7 @@ async function selfTest() {
 on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });
 // The support link lives in the repository, so it can be added later without a new version. Empty means no button.
 // It also holds the public ID that Microsoft gives RigScout for Xbox sign-in.
-async function online() { if (!services) { if (DEMO) services = { url: null, xbox: null, talk: true }; else { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`); services = { url: supportLink(j.url), xbox: isId(j.xbox) ? j.xbox : null, talk: j.community === true }; } } return services; }
+async function online() { if (!services) { if (DEMO) services = { url: 'https://ko-fi.com/juliananzaldua', xbox: null, talk: true, discord: { client: '1', server: '1', invite: 'https://discord.gg/rigscout' } }; else { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`); services = { url: supportLink(j.url), xbox: isId(j.xbox) ? j.xbox : null, talk: j.community === true, discord: j.discord && typeof j.discord === 'object' ? { client: /^\d{15,22}$/.test(j.discord.client) ? j.discord.client : null, server: /^\d{15,22}$/.test(j.discord.server) ? j.discord.server : null, invite: /^https:\/\/discord\.gg\/[A-Za-z0-9-]{2,30}$/.test(j.discord.invite) ? j.discord.invite : null } : null }; } } return services; }
 on('support', async () => (await online()).url);
 
 // ---- Internet ----
@@ -429,9 +430,21 @@ on('friends-remove', (k) => friends.remove(k));
 on('friends-message', (k) => friends.message(k));
 
 // ---- Community, achievements and news ----
-for (const [ch, fn] of Object.entries({ status: 'status', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct' })) on('c-' + ch, (...a) => talk[fn](...a));
+for (const [ch, fn] of Object.entries({ status: 'status', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct', 'mod-pause': 'modPause', 'mod-history': 'modHistory', keyboard: 'keyboard', shield: 'shield', vanish: 'vanish', support: 'checkSupport', 'discord-off': 'unlinkDiscord', 'discord-show': 'showOnDiscord' })) on('c-' + ch, (...a) => talk[fn](...a));
 on('c-export', async () => { const d = await talk.exportMe(); return saveAs('My RigScout data.json', 'json', 'Data', JSON.stringify(d, null, 2)); });
-on('journey', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); journey.check(); if (process.env.RIGSCOUT_TEST !== '1') journey.look().catch(() => {}); } return journey.view(await Promise.resolve(talk.stats()).catch(() => null)); });
+on('journey', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); journey.check(); if (process.env.RIGSCOUT_TEST !== '1') journey.look().catch(() => {}); } return journey.view({ ...((await Promise.resolve(talk.stats()).catch(() => null)) || {}), supporter: talk.supporter() }); });
+on('journey-set', (key, name) => journey.set(String(key), name));
+on('journey-find', (q) => journey.find(q));
+on('journey-share', async (id) => { const v = journey.view(null), a = [...v.list, ...v.best, ...v.recent].find((x) => x.id === id && x.at); if (!a) throw new Error('Earn it first, then show it off.'); const c = talk.status(), me = c.me; return shoot('award.html', { name: a.name, text: a.text, tier: a.tier, xp: a.xp, game: a.game || null, world: a.world, who: me ? me.name : lib.cardData('1080p').name, avatar: me ? me.avatar : 'a01', level: v.level, rank: v.rank, url: `github.com/${REPO}` }); });
+// ---- Discord ----
+on('discord', async () => { const c = (await online()).discord; return { ready: !!(c && c.client), invite: !!(c && c.invite), server: DEMO ? require('./lib/demo').discordServer : c && process.env.RIGSCOUT_TEST !== '1' ? await disc.server().catch(() => null) : null }; });
+on('discord-link', async () => { const t = await disc.pass(); try { return await talk.linkDiscord(t); } finally { disc.forget(t); } });
+on('discord-cancel', () => disc.cancel());
+// These open Discord itself. The address is always built here from a checked number, never taken from a message.
+on('discord-talk', (id) => { const d = talk.friendDiscord(String(id)); if (!disc.isId(d)) throw new Error('They have not linked Discord.'); if (DEMO) return true; return shell.openExternal('https://discord.com/users/' + d); });
+on('discord-join', async () => { const c = (await online()).discord; if (!c || !c.invite) throw new Error('The RigScout server on Discord is not open yet.'); return shell.openExternal(c.invite); });
+// Hides the window from screen sharing, recording and screenshots while private messages are open.
+on('shield', (on2) => { if (win) win.setContentProtection(!!on2 && talk.shielded()); return true; });
 const news = {}, NW = require('./lib/news');
 on('news', async (id) => {
   if (process.env.RIGSCOUT_TEST === '1') return { items: [], failed: [], names: NW.NAMES };

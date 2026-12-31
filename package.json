@@ -19,6 +19,7 @@
       "src/**/*",
       "package.json",
       "LICENSE.txt",
+      "ART-LICENSE.md",
       "THIRD-PARTY.md"
     ],
     "extraResources": [
