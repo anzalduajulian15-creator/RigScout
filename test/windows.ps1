@@ -154,3 +154,9 @@ Add-Type -OutputAssembly 'C:\RigScoutTest\FallsOver.exe' -OutputType ConsoleAppl
 $cs = @(); if (Test-Path 'C:\RigScoutTest\FallsOver.exe') { Start-Process 'C:\RigScoutTest\FallsOver.exe' -Wait -WindowStyle Hidden; Start-Sleep 8 }
 $cr = RunScript 'crashes.ps1' @(); $cr.Substring(0, [math]::Min(900, $cr.Length)); $cs = @(($cr | ConvertFrom-Json).apps); Check ($null -ne ($cr | ConvertFrom-Json).apps -and -not ($cr | ConvertFrom-Json).errors) 'crash records are read'
 if ($cs | Where-Object { $_.app -match 'FallsOver' }) { 'ok  a real crash is found' } else { 'note  Windows wrote no record of the test crash on this machine' }
+
+# TV mode: screens are read, a size the screen offers is set and put back, and one it lacks is refused.
+$d = RunScript 'display.ps1' @('-Action', 'list'); $d; $dj = $d | ConvertFrom-Json; Check (-not $dj.error -and @($dj.sizes).Count -gt 0 -and $dj.now[0] -gt 0) 'screens and their sizes are read'
+$no = RunScript 'display.ps1' @('-Action', 'set', '-W', '1234', '-H', '567') | ConvertFrom-Json; Check (-not $no.done -and $no.now[0] -eq $dj.now[0]) 'a size the screen lacks is refused'
+$other = @($dj.sizes | Where-Object { $_ -ne ('{0}x{1}' -f $dj.now[0], $dj.now[1]) })[0]
+if ($other) { $wh = $other -split 'x'; $up = RunScript 'display.ps1' @('-Action', 'set', '-W', $wh[0], '-H', $wh[1]) | ConvertFrom-Json; "changed to $($up.now -join ' ') code $($up.code)"; $back = RunScript 'display.ps1' @('-Action', 'reset') | ConvertFrom-Json; "back to $($back.now -join ' ')"; Check ($back.now[0] -eq $dj.now[0] -and $back.now[1] -eq $dj.now[1]) 'the screen goes back to how it was'; if ($up.done) { Check ($up.now[0] -eq [int]$wh[0]) 'the screen size changes' } else { 'note  this machine does not let a program change its screen' } }

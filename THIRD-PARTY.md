@@ -8,14 +8,18 @@
 - Oxanium and Barlow fonts (SIL Open Font License 1.1).
 - Part scores and typical prices: Tom's Hardware GPU and CPU hierarchies and best graphics cards list, October 2026. Older parts are RigScout estimates.
 - Virus scans: Microsoft Defender Antivirus, part of Windows. Overclocking: NVIDIA Management Library, installed with NVIDIA's driver. Neither is included with RigScout.
-- Community server: Supabase, using supabase-js (MIT). Avatars and emotes were made for RigScout with art/avatars.js and art/emotes.js. The Portraits avatars were made for RigScout with Runway (Seedream 5.0 Pro, an AI image tool) from original descriptions, which Runway's terms let RigScout use commercially. Standard emoji are drawn by Windows and are not included.
+- Community server: Supabase, using supabase-js (MIT). Avatars and emotes were made for RigScout with art/avatars.js and art/emotes.js. The Portraits and Powers avatars, and the covers for games that share no picture, were made for RigScout with Runway (Seedream 5.0 Pro, an AI image tool) from original descriptions, which Runway's terms let RigScout use commercially. Standard emoji are drawn by Windows and are not included.
 - Discord and Ko-fi are separate services with their own terms. RigScout is not run or endorsed by either.
 - News: public feeds of the sites named beside each headline. RigScout shows only the headline and a link.
 - Achievement rarity: public Steam global achievement figures.
 - Service names and colors identify the services. No logos are used.
+- Backgrounds were drawn for RigScout with tools/scenes.js. Typing sounds are made by code, not recorded.
+- Shared videos play in YouTube's and Twitch's own players, under their terms. Friend streams use Cloudflare's public STUN service to find a direct path. Keyboard lights use the open HID LampArray standard.
 - Game pictures: read from Steam's files on your PC or loaded from Steam. None are included with RigScout. They belong to their publishers.
 - VPN: Cloudflare WARP is a separate program by Cloudflare, installed by you under its own terms. Xbox Gamerscore: xbl.io, an independent service not run by Microsoft.
 - Game requirements and prices: Steam store. Deals: Tom's Hardware and Slickdeals public RSS feeds.
+
+RigScout isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. No Riot art or logos are used.
 
 RigScout is not affiliated with or endorsed by any company named in the app. Product names belong to their owners.
 

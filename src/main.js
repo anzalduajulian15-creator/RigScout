@@ -20,7 +20,7 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
 let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
-let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null, shop, ages = null;
+let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null, shop, ages = null, looks = null, player = null, stream = null, tv = null;
 const win0 = [];
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
@@ -36,7 +36,7 @@ else {
 }
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
-app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (care) care.stop(); if (talk) talk.close(); if (disc) disc.stop(); if (sensorProc) sensorProc.kill(); });
+app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (care) care.stop(); if (talk) talk.close(); if (disc) disc.stop(); if (stream) stream.stop(); if (tv) tv.stop(); if (sensorProc) sensorProc.kill(); });
 
 function start() {
   steamCache = load('steam.json', {}); prefs = load('prefs.json', {}); history = DEMO ? require('./lib/demo').history : load('history.json', []);
@@ -47,18 +47,20 @@ function start() {
   ages = require('./ages')({ get, load, save, prefs: () => prefs, savePrefs, DEMO }); shop = require('./shop')({ ages, get, load, save, send, DEMO, notify: (...a) => sh.notify(...a), open: (u) => shell.openExternal(u), steamHere: () => !!(rig && rig.steamPath), list: async (force) => (await lib.list(rig ? resOf() : '1080p', force)).games.map((g) => ({ key: g.key, name: g.name, store: g.store })) }); win0.push(() => shop.look().catch(() => {}));
   gear = require('./gear')({ prefs, savePrefs, load, save, send, contacts, notify: (...a) => sh.notify(...a), PS, psArgs, DEMO, steamRoot: () => (rig && rig.steamPath ? path.normalize(rig.steamPath) : null) }); gear.start();
   clips = require('./clips')({ app, prefs, savePrefs, win: () => win, PS, psArgs, DEMO });
-  lib = require('./library')({ onGame: (on) => care.power.game(on), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  tv = require('./tv')({ prefs, savePrefs, win: () => win, send, notify: (...a) => sh.notify(...a), show: () => sh.showWindow(), PS, psArgs, DEMO }); lib = require('./library')({ onGame: (on) => { care.power.game(on); tv.game(on); }, beforePlay: () => tv.ready(), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
-  talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', mayUse: (...a) => journey.mayUse(...a), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
+  talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', onSignal: (from, m) => stream.got(from, m), mayUse: (...a) => journey.mayUse(...a), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
   journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', talk: () => talk.counts(), claim: (...a) => talk.claim(...a), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
   disc = require('./discord')({ fetch: (u, o) => net.fetch(u, { ...o, credentials: 'omit', signal: AbortSignal.timeout(15000) }), open: (u) => shell.openExternal(u), cfg: async () => (await online()).discord, playing: () => lib.now(), enabled: () => talk.showOnDiscord() && (prefs.community || {}).status !== 'offline' }); if (!DEMO) disc.start();
   if (!DEMO) { online().then(() => talk.start()).catch(() => {}); if (process.env.RIGSCOUT_TEST !== '1') setTimeout(() => journey.look().catch(() => {}), 45000); setInterval(() => { try { journey.check(); } catch { /* next time */ } }, 5 * 6e4); }
+  player = require('./player')({ win: () => win, contacts, DEMO }); stream = require('./stream')({ win: () => win, talk: () => talk, send, notify: (...a) => sh.notify(...a), adult: () => ages.adult(), contacts, DEMO });
+  looks = require('./looks')({ prefs, savePrefs, pick: (k, w) => lib.pickArt(k, w), drop: (k) => lib.dropArt(k) });
   vpn = require('./vpn')({ prefs, savePrefs, send, get, PS, psArgs, DEMO, closeSockets: () => webSession.defaultSession.closeAllConnections() });
   Menu.setApplicationMenu(null);
   // Everything is refused, except the microphone while its own test is open in RigScout's own window.
   const ours = (w, p, d) => { try { return !!(win && w === win.webContents && p === 'media' && gear.micOpen() && new URL(w.getURL()).protocol === 'file:' && !([].concat(d.mediaTypes || d.mediaType || []).includes('video'))); } catch { return false; } };
   webSession.defaultSession.setPermissionRequestHandler((w, p, cb, d) => cb(ours(w, p, d || {})));
-  webSession.defaultSession.setPermissionCheckHandler((w, p, _o, d) => ours(w, p, d || {}));
+  webSession.defaultSession.setPermissionCheckHandler((w, p, _o, d) => ours(w, p, d || {}) || (p === 'hid' && !!win && w === win.webContents));
   webSession.defaultSession.webRequest.onBeforeRequest((d, cb) => { contacts.note(d.url); cb({}); });
   win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#1b1547', title: 'RigScout', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
@@ -70,7 +72,10 @@ function start() {
   win.on('close', (e) => { if (sh.settings().tray && !quitting) { e.preventDefault(); win.hide(); } });
   for (const e of ['focus', 'blur', 'show', 'hide', 'minimize', 'restore']) win.on(e, () => setTimeout(pace, 50));
   win.on('closed', () => { win = null; sh.closeOverlay(); });
-  sh.apply(); sh.hotkey();
+  sh.apply(); sh.hotkey(); tv.start();
+  // Lights: only devices that follow the open lighting standard, only from RigScout's own window.
+  const lit = (d) => !!d && [].concat(d.collections || []).some((c) => c.usagePage === 0x59);
+  webSession.defaultSession.setDevicePermissionHandler((d) => d.deviceType === 'hid' && lit(d.device)); webSession.defaultSession.on('select-hid-device', (e, d, cb) => { e.preventDefault(); const x = d.deviceList.find(lit); cb(x ? x.deviceId : null); });
   setInterval(checkWatches, 30 * 6e4); setTimeout(checkWatches, 20000);
   setInterval(() => { if (!DEMO) save('history.json', history); }, 5 * 6e4);
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
@@ -262,7 +267,7 @@ on('clip-show', (id) => clips.show(id));
 on('clip-copy', (id) => clips.copy(id));
 on('clip-remove', (id) => clips.remove(id));
 on('clip-folder', (clear) => clips.folder(!!clear));
-on('big', (yes) => { if (!win) return false; win.setFullScreen(!!yes); win.webContents.setZoomFactor(yes ? 1.3 : 1); return !!yes; });
+on('tv-get', () => tv.state()); on('tv-on', (id, name) => tv.enter(id, name && String(name).slice(0, 60))); on('tv-off', () => tv.leave()); on('tv-set', (c) => tv.set(c || {}));
 on('crashes', () => (DEMO ? explainCrashes(require('./lib/demo').crashes, (p) => p) : new Promise((ok, no) => { if (process.platform !== 'win32') return no(new Error('Only available on Windows.')); execFile(PS, psArgs('crashes.ps1'), { windowsHide: true, maxBuffer: 4e6, timeout: 60000 }, async (e, out) => { let j; try { j = A.normalize(JSON.parse(out.trim().split('\n').pop())); } catch { return no(new Error('Windows did not share its crash records.')); } await lib.list('1080p').catch(() => {}); ok(explainCrashes(j, (p) => lib.nameOf(p))); }); })));
 on('self-use', () => { const m = app.getAppMetrics(), cores = require('os').cpus().length || 1; return { mb: Math.round(m.reduce((n, x) => n + ((x.memory && (x.memory.privateBytes || x.memory.workingSetSize)) || 0), 0) / 1024), cpu: Math.round(m.reduce((n, x) => n + ((x.cpu && x.cpu.percentCPUUsage) || 0), 0) / cores * 10) / 10 }; });
 on('own-psu', (w, old) => { const n = +w; prefs.own = { psu: [350, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200].includes(n) ? n : 0, old: !!old }; savePrefs(); return prefs.own; });
@@ -433,6 +438,10 @@ on('library-rename', (k, n) => lib.rename(K(k), n));
 on('library-remove', (k) => lib.drop(K(k)));
 on('library-forget', () => lib.forget());
 on('card-save', (p) => lib.profile(p || {}));
+on('c-videos', (hub, before) => talk.videos(hub, before)); on('c-video-post', (x) => talk.videoPost(x || {})); on('c-video-like', (id, yes) => talk.videoLike(id, yes)); on('c-video-drop', (id) => talk.videoDrop(id)); on('c-video-report', (id, why) => talk.videoReport(id, why)); on('c-dress', (x) => talk.dress(x || {}));
+on('c-removal', (x) => talk.askRemoval(x || {})); on('c-removal-status', (t) => talk.removalStatus(t)); on('c-mod-removals', () => talk.modRemovals()); on('c-mod-removed', (id, how) => talk.modRemoved(id, how));
+on('video-play', (site, vid, title) => player.play(site, vid, title)); on('stream-host', () => stream.host()); on('stream-watch', (id) => stream.watch(String(id))); on('stream-no', (id) => stream.dismiss(String(id))); on('age-adult', (y, m) => ages.adultOn(y, m));
+on('look-get', () => looks.now()); on('look-set', (c) => looks.set(c)); on('look-own', (slot, clear) => looks.own(String(slot), !!clear));
 on('card-picture', (clear) => lib.picture(!!clear));
 on('card-score', (s) => lib.score(s || {}));
 on('card-score-remove', (i) => lib.dropScore(i));

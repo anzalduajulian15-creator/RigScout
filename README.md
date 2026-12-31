@@ -34,7 +34,9 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Deals | Recent PC part sales, plus a price watch that notifies you |
 | Tune-up | Startup apps, power plan, temporary files, and shortcuts to 14 Windows tools |
 | Speed test | Processor, graphics and drive scores to compare before and after a change |
-| Settings | Five themes, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), running in the background, and big screen for a TV. Works with a controller |
+| Settings | Five themes, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), running in the background, and your own backgrounds |
+| Community | 31 communities, a question of the day, videos and shorts from YouTube and Twitch, private locked messages, profiles with 157 avatars, and streams straight to friends |
+| TV mode | Plug in a TV and RigScout offers to fill it, sets the screen for your game and puts it back after. Works with a controller, with a keyboard on screen |
 
 ![The library with a gamer card and a panel for each store](docs/library.png)
 
@@ -44,7 +46,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 
 ![Avatars on the profile page](docs/avatars.png)
 
-![A chat channel with the emote keyboard open](docs/community.png)
+![The community home with a daily question and new videos](docs/community.png)
 
 ![Live frame rate above temperatures](docs/live.png)
 
@@ -71,7 +73,7 @@ Every build is installed on real Windows and attacked before release. [SECURITY.
 
 ## Privacy
 
-RigScout has no ads or tracking, and your hardware details stay on your PC. An account is optional and only needed for the community. [COMMUNITY.md](COMMUNITY.md) lists what it stores and for how long. It connects to Steam (game requirements and prices), Tom's Hardware and Slickdeals (deal posts), GitHub (new versions and the support link), and Best Buy only if you add your own key. Your game list, sessions and Steam details are read from files on your PC and stay there. To find pictures and requirements, RigScout looks up the names of your games on Steam. Your Steam level comes from your public Steam card. While the Friends page is open, RigScout asks Steam and Xbox which of your friends are online. It keeps their names and when they were last online on this PC, and never what they played. If you sign in to Xbox, you do it on Microsoft's own page. RigScout keeps an encrypted pass that can read your profile and achievements, never your password. If you add an xbl.io key, it is stored encrypted and sent only to xbl.io, an independent site. News comes from the public feeds of Steam, Xbox Wire, PlayStation Blog, Nintendo Life, Epic Games and gaming sites. Achievement rarity is asked from Steam for the games you play, and missing pictures for GOG games from GOG. The VPN page asks Cloudflare which address and country websites see, and checks your ping against Amazon data centers. The internet test runs only when you press the button. It contacts Cloudflare for speed and Amazon data centers for ping, and both see your internet address, as with any website. The live ping, used by the Internet page, the overlay and recordings, contacts Cloudflare once a second.
+RigScout has no ads or tracking, and your hardware details stay on your PC. An account is optional and only needed for the community. Friend streams go straight from one PC to the other. [COMMUNITY.md](COMMUNITY.md) lists what it stores and for how long. It connects to Steam (game requirements and prices), Tom's Hardware and Slickdeals (deal posts), GitHub (new versions and the support link), and Best Buy only if you add your own key. Your game list, sessions and Steam details are read from files on your PC and stay there. To find pictures and requirements, RigScout looks up the names of your games on Steam. Your Steam level comes from your public Steam card. While the Friends page is open, RigScout asks Steam and Xbox which of your friends are online. It keeps their names and when they were last online on this PC, and never what they played. If you sign in to Xbox, you do it on Microsoft's own page. RigScout keeps an encrypted pass that can read your profile and achievements, never your password. If you add an xbl.io key, it is stored encrypted and sent only to xbl.io, an independent site. News comes from the public feeds of Steam, Xbox Wire, PlayStation Blog, Nintendo Life, Epic Games and gaming sites. Achievement rarity is asked from Steam for the games you play, and missing pictures for GOG games from GOG. The VPN page asks Cloudflare which address and country websites see, and checks your ping against Amazon data centers. The internet test runs only when you press the button. It contacts Cloudflare for speed and Amazon data centers for ping, and both see your internet address, as with any website. The live ping, used by the Internet page, the overlay and recordings, contacts Cloudflare once a second.
 
 ## Build it yourself
 

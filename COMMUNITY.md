@@ -8,11 +8,25 @@ Last changed 31 December 2026. Joining is optional. Everything else in RigScout 
 - **Nothing sexual, and nothing illegal.** Anything that endangers a child leads to a permanent ban and a report to the authorities.
 - **No scams, spam, cheats or pirated games.** Links work only for a short list of known gaming sites, and new accounts can post them after their first day.
 - **Do not pretend to be someone else,** including the RigScout team.
+- **Share only what is yours.** Videos, art and streams must be your own work, or something you are allowed to share. No films, TV or music you do not own. People who keep posting other people's work lose their account.
+- **Never share a private picture of someone without their consent,** real or AI-made. It is removed within 48 hours and the account is banned.
+- **Label what is AI-made** if someone could think it is real.
+- **Mods, not cheats.** Mods for single player games are welcome. Anything that breaks online play is not.
 - **Keep private details private.** Email addresses and phone numbers cannot be posted in channels.
 - **Emotes and names count too.** The same rules apply to pictures, usernames and bios.
 - **Never share your sign-in code or recovery code.** The RigScout team will not ask for them.
 
 Press **Report** on any message, or open a player and press **Report or block**. If several players report someone in one day, that person cannot post or add friends until a moderator looks, for a day at most. Moderators can delete channel posts, pause accounts, or ban them. If you think a decision was wrong, open an [issue](https://github.com/anzalduajulian15-creator/RigScout/issues) without private details. If someone is in danger, contact your local emergency services first.
+
+When a moderator removes something or pauses you, the reason is recorded and you can ask for it to be looked at again. Decisions are made by people. The only automatic steps are blocking banned words, private details and unknown links, and hiding something three different people reported until a moderator looks.
+
+## Ask for something to be removed
+Anyone can ask, with or without an account: press **Ask for something to be removed** on the community page, or use the [removal page](https://anzalduajulian15-creator.github.io/RigScout/remove.html). Private pictures shared without consent are removed within 48 hours, together with copies we know of. For copyright, tell us what the work is, where it is, and how to reach you. If we remove your post by mistake, you can answer through the same page. Anything that endangers a child is removed and reported to the [CyberTipline](https://report.cybertip.org).
+
+## Videos and streams
+Videos stay on YouTube or Twitch. RigScout keeps only the link, the title and who shared it. When you press play, YouTube or Twitch sees your internet address, and their own terms and privacy rules apply ([YouTube](https://www.youtube.com/t/terms), [Google privacy](https://policies.google.com/privacy), [Twitch](https://www.twitch.tv/p/legal/terms-of-service/)).
+
+Streams to friends are for people 18 and older. The picture and sound go straight from one PC to the other, locked on the way, and nobody records or stores them. The two PCs see each other's internet address, so RigScout asks before you join. Cloudflare helps them find each other and sees both addresses.
 
 What you write stays yours. You allow RigScout to store it and show it to the people it was sent to. The community is offered as it is and may change or close.
 
@@ -20,7 +34,7 @@ What you write stays yours. You allow RigScout to store it and show it to the pe
 | What | Who can see it | How long |
 |---|---|---|
 | Your email | You, and the person who runs the server. Never other players | Until you delete your account |
-| Username, name, avatar, color, bio, level | Signed-in players. If you turn off "Let players find me", only friends and people who can see your channel posts | Until you delete your account |
+| Username, name, avatar, color, bio, level, profile scene and tags | Signed-in players. If you turn off "Let players find me", only friends and people who can see your channel posts | Until you delete your account |
 | Achievements, including which games you earned them in | Signed-in players, unless you turn this off | Until you delete your account |
 | Your Discord username and number, only if you link it | Friends | Until you unlink it or delete your account |
 | That you support RigScout and until when. Your Ko-fi email is kept only as a fingerprint that cannot be turned back into the address | The badge is public. The fingerprint is seen by nobody | 90 days after it ends |
@@ -28,13 +42,16 @@ What you write stays yours. You allow RigScout to store it and show it to the pe
 | Friend requests you ignored, so the same person cannot keep asking | Nobody | 30 days |
 | Status and the game you are playing | Friends. You can hide the game or appear offline | Only the latest one, cleared after a day |
 | Channel messages | Signed-in players | 90 days |
+| Videos you share: the link, title, community and likes | Signed-in players | Until you remove them or delete your account |
+| Locked notes that connect two PCs for a stream | Only the friend they are for | 5 minutes |
+| Removal requests, with the name and contact you gave | Moderators | 2 years after they are settled |
 | Private messages | Only you and your friend. They are locked on your PC before they are sent. The server can see who wrote to whom and when, but not the words | 180 days, or sooner if you set them to disappear |
 | Actions a moderator took, with the reason | Moderators | 2 years |
 | Reports | Moderators, with the reported message | Until the reported player deletes their account |
 
-Your birth month and year are checked on your PC and are not saved or sent. If you are under 18, the app asks the server to start your account with safer settings: hidden from search, and requests only from friends of friends. The server is not told or asked why. Warnings about tricks in private messages are worked out on your PC, and nobody is told about them. Your PC's parts, files, game folders and photos are never uploaded. Your own gamer card photo stays on your PC. There are no ads, and nobody's data is sold. If you link Discord, Discord's own terms and privacy policy apply there, and RigScout forgets the sign-in as soon as your username is confirmed. Payments happen on Ko-fi. RigScout never sees your card. Supporter perks are for looks only.
+Your birth month and year are checked on your PC and are not saved or sent. If you are under 18, the app asks the server to start your account with safer settings: hidden from search, and requests only from friends of friends. The server is not told or asked why. Warnings about tricks in private messages are worked out on your PC, and nobody is told about them. Your PC's parts, files, game folders and photos are never uploaded. Your own backgrounds, profile picture and gamer card photo stay on your PC. There are no ads, and nobody's data is sold. If you link Discord, Discord's own terms and privacy policy apply there, and RigScout forgets the sign-in as soon as your username is confirmed. Payments happen on Ko-fi. RigScout never sees your card. Supporter perks are for looks only.
 
 The service runs on [Supabase](https://supabase.com/privacy) in the United States. An email provider delivers your sign-in code. Like any online service, both see your internet address when you connect.
 
 ## Your choices
-On your Profile page you can download everything stored about you, sign out everywhere, or delete your account. Deleting removes your profile, posts, messages, friends and achievements from the server right away. Backups kept by the hosting company, if any, expire on their own schedule.
+You can ask for a copy, a correction or deletion wherever you live, and it is free. If something looks wrong, you can also complain to your local privacy office. The legal ground for keeping account data is running the community you joined, and keeping it safe. On your Profile page you can download everything stored about you, sign out everywhere, or delete your account. Deleting removes your profile, posts, messages, friends and achievements from the server right away. Backups kept by the hosting company, if any, expire on their own schedule.

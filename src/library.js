@@ -66,7 +66,9 @@ module.exports = function makeLibrary(x) {
     const none = () => new Response(null, { status: 404 });
     try {
       const [, kind, raw] = new URL(req.url).pathname.split('/'), k = decodeURIComponent(raw || ''); let f = null;
-      if (kind === 'me' || kind === 'xbox') f = artFile(kind); else if (kind === 'steam' && me && steamRoot()) f = path.join(steamRoot(), 'config', 'avatarcache', me.id + '.png');
+      if (kind === 'me' || kind === 'xbox') f = artFile(kind); else if (kind === 'look') { if (!['head', 'page', 'card'].includes(k)) return none(); f = artFile('look:' + k); } else if (kind === 'steam' && me && steamRoot()) f = path.join(steamRoot(), 'config', 'avatarcache', me.id + '.png');
+      // A still from YouTube for a shared video, fetched here so the window itself never contacts YouTube.
+      else if (kind === 'vid') { if (!/^[\w-]{11}$/.test(k) || DEMO) return none(); const r = await net.fetch(`https://i.ytimg.com/vi/${k}/mqdefault.jpg`, { credentials: 'omit', signal: AbortSignal.timeout(8000) }), n = Buffer.from(await r.arrayBuffer()); return r.ok && n.length < 2e5 && n[0] === 0xff && n[1] === 0xd8 ? new Response(n, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=86400' } }) : none(); }
       else { const g = byKey(k); if (!g) return none(); f = kind === 'bg' ? artFile(k) : NAMES[kind] && steamId(g) ? steamArt(steamId(g), kind) : null; }
       // Last resort: the picture that came with the game itself.
       if (kind === 'icon') { const g = byKey(k), at = g && (g.store === 'xbox' ? g.exe : /\.exe$/i.test(g.exe || '') ? path.isAbsolute(g.exe) ? g.exe : path.join(g.dir || '', g.exe) : null); if (!at || !fs.existsSync(at)) return none(); const i = /\.(png|jpe?g)$/i.test(at) ? nativeImage.createFromPath(at) : await nativeImage.createThumbnailFromPath(at, { width: 256, height: 256 }); return i.isEmpty() ? none() : new Response(i.toPNG(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=3600' } }); }
@@ -87,7 +89,7 @@ module.exports = function makeLibrary(x) {
   async function play(k) {
     const g = byKey(k); if (!g) throw new Error('That game is no longer installed.'); const l = L.launch(g); if (DEMO) return { name: g.name };
     if (!l) throw new Error(`${L.STORES[g.store]} did not share how to start this game. Open it from there once, then try again.`);
-    if (process.platform !== 'win32') throw new Error('Only available on Windows.');
+    if (process.platform !== 'win32') throw new Error('Only available on Windows.'); await x.beforePlay();
     const admin = !!(x.rig() && x.rig().admin), explorer = (a) => new Promise((ok, no) => { const p = spawn(path.join(SYS, 'explorer.exe'), [a], { detached: true, stdio: 'ignore' }); p.on('error', no); p.on('spawn', () => { p.unref(); ok(); }); });
     // Going through Explorer means a game never inherits administrator rights from RigScout.
     if (l.app) await explorer('shell:AppsFolder\\' + l.app);
@@ -187,6 +189,7 @@ module.exports = function makeLibrary(x) {
     async rename(k, name) { const g = mine().find((y) => 'other:' + y.id === k); name = clean(name, 80); if (!g || !name) throw new Error('Give the game a name.'); g.name = name; savePrefs(); await refresh(true); },
     async drop(k) { prefs.mine = mine().filter((y) => 'other:' + y.id !== k); savePrefs(); fs.rmSync(artFile(k), { force: true }); await refresh(true); },
     profile(p) { const o = profile(); o.name = clean(p.name, 24); o.motto = clean(p.motto, 60); if (COLOURS.includes(p.colour)) o.colour = p.colour; savePrefs(); },
+    pickArt: (k, w) => pick(k, w), dropArt: (k) => fs.rmSync(artFile(k), { force: true }),
     async picture(clear) { const o = profile(); if (clear) { fs.rmSync(artFile('me'), { force: true }); o.pic = false; } else { if (!(await pick('me', 256))) return false; o.pic = true; o.picv = Date.now(); } savePrefs(); return true; },
     score(s) { const o = profile(), store = clean(s.store, 24), who = clean(s.who, 40), value = Math.max(0, Math.min(1e9, Math.round(+s.value || 0))); if (!store || !who) throw new Error('Fill in the platform and your name there.'); o.scores = [...(o.scores || []).filter((y) => y.store !== store || y.who !== who), { store, who, value, what: clean(s.what, 24) || 'points' }].slice(-8); savePrefs(); },
     dropScore(i) { const o = profile(); o.scores = (o.scores || []).filter((_, n) => n !== +i); savePrefs(); },
