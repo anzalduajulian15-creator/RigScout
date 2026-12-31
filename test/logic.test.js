@@ -192,3 +192,95 @@ t('Discord linking', async () => {
   a.equal(await job, 'pass'); a.equal(asked[0][1].get('code'), 'good'); a.equal(require('crypto').createHash('sha256').update(asked[0][1].get('code_verifier')).digest('base64url'), url.searchParams.get('code_challenge')); await a.rejects(hit(`/callback?code=again&state=${st}`), /ECONNREFUSED/); a.equal(D.activity(null), null); a.equal(D.frame(1, { a: 1 }).readInt32LE(4), 7);
 });
 
+
+t('frame rate from a list of frames', () => {
+  const F = require('../src/lib/frames'), read = F.reader(), sum = F.tally(); a.equal(read('Application,ProcessID,MsBetweenPresents,MsGPUBusy'), null);
+  for (let i = 0; i < 990; i++) sum.add(read('game.exe,1,10.0,9.5')); for (let i = 0; i < 10; i++) sum.add(read('game.exe,1,50.0,NA')); a.equal(read('game.exe,1,NA,3'), null); a.equal(read('garbage'), null);
+  const s = sum.get(); a.ok(Math.abs(s.fps - 1000 * 1000 / (9900 + 500)) < .1); a.ok(s.low > 19 && s.low < 21); a.ok(s.gpuBusy > 94 && s.gpuBusy < 96);
+  const seen = Array.from({ length: 40 }, () => ({ gpuLoad: 60, cpuLoad: 50 })); a.equal(A.judgeSession(seen, { fps: 90, low: 80, gpuBusy: 97 }).part, 'gpu'); a.match(A.judgeSession(seen, { fps: 90, low: 20, gpuBusy: 60 }).side.join(), /hitched/);
+});
+t('advice covers every part and never invents a purchase', () => {
+  const { everyPart, wattsFor } = require('../src/lib/parts'), P = require('../src/lib/plan'), base = A.describe(structuredClone(D.scan)), ask = (r, own = {}, l = D.live(), hot = {}) => Object.fromEntries(everyPart(r, l, '1440p', A.upgrades(r, '1440p', 700), own, hot).list.map((x) => [x.id, x]));
+  const p = ask(base); a.deepEqual(Object.keys(p).sort(), ['board', 'cool', 'cpu', 'disk', 'fans', 'gpu', 'psu', 'ram']); a.equal(p.psu.state, 'ask'); a.equal(p.ram.state, 'free'); a.equal(p.ram.buy.length, 0);
+  a.equal(ask(base, { psu: 450 }).psu.state, 'soon'); a.match(ask(base, { psu: 550 }).psu.why, /650 W/); a.equal(ask(base, { psu: 850, old: true }).psu.state, 'soon');
+  const best = P.withParts(base, { gpu: 'rtx 5090', cpu: 'Ryzen 7 9800X3D', ram: 32 }); for (const k of ['gpu', 'cpu', 'board']) a.equal(ask(best)[k].state, 'keep', k); a.equal(wattsFor(best.gpu.match), 1000);
+  a.equal(ask(base, {}, null, { cpu: 97, gpu: 92 }).fans.state, 'buy'); const lap = structuredClone(base); lap.system.laptop = true; const l = ask(lap); a.ok(!l.fans); for (const k of ['gpu', 'cpu', 'board']) { a.equal(l[k].state, 'fixed'); a.equal(l[k].buy.length, 0); }
+  for (const g of P.gpuList()) a.ok(wattsFor(P.withParts(base, { gpu: g.id }).gpu.match) >= 350, g.id);
+});
+t('service status and contact list', () => {
+  const T = require('../src/lib/status'); a.equal(T.read('Epic Games', { status: { indicator: 'major' }, incidents: [{ name: 'Login trouble' }] }).state, 'down'); a.equal(T.read('Discord', {}).state, 'part'); a.equal(T.read('Steam', { servertime: 1 }).state, 'up');
+  const { linkAllowed } = require('../src/lib/guard'); for (const [, , page] of T.PAGES) a.ok(linkAllowed(page), page);
+  const c = require('../src/lib/contacts').makeContacts(); c.note('https://store.steampowered.com/x?q=secret'); c.note('file:///C:/x'); c.note('nonsense'); c.note('https://steampowered.com.evil.example/'); const l = c.list(); a.equal(l.length, 2); a.ok(!JSON.stringify(l).includes('secret')); a.equal(l.find((x) => /evil/.test(x.host)).why, 'Other');
+});
+t('repairs explain every ending', () => { const R = require('../src/repair')({ PS: '', psArgs: () => [], DEMO: true, send() {} }); for (const r of R.list().list) for (const c of [0, 10, 11, 12, 13, 20, 1]) a.ok(R.read(r.id, c).text.length > 4, r.id + c); a.rejects(() => R.run('format')); });
+
+t('best settings fit the card, the screen and the game', () => {
+  const T = require('../src/lib/tuner'), P = require('../src/lib/plan'), base = A.describe(structuredClone(D.scan)), r = (gpu, cpu = 'Ryzen 7 9800X3D', hz = 144) => { const x = P.withParts(base, { gpu, cpu, ram: 32 }); x.screen = { width: 2560, height: 1440, hz }; return x; };
+  const go = (name, rig, res = '1440p', m) => { const g = games.find((x) => x.name === name); return T.best({ name, verdict: A.gameVerdict(g, rig, res) }, rig, res, m); }, of = (b, n) => (b.list.find((x) => x.name === n) || {}).set;
+  const weak = go('Cyberpunk 2077', r('gtx 1650')); a.equal(of(weak, 'Ray tracing'), 'Off'); a.equal(of(weak, 'DLSS'), undefined); a.ok(of(weak, 'FSR')); a.match(of(weak, 'Textures'), /Low/);
+  const strong = go('Cyberpunk 2077', r('rtx 5090')); a.equal(of(strong, 'Overall quality'), 'Ultra'); a.match(of(strong, 'Ray tracing'), /On/); a.equal(of(strong, 'Textures'), 'Ultra');
+  const cs = go('Counter-Strike 2', r('rtx 3060', 'Ryzen 5 3600')); a.equal(cs.goal, 144); a.equal(of(cs, 'NVIDIA Reflex'), 'On'); a.equal(of(cs, 'Frame generation'), undefined); a.equal(of(go('Elden Ring', r('rtx 4070', undefined, 60)), 'V-Sync'), 'On');
+  const m = go('Elden Ring', r('rtx 3060'), '1440p', { fps: 41, limit: 'cpu' }); a.ok(m.real && m.fps === 41 && m.limit === 'processor' && of(m, 'Crowds, traffic and physics'));
+  for (const gpu of P.gpuList().map((x) => x.id)) for (const g of games) for (const res of ['1080p', '4K']) { const b = T.best({ name: g.name, verdict: A.gameVerdict(g, r(gpu), res) }, r(gpu), res); a.ok(b && b.list.length >= 3 && b.list.every((x) => x.set && x.why), gpu + g.name); }
+});
+t('driver age in plain words', () => {
+  const { check, friendly } = require('../src/lib/driver'), { linkAllowed } = require('../src/lib/guard'), at = (d) => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10); a.equal(friendly('NVIDIA GeForce RTX 3060', '32.0.15.6094'), '560.94'); a.equal(friendly('AMD Radeon RX 9070', '32.0.21013.1000'), '32.0.21013.1000');
+  for (const [d, s] of [[10, 'fresh'], [150, 'aging'], [500, 'old']]) { const c = check({ name: 'AMD Radeon RX 6600', driver: '1', driverDate: at(d) }); a.equal(c.state, s); a.ok(linkAllowed(c.url)); } a.equal(check({ name: 'Matrox' }), null);
+});
+t('clips are found, named and served in parts', async () => {
+  const fs = require('fs'), os = require('os'), path = require('path'), C = require('../src/lib/clips'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'rig')), put = (f, n = 6e4) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), Buffer.alloc(n, 7)); };
+  put('Captures/Halo Infinite 2026-12-30 21-04-11.mp4'); put('Elden Ring/Elden Ring 2026.12.29 - 20.11.02.07.DVR.mp4'); put('notes.txt'); put('tiny.mp4', 10); put('a/b/c/deep.mp4'); try { fs.symlinkSync('/etc', path.join(d, 'link')); } catch { /* not allowed here */ }
+  const l = C.find([d, d]); a.deepEqual(l.map((x) => x.name).sort(), ['Elden Ring', 'Halo Infinite']); a.deepEqual(l.map((x) => x.from).sort(), ['NVIDIA', 'Windows']);
+  const r = C.serve(l[0].file, 'bytes=10-19'); a.equal(r.status, 206); a.equal((await r.arrayBuffer()).byteLength, 10); a.equal(C.serve(l[0].file, 'bytes=999999-').status, 416); a.equal(C.serve(l[0].file, 'bytes=-5').headers.get('content-length'), '5'); a.equal(C.serve(l[0].file).status, 200); fs.rmSync(d, { recursive: true });
+});
+
+t('crash records become plain reasons', () => {
+  const { explain } = require('../src/lib/crashes'), at = Date.now(), c = (app, module, code = 'c0000005', more = {}) => ({ kind: 'crash', app, module, code, path: 'C:\\Games\\' + app, at, ...more }), one = (...x) => explain({ apps: x, blue: [] }, (p) => (/Games/.test(p) ? 'A game' : null)).apps[0];
+  for (const [m, k] of [['nvwgf2umx.dll', 'driver'], ['amdxx64.dll', 'driver'], ['igd12umd64.dll', 'driver'], ['gameoverlayrenderer64.dll', 'overlay'], ['DiscordHook64.dll', 'overlay'], ['EasyAntiCheat_x64.dll', 'cheat'], ['VCRUNTIME140.dll', 'runtime'], ['d3d12core.dll', 'direct'], ['ntdll.dll', 'windows'], ['game.exe', 'game'], ['physics.dll', 'part']]) a.equal(one(c('game.exe', m)).kind, k, m);
+  a.equal(one({ kind: 'freeze', app: 'x.exe', path: '', at }).kind, 'freeze'); a.equal(explain({ apps: [c('svchost.exe', 'ntdll.dll')] }).apps.length, 0); a.match(one(c('g.exe', 'g.exe', '0xc000001d')).extra, /processor/);
+  const w = explain({ apps: ['a', 'b', 'c', 'd'].map((x) => c(x + '.exe', x + '.dll')), blue: { code: '0x00000124 (0x0)', at } }); a.equal(w.wide, true); a.equal(w.blue[0].code, '0x124'); a.match(w.blue[0].why, /hardware/); a.equal(explain({}).wide, false); a.ok(explain({ apps: null, blue: [{ code: 'odd', at }] }).blue[0].steps.length);
+});
+t('processors at risk from an old BIOS', () => {
+  const go = (cpu, date, laptop = false) => { const r = structuredClone(D.scan); r.cpu.name = cpu; r.board.biosDate = date; r.system.laptop = laptop; return A.health(A.describe(r), null).issues.filter((i) => /^bios/.test(i.id)).map((i) => i.id).join(); };
+  a.equal(go('13th Gen Intel(R) Core(TM) i9-13900K', '2023-11-01'), 'bios-intel'); a.equal(go('Intel(R) Core(TM) i7-14700KF', '2025-06-01'), ''); a.equal(go('13th Gen Intel(R) Core(TM) i7-13700HX', '2023-01-01', true), ''); a.equal(go('13th Gen Intel(R) Core(TM) i5-13400F', '2023-01-01'), ''); a.equal(go('AMD Ryzen 7 7800X3D 8-Core Processor', '2023-04-01'), 'bios-ryzen'); a.equal(go('AMD Ryzen 7 7800X3D 8-Core Processor', '2024-04-01'), ''); a.equal(go('AMD Ryzen 7 7800X3D 8-Core Processor', null), '');
+});
+
+t('every button asks for something that exists', () => {
+  const fs = require('fs'), path = require('path'), at = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), pre = at('src/preload.js').split('const events'), allowed = new Set([...pre[0].matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1])), events = new Set([...pre[1].split(';')[0].matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1])), main = at('src/main.js'); let n = 0;
+  for (const f of fs.readdirSync(path.join(__dirname, '../src/ui')).filter((x) => x.endsWith('.js'))) { const s = at('src/ui/' + f); for (const m of s.matchAll(/\bcall\('([a-z0-9-]*[a-z0-9])'/g)) { a.ok(allowed.has(m[1]), `${f} asks for ${m[1]}`); n++; } for (const m of s.matchAll(/\bcDo\('([a-z0-9-]+)'/g)) { a.ok(allowed.has('c-' + m[1]), `${f} asks for c-${m[1]}`); n++; } if (!/^(overlay|share|card|award)/.test(f)) for (const m of s.matchAll(/rig\.on\('([a-z-]+)'/g)) a.ok(events.has(m[1]), `${f} listens for ${m[1]}`); }
+  a.ok(n > 120); for (const x of allowed) if (x !== 'electron' && !x.startsWith('c-')) a.ok(main.includes(`on('${x}'`), 'nothing answers ' + x);
+});
+
+t('odd PCs never break anything', () => {
+  const SH = require('../src/lib/shape'), { everyPart } = require('../src/lib/parts'), T = require('../src/lib/tuner'), DR = require('../src/lib/driver'), S = require('../src/lib/symptoms'), P = require('../src/lib/plan'), { score } = require('../src/lib/score'); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, odd = [null, undefined, '', 0, -1, [], {}, '???', NaN, 1e12];
+  const wreck = (o) => { if (!o || typeof o !== 'object') return o; for (const k of Object.keys(o)) { const r = rnd(); if (r < .07) o[k] = odd[Math.floor(rnd() * odd.length)]; else if (r < .1) delete o[k]; else wreck(o[k]); } return o; };
+  for (let i = 0; i < 1200; i++) {
+    const s = A.describe(wreck(structuredClone(D.scan))), live = rnd() < .3 ? null : SH.live(wreck(D.live())), hl = A.health(s, live), b = A.balance(s, '1440p'), u = A.upgrades(s, '1440p', 700), p = everyPart(s, live, '1440p', u, { psu: rnd() < .5 ? 0 : 650 }), tune = games.slice(0, 3).map((g) => T.best({ name: g.name, verdict: A.gameVerdict(g, s, '1440p') }, s, '1440p'));
+    DR.check(s.gpu); score(s); for (const x of S.list()) S.diagnose(x.id, s, live, hl, b); P.plan(s, { gpu: 'rtx 5070' }, games.slice(0, 2)); a.doesNotMatch(JSON.stringify([hl, b, u, p, tune]), /undefined|NaN|\[object/);
+  }
+  for (const x of [null, undefined, 5, 'text', []]) a.equal(A.describe(x).cpu.name, 'Unknown processor');
+});
+
+t('my month in games', () => {
+  const { recap } = require('../src/lib/recap'), now = new Date(2026, 5, 17, 12).getTime(), at = (d, h) => new Date(2026, 5, d, h).getTime(), p = (id, d, h, mins, more) => ({ id, at: at(d, h), mins, ...more }), go = (l) => recap(l, (k) => k.toUpperCase(), now);
+  a.equal(go([]), null); a.equal(go([p('a', 1, 1, 0)]), null); const r = go([p('a', 15, 22, 120, { fps: 90 }), p('a', 16, 23, 60, { fps: 110 }), p('b', 10, 14, 45), { id: 'old', at: now - 40 * 864e5, mins: 999 }]);
+  a.equal(r.mins, 225); a.equal(r.games[0].name, 'A'); a.equal(r.games[0].fps, 100); a.equal(r.fps.value, 110); a.equal(r.days, 3); a.equal(r.type, 'Night owl'); a.equal(go([p('a', 15, 14, 300)]).type, 'Marathon runner'); a.equal(go([p('a', 15, 14, 60)]).type, 'Player one');
+});
+
+t('frames are still counted when Windows never says a screen showed them', () => {
+  const F = require('../src/lib/frames'); a.ok(!F.args(5, false).includes('--no_track_gpu')); a.ok(F.args(5, true).includes('--no_track_gpu') && F.args(5, true).includes('--no_track_display'));
+  const r = F.reader(), y = F.tally(); r('Application,ProcessID,SwapChainAddress,PresentRuntime,SyncInterval,PresentFlags,TimeInMs,MsBetweenSimulationStart,MsBetweenPresents,MsInPresentAPI'); for (let i = 0; i < 60; i++) y.add(r('g3.exe,4964,0x1C82CF90,DXGI,0,0,43.4,NA,15.8668,0.0619'));
+  a.equal(Math.round(y.get().fps), 63); a.equal(y.get().gpuBusy, null);
+});
+
+t('the frame counter picks the right mode', () => {
+  const F = require('../src/lib/frames'), play = (loads, fullWorks) => { let m = { light: false, again: false }, quiet = 0, swaps = 0; for (let sec = 0; sec < 120; sec++) { const seen = sec >= loads && (m.light || fullWorks), n = F.nextMode({ ...m, seen, quiet: ++quiet }); if (n) { m = n; quiet = 0; swaps++; } } return [m.light, swaps]; };
+  a.deepEqual(play(0, true), [false, 0]); a.deepEqual(play(30, true), [false, 2]); a.deepEqual(play(0, false), [true, 3]); a.deepEqual(play(30, false), [true, 3]);
+});
+
+t('PresentMon text is read whichever way it is written', () => {
+  const F = require('../src/lib/frames'), txt = 'Application,ProcessID,MsBetweenPresents\r\n' + 'Halo – é.exe,5,16.5\r\n'.repeat(20);
+  for (const b of [Buffer.from(txt), Buffer.from('\ufeff' + txt), Buffer.from(txt, 'utf16le'), Buffer.from('\ufeff' + txt, 'utf16le')]) for (const step of [1, 3, 7, 64, 9999]) { const d = F.decoder(), r = F.reader(), y = F.tally(); let s = ''; for (let i = 0; i < b.length; i += step) s += d(b.subarray(i, i + step)); a.equal(s, txt); for (const l of s.split('\n')) { const f = r(l); if (f) y.add(f); } a.equal(y.get().n, 20); }
+});
+
+t('memory with no name stays quiet about it', () => { const m = require('../src/lib/shape').scan({ ram: { totalGB: 16, sticks: [{ gb: 8, part: 'None', maker: 'Unknown' }, { gb: 8, part: 'F5-6000J3038F16G', maker: 'G.Skill' }] } }).ram.sticks; a.equal(m[0].part + m[0].maker, ''); a.equal(m[1].part, 'F5-6000J3038F16G'); });

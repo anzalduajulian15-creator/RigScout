@@ -103,16 +103,16 @@ module.exports = function makeLibrary(x) {
   // Totals start from the sessions already saved, then grow with each new one.
   function counted() { if (!tally) { tally = TL.from(plays.slice(1), (k) => (byKey(k) || {}).name); } return tally; }
   function end() {
-    if (!playing) return; const p = playing; playing = null; x.onGame(false); if (p.overlay && x.overlayOn()) x.toggleOverlay(); send('playing', null);
+    if (!playing) return; const p = playing, seenFps = x.frames.stop(); playing = null; x.onGame(false); if (p.overlay && x.overlayOn()) x.toggleOverlay(); send('playing', null);
     if (Date.now() - p.at < 6e4) return;
-    plays = [L.sessionRow(keyOf(p.g), p.at, Date.now(), p.seen.length, A.judgeSession(p.seen)), ...plays].slice(0, 1000); save('plays.json', plays); if (!DEMO) { counted(); TL.add(tally, keyOf(p.g), p.g.name, p.at, plays[0].mins); save('tally.json', tally); } if (!DEMO) readSteam(); send('library-changed');
+    plays = [L.sessionRow(keyOf(p.g), p.at, Date.now(), p.seen.length, A.judgeSession(p.seen, seenFps)), ...plays].slice(0, 1000); save('plays.json', plays); if (!DEMO) { counted(); TL.add(tally, keyOf(p.g), p.g.name, p.at, plays[0].mins); save('tally.json', tally); } if (!DEMO) readSteam(); send('library-changed');
   }
   function watch() {
     const list = x.settings().trackPlay && process.platform === 'win32' && !DEMO ? games.filter((g) => g.dir).map((g) => ({ g, dir: g.dir })) : [], sig = JSON.stringify(list.map((y) => y.dir)); if (sig === watched) return;
     if (watcher) { const w = watcher; watcher = null; w.kill(); end(); } watched = sig; if (!list.length) return;
     const f = path.join(app.getPath('userData'), 'watch.json'); fs.writeFileSync(f, JSON.stringify(list.map((y, n) => ({ n, dir: y.dir }))));
     const p = watcher = spawn(PS, psArgs('play.ps1', '-ParentPid', String(process.pid), '-List', f), { windowsHide: true }); let buf = ''; p.stdout.setEncoding('utf8'); p.on('error', () => {});
-    p.stdout.on('data', (d) => { if (watcher !== p) return; buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = /^game (-?\d+)/.exec(buf.slice(0, i)); buf = buf.slice(i + 1); if (!m) continue; end(); const hit = list[+m[1]]; if (hit) begin(hit.g); } });
+    p.stdout.on('data', (d) => { if (watcher !== p) return; buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = /^(game|pid) (-?\d+)(?: (\d+))?/.exec(buf.slice(0, i)); buf = buf.slice(i + 1); if (!m) continue; if (m[1] === 'pid') { if (playing) x.frames.start(+m[2]); continue; } end(); const hit = list[+m[2]]; if (hit) { begin(hit.g); x.frames.start(+m[3]); } } });
     p.on('close', () => { if (watcher === p) { watcher = null; watched = ''; end(); } });
   }
 
@@ -154,6 +154,8 @@ module.exports = function makeLibrary(x) {
     const own = ses.reduce((n, p) => n + p.mins, 0), mins = t ? t.mins : own, custom = DEMO ? g.bg : fs.existsSync(artFile(k)) ? `rigart://a/bg/${encodeURIComponent(k)}?${(prefs.bgv || {})[k] || 0}` : null;
     const steam = (n) => (sid ? [`rigart://a/${n === 'library_hero.jpg' ? 'hero' : 'cover'}/${encodeURIComponent(k)}`, `https://cdn.cloudflare.steamstatic.com/steam/apps/${sid}/${n}`] : []), base = x.gameRow({ ...(x.builtIn(g.name, sid) || {}), name: g.name, appid: sid }, res, true);
     const header = base.image ? [base.image] : [];
+    // A settled session is the best guide, so skip very short ones.
+    const real = ses.find((p) => p.fps && p.mins >= 3); Object.assign(base, x.tuned({ ...base, name: g.name }, res, real && { fps: real.fps, limit: real.limit }));
     return { ...base, name: g.name, key: k, store: g.store, steam: sid, mins, last: Math.max((t && t.last) || 0, ses[0] ? ses[0].at : 0, (xt && xt.last) || 0), ach: g.store === 'steam' ? ach[g.id] || null : null, gs: xt ? { got: xt.score, of: xt.max } : null, sessions: ses.slice(0, 20), custom: !!custom, bg: [...(custom ? [custom] : []), ...(DEMO ? [] : [...steam('library_hero.jpg'), ...header, ...(g.store === 'gog' ? [(gogArt[g.id] || {}).bg].filter(Boolean) : [])])], icon: !DEMO && g.exe && g.store !== 'riot' ? `rigart://a/icon/${encodeURIComponent(k)}` : null, cover: DEMO ? [] : [...steam('library_600x900.jpg'), ...header, ...[(gogArt[g.id] || {}).cover].filter(Boolean)], ready: !!L.launch(g), mine: g.store === 'other' };
   }
   function card() {
@@ -172,6 +174,8 @@ module.exports = function makeLibrary(x) {
       const rows = games.map((g) => row(g, res)), have = new Set(rows.map((r) => L.plain(r.name)));
       const console_ = xbox ? xbox.titles.filter((t) => !have.has(L.plain(t.name))).sort((a, b) => b.last - a.last).slice(0, 60) : [];
       return { games: rows, stores: Object.keys(L.STORES).filter((s) => stores.includes(s) || rows.some((r) => r.store === s) || (s === 'xbox' && xbox)), names: L.STORES, elsewhere: console_, card: card(), playing: playing && { key: keyOf(playing.g), name: playing.g.name, at: playing.at }, errors, track: x.settings().trackPlay, canSign: DEMO || !!(await x.xboxId().catch(() => null)) }; },
+    // Which game a crashed program belongs to, by its folder.
+    nameOf(p) { const f = String(p || '').toLowerCase().replace(/\//g, '\\'); if (!f) return null; const g = (games || []).find((y) => { const d = String(y.dir || y.exe || '').toLowerCase().replace(/\//g, '\\').replace(/\\+$/, ''); return d.length > 6 && (f === d || f.startsWith(d + '\\')); }); return g ? g.name : null; },
     play, end, twins: () => (games || []).map(steamId).filter(Boolean), watch: () => { if (games) watch(); },
     live(v) { if (playing && playing.seen.length < 20000) playing.seen.push({ cpuTemp: v.cpuTemp, gpuTemp: v.gpuTemp, cpuLoad: v.cpuLoad, gpuLoad: v.gpuLoad, cpuMaxCore: v.cpuMaxCore, ramLoad: v.ramLoad, vramLoad: v.vramLoad }); },
     async background(k, clear) { if (!byKey(k)) throw new Error('That game is no longer installed.'); if (clear) { fs.rmSync(artFile(k), { force: true }); return true; } if (!(await pick(k, 1920))) return false; (prefs.bgv ||= {})[k] = Date.now(); savePrefs(); return true; },
@@ -192,6 +196,10 @@ module.exports = function makeLibrary(x) {
       await readXbox(key); prefs.xboxKey = safeStorage.encryptString(key).toString('base64'); savePrefs();
     },
     xboxFriends, friendBase, signIn, signCancel() { if (signing) signing.off = true; signing = null; },
+    recapData(res) {
+      const r = require('./lib/recap').recap(plays, (k) => (byKey(k) || {}).name || ((tally || {})[k] || {}).name); if (!r) throw new Error('Play a game with RigScout open for a minute or more, then come back. Your month is made from your saved sessions.');
+      const span = (m) => (m < 60 ? `${m} min` : `${Math.round(m / 6) / 10} h`), top = r.games.slice(0, 4), big = r.mins >= 60; return { name: card().name, hours: big ? Math.round(r.mins / 60) : r.mins, unit: big ? (Math.round(r.mins / 60) === 1 ? 'hour of gaming' : 'hours of gaming') : 'minutes of gaming', type: r.type, games: top.map((g) => { const f = byKey(g.id); return { name: g.name, share: g.mins / top[0].mins, time: span(g.mins), cover: f ? row(f, res).cover : [] }; }), facts: [[span(r.longest), 'longest session'], [String(r.days), r.days === 1 ? 'day played' : 'days played'], r.fps ? [`${r.fps.value} fps`, r.fps.name] : [String(r.count), r.count === 1 ? 'session' : 'sessions']] };
+    },
     forget() { plays = []; save('plays.json', plays); tally = {}; save('tally.json', tally); },
     cardData(res) { const c = card(), rows = (games || []).map((g) => row(g, res)).sort((a, b) => b.mins - a.mins); return { ...c, top: rows.slice(0, 4).filter((r) => r.mins).map((r) => ({ name: r.name, hours: hours(r.mins), cover: r.cover, store: L.STORES[r.store] })), bg: rows[0] ? rows[0].bg : [], games: rows.length }; },
     now: () => (playing ? { name: playing.g.name, store: playing.g.store, at: playing.at } : null),

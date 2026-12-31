@@ -347,6 +347,8 @@ module.exports = {
   'ram-full': f('2 min', 'Easy', ['Open Tune-up and look at what uses the most memory.', 'Close what you do not need, starting with browser tabs.', 'Turn off apps that start with Windows but that you rarely use.', 'If this keeps happening while you play, more memory will help.'], [['page', 'tune', 'See what is using it']]),
   'screen-60': f('1 min', 'Easy', ['Open the display settings.', 'Under Choose a refresh rate, pick the highest number.', 'If 60 is the highest shown, use a DisplayPort cable, or check that your monitor supports more.'], [['screen', 'display', 'Open display settings']]),
   'wrong-port': f('2 min', 'Easy', ['Turn off the PC and the monitor.', 'Find the graphics card\u2019s ports. They sit side by side, lower than the USB ports.', 'Move the monitor cable there and turn everything back on.', 'Set the refresh rate again, because it can reset.'], [['screen', 'display', 'Open display settings']]),
+  'bios-intel': f('30 min', 'Take care', ['Find your motherboard on My parts, then open its page on the maker\u2019s website.', 'Download the newest BIOS and read the maker\u2019s steps for your exact model.', 'Put it on a USB stick, then use the update tool inside the BIOS. It is often called Q-Flash, EZ Flash, M-Flash or Instant Flash.', 'Do not turn the PC off while it runs. If your power often cuts out, wait for a better time.', 'Memory profiles such as XMP or EXPO turn off afterwards, so switch them back on.', 'If the PC already crashes, ask Intel for a replacement. They extended the warranty on these chips to up to five years.'], [['page', 'parts', 'See my motherboard'], ['screen', 'recovery', 'Open Recovery settings']]),
+  'bios-ryzen': f('30 min', 'Take care', ['Find your motherboard on My parts, then open its page on the maker\u2019s website.', 'Download the newest BIOS and read the maker\u2019s steps for your exact model.', 'Put it on a USB stick, then use the update tool inside the BIOS. It is often called Q-Flash, EZ Flash, M-Flash or Instant Flash.', 'Do not turn the PC off while it runs. If your power often cuts out, wait for a better time.', 'Memory profiles such as XMP or EXPO turn off afterwards, so switch them back on.'], [['page', 'parts', 'See my motherboard'], ['screen', 'recovery', 'Open Recovery settings']]),
   'gpu-driver': f('10 min', 'Easy', ['Open the site for your card\u2019s brand and let it detect your card, or pick it from the list.', 'Install the driver. The screen may flicker, which is normal.', 'Restart when it finishes.'], DRIVERS),
   'gpu-reset': f('20 min', 'Some care', ['Remove any overclock from the graphics card.', 'Download the newest driver and choose Custom, then Clean installation, if offered.', 'On a desktop, check that the card is fully seated and its power cables are pushed in.', 'If it only happens in one game, check that game\u2019s files in Steam.'], DRIVERS),
   'gpu-hot': f('20 min', 'Easy', COOL, [['page', 'temps', 'Watch temperatures']]),
@@ -358,6 +360,32 @@ module.exports = {
   win10: f('1 to 2 hours', 'Easy', ['Back up your files.', 'Open Windows Update. If your PC qualifies, it offers Windows 11 there.', 'If it says no, your processor may be too old, or a security chip called TPM may be switched off in the BIOS.'], [['screen', 'update', 'Open Windows Update'], ['link', 'https://www.microsoft.com/windows/windows-11', 'About Windows 11']]),
   uptime: f('2 min', 'Easy', ['Save your work.', 'Choose Restart, not Shut down. Shut down keeps part of Windows running in the background.'], []),
 };
+
+};
+defs["shape"] = (module, require) => {
+// Windows sometimes leaves things out or answers oddly. This gives the rest of RigScout the same tidy shape every time.
+const num = (v, d = null) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN; return Number.isFinite(n) && n >= 0 ? n : d; };
+const str = (v, d = null) => { const s = typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f]/g, ' ').trim() : ''; return s && s !== 'NaN' ? s.slice(0, 200) : d; };
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), list = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []).filter((x) => x && typeof x === 'object' && !Array.isArray(x)), date = (v) => { const s = str(v); return s && Number.isFinite(Date.parse(s)) ? s : null; };
+function scan(raw) {
+  const r = obj(raw), y = obj(r.system), c = obj(r.cpu), b = obj(r.board), m = obj(r.ram), e = obj(r.events);
+  return {
+    admin: r.admin === true, errors: (Array.isArray(r.errors) ? r.errors : []).map((x) => str(x)).filter(Boolean), steamPath: str(r.steamPath),
+    system: { maker: str(y.maker), model: str(y.model), os: str(y.os), build: str(y.build), uptimeHours: num(y.uptimeHours), laptop: y.laptop === true },
+    cpu: { name: str(c.name, 'Unknown processor'), cores: num(c.cores), threads: num(c.threads), clockMHz: num(c.clockMHz), socket: str(c.socket) }, board: { maker: str(b.maker), model: str(b.model), bios: str(b.bios), biosDate: date(b.biosDate) },
+    gpus: list(r.gpus).map((g) => ({ name: str(g.name, 'Unknown graphics card'), vramGB: num(g.vramGB, 0), driver: str(g.driver), driverDate: date(g.driverDate), width: num(g.width), height: num(g.height), hz: num(g.hz) })),
+    ram: { totalGB: num(m.totalGB, 0), slots: num(m.slots), sticks: list(m.sticks).map((x) => ({ gb: num(x.gb), rated: num(x.rated), running: num(x.running), type: num(x.type), maker: str(x.maker, ''), part: str(x.part, ''), slot: str(x.slot, '') })) },
+    disks: list(r.disks).map((d, i) => ({ id: str(d.id, 'x' + i), name: str(d.name, 'Unnamed drive'), media: str(d.media, ''), bus: str(d.bus, ''), sizeGB: num(d.sizeGB, 0), health: str(d.health, ''), wear: num(d.wear) })),
+    volumes: list(r.volumes).filter((v) => str(v.id) && num(v.sizeGB) > 0 && num(v.freeGB) != null).map((v) => ({ id: str(v.id), label: str(v.label, ''), sizeGB: num(v.sizeGB), freeGB: num(v.freeGB), system: v.system === true, disk: str(v.disk) })),
+    badDevices: list(r.badDevices).filter((x) => num(x.code) > 0).map((x) => ({ name: str(x.name), code: num(x.code) })), events: { crashes: num(e.crashes), hardware: num(e.hardware), disk: num(e.disk), gpuReset: num(e.gpuReset) },
+  };
+}
+const LIVE = ['cpuTemp', 'cpuLoad', 'cpuMaxCore', 'cpuPower', 'gpuTemp', 'gpuHot', 'gpuLoad', 'gpuFan', 'gpuPower', 'vramUsed', 'vramTotal', 'vramLoad', 'ramLoad', 'ramUsed', 'boardTemp'];
+function live(raw) {
+  if (!raw || typeof raw !== 'object') return null; const o = { ...raw }; for (const k of LIVE) o[k] = num(raw[k]);
+  o.gpuName = str(raw.gpuName); o.drives = list(raw.drives).map((d) => ({ name: str(d.name, 'A drive'), temp: num(d.temp), life: num(d.life) })); o.fans = list(raw.fans).filter((f) => num(f.rpm) > 0).map((f) => ({ name: str(f.name, 'Fan'), rpm: num(f.rpm) })); return o;
+}
+module.exports = { scan, live };
 
 };
 defs["score"] = (module, require) => {
@@ -379,7 +407,7 @@ defs["analyze"] = (module, require) => {
 const { matchGpu, matchCpu, cpuCap, systemFps, findGpus, RES } = require('./match');
 const { GPUS, GPU_SHOP, PRICE_DATE } = require('../data/gpus');
 const { CPU_SHOP } = require('../data/cpus');
-const FIXES = require('./fixes');
+const FIXES = require('./fixes'), SHAPE = require('./shape');
 const RAM_TYPE = { 20: 'DDR', 21: 'DDR2', 24: 'DDR3', 26: 'DDR4', 27: 'LPDDR', 28: 'LPDDR2', 29: 'LPDDR3', 30: 'LPDDR4', 34: 'DDR5', 35: 'LPDDR5' };
 
 // Windows PowerShell 5 sometimes writes a list as {value:[...],Count:n}. Turn those back into lists.
@@ -393,7 +421,7 @@ function normalize(x) {
 }
 
 function describe(rawScan) {
-  const s = normalize(rawScan);
+  const s = SHAPE.scan(normalize(rawScan));
   s.gpus = [].concat(s.gpus || []).map((g) => ({ ...g, match: matchGpu(g.name, g.vramGB) }));
   // The strongest card does the gaming, even when the monitor hangs off the built-in one.
   const gpu = [...s.gpus].sort((a, b) => (b.match ? b.match.fps[0] : 0) - (a.match ? a.match.fps[0] : 0))[0] || null;
@@ -462,6 +490,10 @@ function health(s, live, hidden = []) {
   for (const b of s.badDevices.slice(0, 3)) add('device-driver', 'info', 'system', `${b.name || 'A device'} has a driver problem`, `Windows reports error code ${b.code} for it.`, 'Open Device Manager, right-click the device, and choose Update driver.', 'Free');
   const own = s.gpus.find((g) => g.match && !g.match.integrated);
   if (own && !s.system.laptop && !own.width && s.gpus.some((g) => g.width && g.match && g.match.integrated)) add('wrong-port', 'bad', 'gpu', 'Your monitor is not plugged into your graphics card', `The picture comes from the small chip in your processor, so games may ignore your ${own.name}.`, 'Move the monitor cable to a port on the graphics card, lower down on the back of the PC.', 'Free');
+  // Two processor families can be damaged for good by an old BIOS, so an old date is worth a warning even when all seems well.
+  const bios = Date.parse(s.board.biosDate || ''), chip = s.cpu.name || '';
+  if (!s.system.laptop && bios < Date.parse('2024-10-01') && /\bi(5-1[34]600K|7-1[34]700|9-1[34]900)(?!H)/i.test(chip)) add('bios-intel', 'bad', 'cpu', 'Your BIOS is too old for this processor', 'Some 13th and 14th generation Intel chips slowly damage themselves and start to crash. Intel fixed the cause in a BIOS update from late 2024, and yours is older. The update cannot undo damage, so sooner is better.', 'Update the BIOS from your motherboard maker.', 'Free');
+  if (!s.system.laptop && bios < Date.parse('2023-05-15') && /Ryzen \d 7\d00X3D/i.test(chip)) add('bios-ryzen', 'bad', 'cpu', 'Your BIOS is too old for this processor', 'Early BIOS versions could give Ryzen 7000X3D chips too much voltage and burn them out. AMD limited it in a BIOS update from May 2023, and yours is older.', 'Update the BIOS from your motherboard maker.', 'Free');
   if (/Windows 10\b/.test(s.system.os || '')) add('win10', 'warn', 'system', 'Windows 10 no longer gets regular security updates', 'Microsoft ended free support in October 2025, so new security holes stay open.', 'Move to Windows 11 if this PC supports it. It is a free upgrade.', 'Free');
   if (s.system.uptimeHours > 24 * 10) add('uptime', 'info', 'system', `This PC has not restarted in ${Math.floor(s.system.uptimeHours / 24)} days`, 'A restart clears stuck programs and finishes updates.', 'Save your work and restart.', 'Free');
   if (live) {
@@ -508,7 +540,7 @@ function gameVerdict(game, s, res) {
   else if (Math.min(limGpu, limCpu) >= 0.95) { level = 'high'; label = 'High settings'; }
   else if (Math.min(limGpu, limCpu) >= 0.6) { level = 'med'; label = 'Medium settings'; }
   else { level = 'low'; label = 'Low settings'; }
-  return { level, label, fps: level === 'no' ? null : Math.min(fps, 300), limiter, notes };
+  return { level, label, fps: level === 'no' ? null : Math.min(fps, 300), limiter, notes, card: Math.round((game.target || 60) * limGpu), chip: Math.round((game.target || 60) * limCpu) };
 }
 
 function upgrades(s, res, budget) {
@@ -548,18 +580,22 @@ function upgrades(s, res, budget) {
 }
 
 // Turn samples taken during play into an answer.
-function judgeSession(samples) {
+function judgeSession(samples, frames) {
   const busy = samples.filter((x) => x.gpuLoad != null || x.cpuLoad != null);
   if (busy.length < 5) return { title: 'Not enough data', text: 'Record at least a minute of actual gameplay.', part: null };
   const avg = (k) => { const v = busy.map((x) => x[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const max = (k) => { const v = busy.map((x) => x[k]).filter((x) => x != null); return v.length ? Math.max(...v) : null; };
   const st = { seconds: busy.length * 2, gpuLoad: avg('gpuLoad'), cpuLoad: avg('cpuLoad'), cpuPeakCore: avg('cpuMaxCore'), ramLoad: max('ramLoad'), vram: max('vramLoad'), cpuTemp: max('cpuTemp'), gpuTemp: max('gpuTemp') };
+  if (frames) { st.fps = frames.fps; st.low = frames.low; }
   const side = [];
+  if (frames && frames.fps >= 30 && frames.low < frames.fps * .45) side.push(`It hitched: ${frames.fps} fps on average, but the slowest moments fell to ${frames.low}. Try the Stutter steps on Fix it.`);
   if (st.ramLoad >= 92) side.push('Memory filled up. More memory would reduce stutter.');
   if (st.vram >= 95) side.push('Graphics memory filled up. Lower texture quality first.');
   if (tempLevel('cpu', st.cpuTemp) === 'bad') side.push(`The processor reached ${Math.round(st.cpuTemp)}°C and probably slowed itself down.`);
   if (tempLevel('gpu', st.gpuTemp) === 'bad') side.push(`The graphics card reached ${Math.round(st.gpuTemp)}°C and probably slowed itself down.`);
   const done = (part, title, text) => ({ part, title, text, side, stats: st });
+  // How long the card worked on each frame is the surest sign of all.
+  if (frames && frames.gpuBusy >= 92) return done('gpu', 'The graphics card was the limit', 'It worked through every frame without a break, which is normal and healthy. Lower graphics settings or resolution for more frames.');
   if (st.gpuLoad == null) return done(null, 'Graphics card load was not readable', 'Without it RigScout cannot name the limit.');
   if (st.gpuLoad >= 90) return done('gpu', 'The graphics card was the limit', 'It ran flat out, which is normal and healthy. Lower graphics settings or resolution for more frames.');
   if (st.cpuLoad >= 85 || st.cpuPeakCore >= 90) return done('cpu', 'The processor was the limit', 'The graphics card sat waiting. Lower crowd, view distance and physics settings, or raise the resolution at no cost.');

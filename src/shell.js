@@ -2,10 +2,10 @@
 const { app, BrowserWindow, Menu, Tray, Notification, globalShortcut, screen, shell, nativeImage } = require('electron');
 const { execFile } = require('child_process'), path = require('path');
 const ICON = path.join(__dirname, 'ui', 'icon.png');
-const DEFAULTS = { unit: 'C', theme: 'arcade', tray: false, autostart: false, alerts: true, motion: true, trackPlay: true, overlayPlay: false, autoPerf: true, coverPlays: true, home: 'library', picture: 'real', cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '', welcomed: false };
+const DEFAULTS = { unit: 'C', theme: 'arcade', tray: false, autostart: false, alerts: true, motion: true, trackPlay: true, fps: true, overlayPlay: false, autoPerf: true, coverPlays: true, home: 'library', picture: 'real', cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '', welcomed: false };
 const CHOICES = { unit: ['C', 'F'], theme: ['arcade', 'board', 'midnight', 'ember', 'daylight'], picture: ['real', 'blocks'], home: ['library', 'overview'], overlayCorner: ['top-left', 'top-right', 'bottom-left', 'bottom-right'] };
 // Only these Windows screens can be opened, and only by name.
-const SCREENS = { display: 'ms-settings:display-advanced', graphics: 'ms-settings:display-advancedgraphics', storage: 'ms-settings:storagesense', update: 'ms-settings:windowsupdate', gamemode: 'ms-settings:gaming-gamemode', apps: 'ms-settings:appsfeatures', network: 'ms-settings:network-status', recovery: 'ms-settings:recovery', location: 'ms-settings:privacy-location', vpn: 'ms-settings:network-vpn', proxy: 'ms-settings:network-proxy', remote: 'ms-settings:remotedesktop', accounts: 'ms-settings:otherusers', security: 'windowsdefender:', threat: 'windowsdefender://threatsettings', firewall: 'windowsdefender://network', 'apps-browser': 'windowsdefender://smartscreen', device: 'windowsdefender://devicesecurity', history: 'windowsdefender://threat' };
+const SCREENS = { display: 'ms-settings:display-advanced', graphics: 'ms-settings:display-advancedgraphics', storage: 'ms-settings:storagesense', update: 'ms-settings:windowsupdate', gamemode: 'ms-settings:gaming-gamemode', captures: 'ms-settings:gaming-gamedvr', apps: 'ms-settings:appsfeatures', network: 'ms-settings:network-status', recovery: 'ms-settings:recovery', location: 'ms-settings:privacy-location', vpn: 'ms-settings:network-vpn', proxy: 'ms-settings:network-proxy', remote: 'ms-settings:remotedesktop', accounts: 'ms-settings:otherusers', security: 'windowsdefender:', threat: 'windowsdefender://threatsettings', firewall: 'windowsdefender://network', 'apps-browser': 'windowsdefender://smartscreen', device: 'windowsdefender://devicesecurity', history: 'windowsdefender://threat' };
 const PROGRAMS = { uac: 'UserAccountControlSettings.exe', devices: 'devmgmt.msc', memory: 'mdsched.exe', taskmgr: 'taskmgr.exe', cleanup: 'cleanmgr.exe', events: 'eventvwr.msc', disks: 'diskmgmt.msc', defrag: 'dfrgui.exe', info: 'msinfo32.exe' };
 
 module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, history, PS, onOverlay }) {
@@ -50,7 +50,7 @@ module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, h
   function closeOverlay() { if (overlay) { const o = overlay; overlay = null; o.destroy(); } }
   function toggleOverlay() {
     if (overlay) { closeOverlay(); send('overlay', false); return false; }
-    const o = overlay = new BrowserWindow({ width: 250, height: 118, frame: false, transparent: true, resizable: false, skipTaskbar: true, focusable: false, show: false, hasShadow: false, webPreferences: { preload: path.join(__dirname, 'preload-overlay.js'), contextIsolation: true, sandbox: true } });
+    const o = overlay = new BrowserWindow({ width: 250, height: 152, frame: false, transparent: true, resizable: false, skipTaskbar: true, focusable: false, show: false, hasShadow: false, webPreferences: { preload: path.join(__dirname, 'preload-overlay.js'), contextIsolation: true, sandbox: true } });
     o.setAlwaysOnTop(true, 'screen-saver'); o.setIgnoreMouseEvents(true); place();
     o.once('ready-to-show', () => { if (overlay === o) { o.showInactive(); if (getLive()) o.webContents.send('live', getLive()); } });
     o.loadFile(path.join(__dirname, 'ui', 'overlay.html'), { query: { unit: settings().unit } });
@@ -83,5 +83,5 @@ module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, h
     // Start-Process goes through the Windows shell, which shows the approval prompt some of these need.
     execFile(PS, ['-NoProfile', '-NonInteractive', '-Command', `Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\\${PROGRAMS[id]}')`], { windowsHide: true }, () => {});
   }
-  return { ping: (v) => { if (overlay) overlay.webContents.send('netping', v); }, settings, change, apply, onLive, notify, showWindow, toggleOverlay, closeOverlay, openScreen, overlayOn: () => !!overlay, hotkey: () => globalShortcut.register('Control+Shift+F10', toggleOverlay) };
+  return { fps: (v) => { if (overlay) overlay.webContents.send('fps', v); }, ping: (v) => { if (overlay) overlay.webContents.send('netping', v); }, settings, change, apply, onLive, notify, showWindow, toggleOverlay, closeOverlay, openScreen, overlayOn: () => !!overlay, hotkey: () => globalShortcut.register('Control+Shift+F10', toggleOverlay) };
 };

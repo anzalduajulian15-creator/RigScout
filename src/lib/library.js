@@ -73,6 +73,6 @@ function xboxTitles(j) {
 // Turns the readings taken while a game ran into one row.
 function sessionRow(id, from, to, seen, judged) {
   const r = (v) => (v == null || !Number.isFinite(v) ? null : Math.round(v)), st = judged.stats || {};
-  return { id, at: from, mins: Math.max(1, Math.round((to - from) / 6e4)), cpuTemp: r(st.cpuTemp), gpuTemp: r(st.gpuTemp), cpuLoad: r(st.cpuLoad), gpuLoad: r(st.gpuLoad), limit: judged.part || null, title: judged.title, tips: (judged.side || []).slice(0, 4), n: seen };
+  return { id, at: from, mins: Math.max(1, Math.round((to - from) / 6e4)), cpuTemp: r(st.cpuTemp), gpuTemp: r(st.gpuTemp), cpuLoad: r(st.cpuLoad), gpuLoad: r(st.gpuLoad), fps: r(st.fps), low: r(st.low), limit: judged.part || null, title: judged.title, tips: (judged.side || []).slice(0, 4), n: seen };
 }
 module.exports = { STORES, vdf, steamUser, steamTimes, steamAchievements, launch, plain, sameGame, bestMatch, xboxAccount, setting, xboxTitles, sessionRow };

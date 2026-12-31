@@ -1,11 +1,13 @@
-const { app, BrowserWindow, ipcMain, shell, net, safeStorage, Menu, clipboard, globalShortcut, dialog, protocol, session: webSession } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net: webNet, safeStorage, Menu, clipboard, globalShortcut, dialog, protocol, session: webSession } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
-const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
-const REPO = 'anzalduajulian15-creator/RigScout';
+const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { everyPart } = require('./lib/parts'), T = require('./lib/tuner'), { check: driverCheck } = require('./lib/driver'), { explain: explainCrashes } = require('./lib/crashes'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
+const REPO = 'anzalduajulian15-creator/RigScout', SITE = 'anzalduajulian15-creator.github.io/RigScout';
 
 const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
+// Every request goes through here, so the Security page can list who RigScout talked to.
+const contacts = require('./lib/contacts').makeContacts(), net = { fetch: (u, o) => { contacts.note(typeof u === 'string' ? u : u.url || u.href); return webNet.fetch(u, o); } };
 const SELF_TEST = process.argv.includes('--self-test');
 const DEMO = process.argv.includes('--demo');
 const NATIVE = app.isPackaged ? path.join(process.resourcesPath, 'native') : path.join(__dirname, '..', 'native');
@@ -18,11 +20,11 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
 let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
-let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false;
+let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null;
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
 // Game pictures reach the window through this, so it never handles file paths.
-protocol.registerSchemesAsPrivileged([{ scheme: 'rigart', privileges: { standard: true, secure: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'rigart', privileges: { standard: true, secure: true } }, { scheme: 'rigclip', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: false } }]);
 
 // A debugging port would let any other program drive this window, so an installed copy refuses to open with one.
 const debugged = app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk'].some((x) => app.commandLine.hasSwitch(x));
@@ -40,7 +42,9 @@ function start() {
   app.setAppUserModelId('app.rigscout.desktop');
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
   care = require('./care')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), win: () => win, PS, psArgs, DEMO, settings: () => sh.settings() });
-  lib = require('./library')({ onGame: (on) => care.power.game(on), xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  frames = require('./frames')({ NATIVE, PS, psArgs, DEMO, send: (ch, v) => { send(ch, v); if (ch === 'fps') sh.fps(v); }, settings: () => sh.settings() }); repair = require('./repair')({ PS, psArgs, DEMO, send });
+  clips = require('./clips')({ app, prefs, savePrefs, win: () => win, PS, psArgs, DEMO });
+  lib = require('./library')({ onGame: (on) => care.power.game(on), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
   talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', mayUse: (...a) => journey.mayUse(...a), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
   journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', talk: () => talk.counts(), claim: (...a) => talk.claim(...a), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
@@ -50,6 +54,7 @@ function start() {
   Menu.setApplicationMenu(null);
   webSession.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
   webSession.defaultSession.setPermissionCheckHandler(() => false);
+  webSession.defaultSession.webRequest.onBeforeRequest((d, cb) => { contacts.note(d.url); cb({}); });
   win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#1b1547', title: 'RigScout', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -57,6 +62,7 @@ function start() {
   win.webContents.on('will-attach-webview', (e) => e.preventDefault());
   win.once('ready-to-show', () => { if (!(process.argv.includes('--hidden') && sh.settings().tray)) win.show(); });
   win.on('close', (e) => { if (sh.settings().tray && !quitting) { e.preventDefault(); win.hide(); } });
+  for (const e of ['focus', 'blur', 'show', 'hide', 'minimize', 'restore']) win.on(e, () => setTimeout(pace, 50));
   win.on('closed', () => { win = null; sh.closeOverlay(); });
   sh.apply(); sh.hotkey();
   setInterval(checkWatches, 30 * 6e4); setTimeout(checkWatches, 20000);
@@ -68,6 +74,7 @@ function start() {
 }
 
 function gotLive(v) {
+  v = require('./lib/shape').live(v); if (!v) return; pace();
   live = v; sensorError = null; sh.onLive(v);
   if (session) session.push(v); if (lib) lib.live(v);
   send('live', v);
@@ -78,9 +85,12 @@ function track(o) {
     if (e) { e[0] = Math.min(e[0], s.v); e[1] = Math.max(e[1], s.v); } else extremes.set(k, [s.v, s.v]);
   }
 }
+// Reads sensors every two seconds while someone is looking, and every six while RigScout is out of the way.
+let paceNow = 0; const paceFile = () => path.join(app.getPath('userData'), 'pace.txt');
+function pace() { if (DEMO || process.platform !== 'win32') return; const ms = (win && win.isVisible() && !win.isMinimized() && win.isFocused()) || sh.overlayOn() || session ? 2000 : 6000; if (ms !== paceNow) { paceNow = ms; try { fs.writeFileSync(paceFile(), String(ms)); } catch { /* two seconds is the fallback */ } } }
 function startSensors(tries = 0) {
   let buf = '', failed = null;
-  const p = sensorProc = spawn(PS, psArgs('sensors.ps1', '-ParentPid', String(process.pid)), { windowsHide: true });
+  const p = sensorProc = spawn(PS, psArgs('sensors.ps1', '-ParentPid', String(process.pid), '-Pace', paceFile()), { windowsHide: true });
   p.stdout.setEncoding('utf8');
   p.stdout.on('data', (d) => {
     buf += d; let i;
@@ -178,6 +188,7 @@ function gameRow(g, res, installed) {
   const asks = x.asks || { min: { gpu: show(g.minGpu), cpu: show(g.minCpu) }, rec: { gpu: show(g.recGpu), cpu: show(g.recCpu) } };
   return { name: x.name || g.name, appid: g.appid || null, image: x.image || null, price: x.price || null, off: x.off || 0, live: !!x.live, asks, ram: [x.minRam, x.recRam], gb: x.gb ? Math.max(1, Math.round(x.gb)) : null, installed: !!installed, verdict: A.gameVerdict(x, rig, res) };
 }
+const tuned = (g, r, last) => ({ ...g, tune: rig ? T.best(g, rig, r, last) : null });
 
 // ---- Deals ----
 const FEEDS = [['Tom\u2019s Hardware', 'https://www.tomshardware.com/feeds/tag/deals'], ['Slickdeals', 'https://feeds.feedburner.com/SlickdealsnetFP']];
@@ -232,16 +243,33 @@ const on = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFram
 on('scan', async () => { rig = applyOverride(A.describe(await scan())); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
-  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0) };
+  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0), parts: everyPart(rig, live, r, A.upgrades(rig, r, +budget || 0), prefs.own, hottest()), driver: driverCheck(rig.gpu) };
 });
+// The hottest minute of the last day says more about cooling than this moment does.
+const hottest = () => { const from = Date.now() - 864e5, x = history.filter((y) => y[0] >= from), top = (k) => { const v = x.map((y) => y[k]).filter((z) => z != null); return v.length ? Math.max(...v) : null; }; return { cpu: top(1), gpu: top(2) }; };
+on('clips', () => clips.list());
+on('clip-show', (id) => clips.show(id));
+on('clip-copy', (id) => clips.copy(id));
+on('clip-remove', (id) => clips.remove(id));
+on('clip-folder', (clear) => clips.folder(!!clear));
+on('big', (yes) => { if (!win) return false; win.setFullScreen(!!yes); win.webContents.setZoomFactor(yes ? 1.3 : 1); return !!yes; });
+on('crashes', () => (DEMO ? explainCrashes(require('./lib/demo').crashes, (p) => p) : new Promise((ok, no) => { if (process.platform !== 'win32') return no(new Error('Only available on Windows.')); execFile(PS, psArgs('crashes.ps1'), { windowsHide: true, maxBuffer: 4e6, timeout: 60000 }, async (e, out) => { let j; try { j = A.normalize(JSON.parse(out.trim().split('\n').pop())); } catch { return no(new Error('Windows did not share its crash records.')); } await lib.list('1080p').catch(() => {}); ok(explainCrashes(j, (p) => lib.nameOf(p))); }); })));
+on('self-use', () => { const m = app.getAppMetrics(), cores = require('os').cpus().length || 1; return { mb: Math.round(m.reduce((n, x) => n + ((x.memory && (x.memory.privateBytes || x.memory.workingSetSize)) || 0), 0) / 1024), cpu: Math.round(m.reduce((n, x) => n + ((x.cpu && x.cpu.percentCPUUsage) || 0), 0) / cores * 10) / 10 }; });
+on('own-psu', (w, old) => { const n = +w; prefs.own = { psu: [350, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200].includes(n) ? n : 0, old: !!old }; savePrefs(); return prefs.own; });
+on('fps-status', () => frames.status());
+on('fps-allow', (yes) => frames.allow(yes !== false));
+on('repairs', () => repair.list());
+on('repair', (id) => repair.run(String(id)));
+on('services', () => (DEMO ? [{ name: 'Steam', page: 'https://store.steampowered.com/', state: 'up', text: 'Working' }, { name: 'Epic Games', page: 'https://status.epicgames.com/', state: 'part', text: 'Small problems', news: ['Sample: some players cannot sign in'] }, { name: 'Discord', page: 'https://discordstatus.com/', state: 'up', text: 'Working' }, { name: 'Cloudflare', page: 'https://www.cloudflarestatus.com/', state: 'up', text: 'Working' }] : require('./lib/status').look(get)));
+on('contacts', () => (DEMO ? [{ host: 'store.steampowered.com', why: 'Game details, prices and service status', at: Date.now() - 4e4 }, { host: 'raw.githubusercontent.com', why: 'RigScout settings', at: Date.now() - 3e5 }] : contacts.list()));
 on('games', (res) => {
   const lib = steamLibrary(), mine = new Set(lib.map((g) => g.appid)), known = new Set(GAMES.map((g) => g.appid)), r = resOf(res);
   if (!DEMO) fillGames();
   const extra = (prefs.extra || []).filter((g) => !known.has(g.appid) && !mine.has(g.appid));
-  return [...[...myGames(), ...extra].map((g) => ({ ...gameRow(g, r, false), own: true })), ...lib.filter((g) => !known.has(g.appid)).map((g) => gameRow(g, r, true)), ...GAMES.map((g) => gameRow(g, r, mine.has(g.appid)))];
+  return [...[...myGames(), ...extra].map((g) => ({ ...gameRow(g, r, false), own: true })), ...lib.filter((g) => !known.has(g.appid)).map((g) => gameRow(g, r, true)), ...GAMES.map((g) => gameRow(g, r, mine.has(g.appid)))].map((g) => tuned(g, r));
 });
 on('game-search', async (q) => { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(String(q).slice(0, 80))); return (r.items || []).filter((x) => x.type === 'app').slice(0, 8).map((x) => ({ id: x.id, name: x.name })); });
-on('game-check', async (id, res) => { const g = await fetchGame(id); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return gameRow({ ...g, appid: String(id) }, resOf(res), false); });
+on('game-check', async (id, res) => { const g = await fetchGame(id); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return tuned(gameRow({ ...g, appid: String(id) }, resOf(res), false), resOf(res)); });
 on('deals', (force) => deals(force));
 on('price', (name) => priceFor(String(name)));
 on('save-key', (k) => {
@@ -328,7 +356,7 @@ async function selfTest() {
   const js = (code) => win.webContents.executeJavaScript(code), wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = { pages: {}, errors: [] };
   win.webContents.on('console-message', (e) => { if (e.level === 'error' && !/net::|Failed to load/.test(e.message)) out.errors.push(e.message); });
   for (let i = 0; i < 120 && !(await js('!!S.a')); i++) await wait(1000);
-  for (const [id, n] of await js('PAGES')) { await js(`show(${JSON.stringify(id)})`); await wait(2500); out.pages[n] = await js("document.querySelector('main').innerText"); }
+  for (const [id, n] of await js('PAGES')) { try { await js(`show(${JSON.stringify(id)})`); await wait(2500); out.pages[n] = await js("document.querySelector('main').innerText"); } catch (e) { out.errors.push(`${n}: ${e.message}`); } }
   save('self-test.json', out); app.exit(Object.keys(out.pages).length > 8 && !out.errors.length ? 0 : 1);
 }
 on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });
@@ -347,7 +375,7 @@ on('net-test', async () => {
   if (netBusy) throw new Error('A test is already running.'); netBusy = true;
   try {
     if (DEMO) { for (const [name, value] of [['ping'], ['regions'], ['down', 290], ['up', 22]]) { send('netstep', { name, value }); await new Promise((r) => setTimeout(r, 400)); } return withJudge(demoNet(Date.now()), [demoNet(Date.now()), { ...demoNet(Date.now() - 864e5), down: 288, ping: 21 }]); }
-    const r = await N.test({ local: network, onStep: (x) => send('netstep', x) }), past = [r, ...load('net.json', [])].slice(0, 30); save('net.json', past); return withJudge(r, past);
+    contacts.note('https://dynamodb.amazonaws.com/', 'Ping by game region'); const r = await N.test({ local: network, onStep: (x) => send('netstep', x) }), past = [r, ...load('net.json', [])].slice(0, 30); save('net.json', past); return withJudge(r, past);
   } finally { netBusy = false; }
 });
 on('net-last', () => { const p = DEMO ? [] : load('net.json', []); return p[0] ? withJudge(p[0], p) : null; });
@@ -355,7 +383,7 @@ on('net-last', () => { const p = DEMO ? [] : load('net.json', []); return p[0] ?
 async function livePing() {
   if (pinging) return; pinging = true; let t = 0;
   while (!quitting && ((netWatch && win && win.isVisible()) || sh.overlayOn() || spikes)) {
-    const v = netBusy ? undefined : DEMO ? (t % 23 === 22 ? 64 : 17 + 4 * Math.sin(t / 3)) : await N.knock('1.1.1.1'); t++;
+    const v = netBusy ? undefined : DEMO ? (t % 23 === 22 ? 64 : 17 + 4 * Math.sin(t / 3)) : (contacts.note('https://1.1.1.1/'), await N.knock('1.1.1.1')); t++;
     if (v !== undefined && !netBusy) { if (spikes) spikes.push(v); send('netping', v); sh.ping(v); }
     await new Promise((r) => setTimeout(r, 1000));
   }
@@ -378,6 +406,7 @@ on('share', async (res) => {
   const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: `github.com/${REPO}`, parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
   return shoot('share.html', data);
 });
+on('recap', async (res) => { await lib.list(resOf(res)).catch(() => {}); return shoot('recap.html', { ...lib.recapData(resOf(res)), url: SITE }); });
 on('share-copy', () => { if (!picture) throw new Error('Make the picture first.'); clipboard.writeImage(picture); return true; });
 on('share-save', () => { if (!picture) throw new Error('Make the picture first.'); return saveAs('My gaming PC.png', 'png', 'Picture', picture.toPNG()); });
 
@@ -440,7 +469,7 @@ on('journey-find', (q) => journey.find(q));
 on('journey-share', async (id) => { const v = journey.view(null), a = [...v.list, ...v.best, ...v.recent].find((x) => x.id === id && x.at); if (!a) throw new Error('Earn it first, then show it off.'); const c = talk.status(), me = c.me; return shoot('award.html', { name: a.name, text: a.text, tier: a.tier, xp: a.xp, game: a.game || null, world: a.world, who: me ? me.name : lib.cardData('1080p').name, avatar: me ? me.avatar : 'a01', level: v.level, rank: v.rank, url: `github.com/${REPO}` }); });
 // ---- Discord ----
 on('discord', async () => { const c = (await online()).discord; return { ready: !!(c && c.client), invite: !!(c && c.invite), server: DEMO ? require('./lib/demo').discordServer : c && process.env.RIGSCOUT_TEST !== '1' ? await disc.server().catch(() => null) : null }; });
-on('discord-link', async () => { const t = await disc.pass(); try { return await talk.linkDiscord(t); } finally { disc.forget(t); } });
+on('discord-link', async () => { if (DEMO) throw new Error('This is a sample PC, so nothing is linked.'); const t = await disc.pass(); try { return await talk.linkDiscord(t); } finally { disc.forget(t); } });
 on('discord-cancel', () => disc.cancel());
 // These open Discord itself. The address is always built here from a checked number, never taken from a message.
 on('discord-talk', (id) => { const d = talk.friendDiscord(String(id)); if (!disc.isId(d)) throw new Error('They have not linked Discord.'); if (DEMO) return true; return shell.openExternal('https://discord.com/users/' + d); });

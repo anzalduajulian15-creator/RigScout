@@ -1,5 +1,25 @@
 # Changes
 
+## 6.2.0
+- **Your real frame rate, live:** frames per second, average and slowest 1% in the overlay, on Temps and saved with every session. It works with any brand of graphics card and never touches the game. Windows asks for your approval once.
+- **Advice for every part inside your PC:** graphics card, processor, memory, storage, motherboard, power supply, cooler and case fans. Each one says keep it, fix it for free, or buy, and why.
+- **Why did my game crash?** RigScout reads the crash records Windows keeps and explains each one, with steps to fix it.
+- **A warning for processors at risk:** some 13th and 14th generation Intel chips and Ryzen 7000X3D chips can be damaged by an old BIOS. RigScout checks yours.
+- **Best settings for each game:** what to set for your card, screen and play style. After you play once, it uses your measured frame rate.
+- **My month in games:** a picture of your last 30 days to share, with your hours, top games, best frame rate and what kind of player you are.
+- **Lighter while you play:** RigScout checks your sensors less often when it is out of the way, and Settings shows how much memory and processor it uses.
+- **Clips:** everything Windows, NVIDIA and AMD recorded, in one place. Watch it, paste it into Discord, or delete it.
+- **Search anything** with Ctrl+K: pages, games, or a problem like "lag".
+- **Controller and big screen:** move around with an Xbox or PlayStation controller, and press F11 for the couch.
+- **Graphics driver check** for NVIDIA, AMD and Intel, with a plain answer on whether to update.
+- **Tell us what broke:** a short form that goes to the RigScout Discord or GitHub.
+- **Repair Windows:** seven one-press repairs for damaged files, drive errors, stutter after driver updates, sound and network trouble. Most work without internet.
+- **Fixed:** the button that links your Discord account did nothing. It works now.
+- **Sturdier:** RigScout copes with PCs that report missing or strange details, and every button in the app is pressed before each release.
+- **Is it you or them?** See if Steam, Epic Games, Discord or Cloudflare is having problems.
+- **Ask a person:** copies your parts and what RigScout found, ready to paste in chat or Discord.
+- **Who RigScout has talked to:** a list of every address the app contacted, and why, on the Security page.
+
 ## 6.1.0
 - **A proper welcome:** the first time RigScout opens, it shows your score, what your PC can run and three places to start.
 - **Try it in your browser:** the website now has a "Can I run it" check for 34 popular games, with a link you can share.

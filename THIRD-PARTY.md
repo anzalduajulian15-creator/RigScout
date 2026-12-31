@@ -1,5 +1,7 @@
 # Third-party software and data
 - LibreHardwareMonitorLib 0.9.6 (Mozilla Public License 2.0): https://github.com/LibreHardwareMonitor/LibreHardwareMonitor . Shipped unmodified with its support libraries (HidSharp, DiskInfoToolkit, RAMSPDToolkit, BlackSharp.Core and Microsoft .NET libraries), each under its own license. The full MPL 2.0 text is in native/LibreHardwareMonitor-LICENSE.txt, and the source code is at the link above.
+- PresentMon 2.6.1 by Intel (MIT License, in native/PresentMon-LICENSE.txt), shipped unmodified and started only while a game runs: https://github.com/GameTechDev/PresentMon
+- Storage and memory prices: typical US street prices reported for December 2026 by Lowpi (SSD) and Newegg and Tom's Hardware (DDR5). Power supply sizes follow the graphics card makers' advice.
 - Electron (MIT): https://www.electronjs.org
 - Internet speed: measured against Cloudflare's public speed test service. Region ping: connection time to Amazon Web Services addresses. Cloud gaming grades follow NVIDIA's published GeForce NOW needs.
 - The PC picture was made for RigScout with art/rig.py. It shows no real product.
