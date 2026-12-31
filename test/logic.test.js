@@ -282,3 +282,5 @@ t('PresentMon text is read whichever way it is written', () => {
   const F = require('../src/lib/frames'), txt = 'Application,ProcessID,MsBetweenPresents\r\n' + 'Halo – é.exe,5,16.5\r\n'.repeat(20);
   for (const b of [Buffer.from(txt), Buffer.from('\ufeff' + txt), Buffer.from(txt, 'utf16le'), Buffer.from('\ufeff' + txt, 'utf16le')]) for (const step of [1, 3, 7, 64, 9999]) { const d = F.decoder(), r = F.reader(), y = F.tally(); let s = ''; for (let i = 0; i < b.length; i += step) s += d(b.subarray(i, i + step)); a.equal(s, txt); for (const l of s.split('\n')) { const f = r(l); if (f) y.add(f); } a.equal(y.get().n, 20); }
 });
+
+t('memory with no name stays quiet about it', () => { const m = require('../src/lib/shape').scan({ ram: { totalGB: 16, sticks: [{ gb: 8, part: 'None', maker: 'Unknown' }, { gb: 8, part: 'F5-6000J3038F16G', maker: 'G.Skill' }] } }).ram.sticks; a.equal(m[0].part + m[0].maker, ''); a.equal(m[1].part, 'F5-6000J3038F16G'); });
