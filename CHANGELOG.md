@@ -8,6 +8,7 @@
 - **Keeps track of Bluetooth:** battery, how long it lasts, and how often each device drops out.
 - **Find out why the internet fails:** RigScout checks every link from your PC to your provider, names the one that broke, shows the proof, and fixes many with one press.
 - **Look up any error code:** over 3,000 Windows, blue screen, graphics and device codes, explained without internet.
+- **12 new portrait avatars:** detailed, grown-up characters in a painted anime style, from Neon Duchess to Last Round. Four are free from the start.
 - **Works offline:** scans, tests, fixes, error codes, your library and the last news and deals are all there without a connection.
 - **Add friends like on Steam or Xbox:** search by username or name, swap friend codes, copy an invitation, and see people you may know.
 - **Friend requests that find you:** get told when someone asks or says yes. Your RigScout friends and requests are now on the Friends page too.
