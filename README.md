@@ -1,5 +1,7 @@
 # RigScout
 
+**[Visit the website](https://anzalduajulian15-creator.github.io/RigScout/)**
+
 A free Windows app that scans your gaming PC and explains it in plain English: what is inside, how healthy it is, what is holding it back, and what is worth buying.
 
 **[Download the newest installer](https://github.com/anzalduajulian15-creator/RigScout/releases/latest)** (Windows 10 or 11, 64-bit)
@@ -15,6 +17,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Overview | A realistic liquid-cooled PC showing your live readings, with the status of every part, a list of things to fix, and your bottleneck |
 | Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints such as stutter, crashes or a black screen |
 | Temps | Live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
+| Internet | A verdict on whether your connection is good enough for gaming, what is causing lag, and your ping to game regions around the world |
 | Games | 34 popular games, your installed Steam games, any game on Steam, and games you add yourself |
 | Upgrades | Parts that fit your PC and budget, with the expected gain |
 | Planner | Try any graphics card, processor or memory size and see what changes before you pay |
@@ -40,7 +43,7 @@ Every build is installed on real Windows and attacked before release. [SECURITY.
 
 ## Privacy
 
-RigScout has no account, ads or tracking, and your hardware details stay on your PC. It connects to Steam (game requirements and prices), Tom's Hardware and Slickdeals (deal posts), GitHub (new versions and the support link), and Best Buy only if you add your own key.
+RigScout has no account, ads or tracking, and your hardware details stay on your PC. It connects to Steam (game requirements and prices), Tom's Hardware and Slickdeals (deal posts), GitHub (new versions and the support link), and Best Buy only if you add your own key. The internet test runs only when you press the button. It contacts Cloudflare for speed and Amazon data centers for ping, and both see your internet address, as with any website. The live ping, used by the Internet page, the overlay and recordings, contacts Cloudflare once a second.
 
 ## Build it yourself
 

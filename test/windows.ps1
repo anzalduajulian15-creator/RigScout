@@ -30,6 +30,10 @@ Check (-not ($lines[-1] | ConvertFrom-Json).error) 'sensors report no error'
 Check (@(($lines[-1] | ConvertFrom-Json).hw).Count -gt 0) 'sensors find hardware'
 Check (@(Get-ChildItem "$env:SystemRoot\Temp" -Filter 'rigscout-*').Count -eq 0) 'private temp folder is cleaned up'
 
+$net = RunScript 'network.ps1' @(); $net; $n = $net | ConvertFrom-Json
+Check ($n.type -and @($n.internet).Count -eq 25) "connection is described ($($n.type))"
+Check ($net -notmatch '\d+\.\d+\.\d+\.\d+') 'no network address leaves the script'
+
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }
 New-ItemProperty $key -Name 'RigScout test' -Value 'C:\nothing.exe' -Force | Out-Null

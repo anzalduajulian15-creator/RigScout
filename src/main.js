@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, net, safeStorage, Menu, clipboard, g
 const { spawn, execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
-const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench');
+const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score');
 const REPO = 'anzalduajulian15-creator/RigScout';
 
 const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
@@ -34,7 +34,7 @@ app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', h
 function start() {
   steamCache = load('steam.json', {}); prefs = load('prefs.json', {}); history = DEMO ? require('./lib/demo').history : load('history.json', []);
   app.setAppUserModelId('app.rigscout.desktop');
-  sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS });
+  sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS, onOverlay: () => livePing() });
   Menu.setApplicationMenu(null);
   webSession.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
   webSession.defaultSession.setPermissionCheckHandler(() => false);
@@ -220,7 +220,7 @@ const on = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFram
 on('scan', async () => { rig = applyOverride(A.describe(await scan())); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
-  const r = resOf(res); return { res: r, balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0) };
+  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0) };
 });
 on('games', (res) => {
   const lib = steamLibrary(), mine = new Set(lib.map((g) => g.appid)), known = new Set(GAMES.map((g) => g.appid)), r = resOf(res);
@@ -236,7 +236,13 @@ on('save-key', (k) => {
   k = String(k || '').trim(); if (k && !safeStorage.isEncryptionAvailable()) throw new Error('Windows could not encrypt the key, so it was not saved.');
   if (k) prefs.bbKey = safeStorage.encryptString(k).toString('base64'); else delete prefs.bbKey; save('prefs.json', prefs); return !!k;
 });
-on('session', (go) => { if (go) { session = []; return true; } const s = session || []; session = null; return A.judgeSession(s); });
+on('session', (go) => {
+  if (go) { session = []; spikes = []; livePing(); return true; }
+  const s = session || [], p = spikes || []; session = null; spikes = null; const out = A.judgeSession(s), slips = p.filter((x) => x == null || x > 100).length;
+  // Tells network lag apart from a slow PC, which people often mix up.
+  if (out.side && p.length > 20 && slips / p.length > .02) out.side.push(`Your internet hiccuped ${slips} time${slips > 1 ? 's' : ''} while you played. If players skipped around, that was the network, not your PC. The Internet page can help.`);
+  return out;
+});
 on('open', (u) => { if (!linkAllowed(u)) throw new Error('RigScout does not open links to that site.'); return shell.openExternal(new URL(u).href); });
 on('copy', (t) => clipboard.writeText(String(t)));
 on('restart-admin', () => new Promise((ok, no) => {
@@ -315,3 +321,43 @@ async function selfTest() {
 on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });
 // The support link lives in the repository, so it can be added later without a new version. Empty means no button.
 on('support', async () => (DEMO ? null : supportLink((await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`)).url)));
+
+// ---- Internet ----
+let netBusy = false, netWatch = false, pinging = false, spikes = null;
+const network = () => new Promise((ok, no) => { if (process.platform !== 'win32') return no(new Error('Router details need Windows')); execFile(PS, psArgs('network.ps1'), { windowsHide: true, maxBuffer: 1e6, timeout: 60000 }, (e, out) => { try { ok(A.normalize(JSON.parse(out.trim()))); } catch { no(new Error('Windows did not describe the connection')); } }); });
+const demoNet = (at) => ({ at, type: 'Wi-Fi', linkMbps: 866, vpn: false, signal: 71, band: '5 GHz', wifiHidden: false, routerPing: 3, routerJitter: 1.4, routerLoss: 0, ping: 18, jitter: 3.2, loss: 0, down: 312.4, up: 23.6, loadedPing: 96, used: 372e6, gamePing: 24, notes: [], regions: [['US East', 24], ['US Central', 33], ['US West', 71], ['Europe', 98], ['UK', 88], ['Brazil', 131], ['Japan', 168], ['Singapore', 232], ['Australia', 211]].map(([name, ping]) => ({ name, ping })) });
+const withJudge = (r, past) => ({ ...r, judge: judge(r), past });
+on('net-test', async () => {
+  if (netBusy) throw new Error('A test is already running.'); netBusy = true;
+  try {
+    if (DEMO) { for (const [name, value] of [['ping'], ['regions'], ['down', 290], ['up', 22]]) { send('netstep', { name, value }); await new Promise((r) => setTimeout(r, 400)); } return withJudge(demoNet(Date.now()), [demoNet(Date.now()), { ...demoNet(Date.now() - 864e5), down: 288, ping: 21 }]); }
+    const r = await N.test({ local: network, onStep: (x) => send('netstep', x) }), past = [r, ...load('net.json', [])].slice(0, 30); save('net.json', past); return withJudge(r, past);
+  } finally { netBusy = false; }
+});
+on('net-last', () => { const p = DEMO ? [] : load('net.json', []); return p[0] ? withJudge(p[0], p) : null; });
+// One small check every second, only while the Internet page, the overlay or a recording needs it.
+async function livePing() {
+  if (pinging) return; pinging = true; let t = 0;
+  while (!quitting && ((netWatch && win && win.isVisible()) || sh.overlayOn() || spikes)) {
+    const v = netBusy ? undefined : DEMO ? (t % 23 === 22 ? 64 : 17 + 4 * Math.sin(t / 3)) : await N.knock('1.1.1.1'); t++;
+    if (v !== undefined && !netBusy) { if (spikes) spikes.push(v); send('netping', v); sh.ping(v); }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  pinging = false;
+}
+on('net-live', (yes) => { netWatch = !!yes; if (yes) livePing(); });
+
+// ---- Shareable picture ----
+let picture = null;
+const tidy = (t) => String(t || '').replace(/\((R|TM|C)\)|[®™]/gi, '').replace(/^NVIDIA |^AMD |^Intel |\d+th Gen Intel |\s+\d+-Core Processor|\s+CPU.*$| w\/.*$| with Radeon.*$/g, '').replace(/\s+/g, ' ').trim();
+on('share', async (res) => {
+  const z = score(rig); if (!z) throw new Error('RigScout needs to know your graphics card and processor first. Pick them in Settings.');
+  const r = resOf(res), all = GAMES.map((g) => A.gameVerdict(g.appid && steamCache[g.appid] ? steamCache[g.appid].game : g, rig, r).level), can = all.filter((x) => !['no', 'unknown'].includes(x)).length, n = Math.min(4, rig.ram.sticks.length || 2);
+  const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: `github.com/${REPO}`, parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
+  const w = new BrowserWindow({ show: false, width: 1200, height: 675, useContentSize: true, frame: false, webPreferences: { offscreen: true, sandbox: true, contextIsolation: true } });
+  try { w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); await w.loadFile(path.join(__dirname, 'ui', 'share.html')); await w.webContents.executeJavaScript(`fill(${JSON.stringify(data)})`); await new Promise((x) => setTimeout(x, 250)); picture = await w.webContents.capturePage(); } finally { w.destroy(); }
+  if (picture.isEmpty()) throw new Error('Windows returned an empty picture. Try again.');
+  return picture.toDataURL();
+});
+on('share-copy', () => { if (!picture) throw new Error('Make the picture first.'); clipboard.writeImage(picture); return true; });
+on('share-save', () => { if (!picture) throw new Error('Make the picture first.'); return saveAs('My gaming PC.png', 'png', 'Picture', picture.toPNG()); });

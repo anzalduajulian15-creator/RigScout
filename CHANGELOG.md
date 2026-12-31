@@ -1,5 +1,13 @@
 # Changes
 
+## 4.0.0
+- **Internet page:** one press answers "is it good enough for gaming?" See ping, lost data, download and upload, and a grade for shooters, casual games, cloud gaming, streaming, 4K video and calls.
+- **It finds the cause of lag:** your Wi-Fi, your router, a slow cable, a busy connection or your provider, each with steps to fix it.
+- **Ping by game region,** so you know which server to pick, plus a live ping chart. Your ping shows in the game overlay too.
+- **Check while I play** now tells network lag apart from a slow PC.
+- **Gaming score** out of 1,000, and **Share my rig**, which makes a picture of your PC to post on Discord or Reddit.
+- **Two looks for the Overview page:** the realistic PC, or the colourful blocks from version 3.0.
+
 ## 3.1.0
 - **A realistic PC on the Overview page:** a 3D-rendered build with a liquid cooling loop, glowing coolant, RGB radiator fans, a triple-fan graphics card and lit memory.
 - **It shows your readings:** the pump's display shows your processor temperature, the fans follow your real fan speeds or load, memory sticks match how many you have, and the coolant turns orange, then red, if your processor runs hot.

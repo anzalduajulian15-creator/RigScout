@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'">
+<style>
+@font-face { font-family: Oxanium; src: url(fonts/oxanium.woff2); font-weight: 200 800; } @font-face { font-family: Barlow; src: url(fonts/barlow-500.woff2); font-weight: 500; } @font-face { font-family: Barlow; src: url(fonts/barlow-600.woff2); font-weight: 600; }
+* { box-sizing: border-box; } body { margin: 0; width: 1200px; height: 675px; overflow: hidden; background: #1b1547; color: #f7f4ff; font: 500 23px/1.35 Barlow, sans-serif; position: relative; }
+#pic { position: absolute; left: 0; top: 0; width: 600px; height: 675px; overflow: hidden; } #pic .in { position: absolute; left: -290px; top: 0; width: 900px; height: 675px; } #pic img { position: absolute; }
+#side { position: absolute; left: 600px; top: 0; right: 0; bottom: 0; padding: 40px 44px 34px; display: flex; flex-direction: column; } #top { background: #ffe14d; color: #150f3b; margin: -40px -44px 26px; padding: 30px 44px 24px; display: flex; justify-content: space-between; align-items: end; }
+#pts { font: 800 104px/.82 Oxanium; } #of { font-weight: 600; } #tier { font: 750 32px/1.1 Oxanium; text-align: right; max-width: 250px; } #tiersub { text-align: right; font-weight: 600; font-size: 20px; margin-bottom: 4px; }
+.p { display: grid; grid-template-columns: 16px 1fr; gap: 16px; align-items: center; padding: 6px 0; } .p i { width: 16px; height: 34px; border-radius: 3px; } .p b { font-weight: 600; font-size: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#fps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; } #fps div { background: #2b2369; border-radius: 8px; padding: 12px 16px; font-size: 19px; color: #c3bcf0; } #fps b { display: block; color: #fff; font: 750 38px/1.1 Oxanium; } #games { margin-top: 18px; }
+#foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 19px; color: #c3bcf0; } #foot strong { font: 800 26px Oxanium; color: #fff; }
+</style></head>
+<body><div id="pic"><div class="in"></div></div><div id="side"><div id="top"><div><div id="pts"></div></div><div><div id="tiersub"></div><div id="tier"></div></div></div><div id="parts"></div><div id="fps"></div><div id="games"></div><div id="foot"><strong>RigScout</strong><span id="url"></span></div></div><script src="share.js"></script></body></html>

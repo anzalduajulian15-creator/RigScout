@@ -89,3 +89,15 @@ t('support link can only be a creator page', () => {
   for (const u of ['https://ko-fi.com/rigscout', 'https://github.com/sponsors/a-b', 'https://buymeacoffee.com/x']) { a.equal(G.supportLink(u), u); a.ok(G.linkAllowed(u)); }
   for (const u of ['', null, {}, 'https://evil.io/x', 'https://ko-fi.com.evil.io/x', 'http://ko-fi.com/x', 'https://github.com/x/y', 'https://ko-fi.com/x?next=https://evil.io', 'https://ko-fi.com/x\nhttps://evil.io']) a.equal(G.supportLink(u), null, String(u));
 });
+const J = require('../src/lib/netjudge'), Z = require('../src/lib/score');
+t('internet verdicts', () => {
+  const base = { type: 'Cable', linkMbps: 1000, ping: 12, jitter: 1, loss: 0, down: 500, up: 40, loadedPing: 20, routerPing: 0.5, routerJitter: 0.2, routerLoss: 0, gamePing: 22 }, ids = (o) => J.judge({ ...base, ...o }).problems.map((p) => p.id.slice(4)), T = (o) => J.judge({ ...base, ...o }).title;
+  a.equal(T({}), 'Great for gaming'); a.deepEqual(ids({}), []); a.equal(T({ gamePing: 60 }), 'Good for gaming'); a.equal(T({ gamePing: 100 }), 'Fine for casual games'); a.equal(T({ loss: 8 }), 'Rough for online games'); a.equal(T({ loadedPing: 400 }), 'Great until someone downloads'); a.equal(T({ ping: null, gamePing: null }), 'No internet connection');
+  a.deepEqual(ids({ type: 'Wi-Fi', routerPing: 30, routerJitter: 20, loss: 3 }), ['local']); a.deepEqual(ids({ loss: 3 }), ['loss']); a.deepEqual(ids({ linkMbps: 100, down: 94 }), ['port']); a.deepEqual(ids({ type: 'Wi-Fi', signal: 35, band: '2.4 GHz' }), ['signal', 'band']); a.deepEqual(ids({ ping: null, gamePing: null, down: null, up: null, loadedPing: null }), ['down']);
+  a.equal(J.judge(base).gameTime, '27 min'); for (const o of [{}, { ping: null }, { down: null, up: null }]) for (const p of J.judge({ ...o }).problems) a.ok(p.steps.length && !/null|NaN|undefined/.test(p.why + p.title), p.why);
+  a.deepEqual(J.pingStats([10, 12, -1, 11]), { ping: 11, jitter: 1.5, loss: 25 }); a.equal(J.pingStats([-1, -1]).loss, 100); a.equal(J.pingStats([]).ping, null);
+});
+t('gaming score', () => {
+  const of = (g, c) => Z.score(A.describe({ gpus: [{ name: g, vramGB: 16 }], cpu: { name: c } })); const lo = of('NVIDIA GeForce GTX 1050', 'Intel(R) Core(TM) i5-6500'), mid = of('NVIDIA GeForce RTX 3060', 'AMD Ryzen 5 3600'), hi = of('NVIDIA GeForce RTX 5090', 'AMD Ryzen 7 9800X3D');
+  a.ok(lo.points < mid.points && mid.points < hi.points && hi.points <= 1000 && hi.points > 900, [lo.points, mid.points, hi.points].join()); a.equal(hi.tier, '4K ready'); a.equal(mid.tier, '1080p ready'); a.equal(of('Mystery', 'AMD Ryzen 5 3600'), null);
+});

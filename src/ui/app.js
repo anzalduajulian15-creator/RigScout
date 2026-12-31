@@ -10,7 +10,7 @@ const S = { page: 'overview', res: null, budget: 700, rig: null, live: null, err
 const call = (...a) => window.rig.call(...a);
 const go = (u) => call('open', u).catch((e) => toast(e.message));
 let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, 3200); }
-const PAGES = [['overview', 'Overview'], ['fix', 'Fix it'], ['temps', 'Temps'], ['games', 'Games'], ['upgrades', 'Upgrades'], ['planner', 'Planner'], ['deals', 'Deals'], ['tune', 'Tune-up'], ['speed', 'Speed test'], ['parts', 'My parts'], ['settings', 'Settings']];
+const PAGES = [['overview', 'Overview'], ['fix', 'Fix it'], ['temps', 'Temps'], ['net', 'Internet'], ['games', 'Games'], ['upgrades', 'Upgrades'], ['planner', 'Planner'], ['deals', 'Deals'], ['tune', 'Tune-up'], ['speed', 'Speed test'], ['parts', 'My parts'], ['settings', 'Settings']];
 const level = (kind, v) => { const l = { cpu: [80, 92], gpu: [80, 88], disk: [65, 78] }[kind]; return v == null ? null : v >= l[1] ? 'bad' : v >= l[0] ? 'warn' : 'good'; };
 const WORD = { good: 'Good', warn: 'Warm', bad: 'Too hot' };
 const deg = (v) => (v == null ? 'No reading' : S.set.unit === 'F' ? Math.round(v * 1.8 + 32) + '°F' : Math.round(v) + '°C'), inUnit = (t) => t.replace(/(\d+)°C/g, (_, n) => deg(+n)), pct = (v) => (v == null ? 'No reading' : Math.round(v) + '%');
@@ -20,7 +20,7 @@ const short = (n) => String(n || 'Unknown').replace(/\((R|TM|C)\)|[®™]/gi, ''
 // One small drawing per page, 20 units square.
 const ICON = {
   overview: 'M3 3h14v14H3z M7 7h6v6H7z M10 3v4 M10 13v4 M3 10h4 M13 10h4', fix: 'M12.5 3a4.5 4.5 0 0 0-4 6.3L3 14.8 5.2 17l5.5-5.5a4.5 4.5 0 0 0 6-5.7l-2.7 2.7-2.4-2.4 2.7-2.7A4.5 4.5 0 0 0 12.5 3z',
-  temps: 'M8 11.5V4a2 2 0 0 1 4 0v7.5a3.5 3.5 0 1 1-4 0z M10 8v6', games: 'M6 6h8a4 4 0 0 1 4 4.5l-.6 3a2 2 0 0 1-3.5.8L12.5 13h-5l-1.4 1.3a2 2 0 0 1-3.5-.8L2 10.5A4 4 0 0 1 6 6z M6.5 8.5v3 M5 10h3 M13.5 10h.1',
+  temps: 'M8 11.5V4a2 2 0 0 1 4 0v7.5a3.5 3.5 0 1 1-4 0z M10 8v6', net: 'M2.5 8a11 11 0 0 1 15 0 M5 11a7.5 7.5 0 0 1 10 0 M7.6 14a3.8 3.8 0 0 1 4.8 0 M10 16.8h.1', games: 'M6 6h8a4 4 0 0 1 4 4.5l-.6 3a2 2 0 0 1-3.5.8L12.5 13h-5l-1.4 1.3a2 2 0 0 1-3.5-.8L2 10.5A4 4 0 0 1 6 6z M6.5 8.5v3 M5 10h3 M13.5 10h.1',
   upgrades: 'M10 17V5 M5 9.5 10 4l5 5.5 M4 17h12', planner: 'M3 5h14 M3 10h14 M3 15h14 M7 3v4 M13 8v4 M9 13v4', deals: 'M3 3h7l7 7-7 7-7-7z M7 7h.1', tune: 'M10 3v3 M10 14v3 M3 10h3 M14 10h3 M5 5l2 2 M13 13l2 2 M15 5l-2 2 M7 13l-2 2',
   speed: 'M3 14a7.5 7.5 0 1 1 14 0 M10 13l4-5', parts: 'M4 4h12v4H4z M4 12h12v4H4z M7 6h.1 M7 14h.1', settings: 'M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M10 2v3 M10 15v3 M2 10h3 M15 10h3',
 };
@@ -30,7 +30,7 @@ function nav() {
   $('#nav').replaceChildren(h('div', { cls: 'brand' }, mark(), 'RigScout'), ...PAGES.map(([id, n]) => h('button', { 'data-page': id, 'aria-current': S.page === id ? 'page' : null, onclick: () => show(id) }, icon(id), n)),
     h('div', { cls: 'foot small soft' }, S.update ? h('button', { cls: 'link small', onclick: () => go(S.update.url) }, `Version ${S.update.version} is ready`) : S.demo ? 'Showing a sample PC' : '', S.support && h('div', { style: 'margin-top:8px' }, h('button', { cls: 'link small', onclick: () => go(S.support) }, 'Support RigScout'))));
 }
-function show(id) { S.page = id; nav(); render(); main.scrollTop = 0; main.focus(); }
+function show(id) { if (S.page === 'net' && id !== 'net') call('net-live', false).catch(() => {}); S.page = id; nav(); render(); main.scrollTop = 0; main.focus(); }
 const resPick = () => h('div', { cls: 'row' }, h('span', { cls: 'soft', id: 'reslab' }, 'I play at'), h('div', { cls: 'seg', role: 'group', 'aria-labelledby': 'reslab' }, ['1080p', '1440p', '4K'].map((r) => h('button', { 'aria-pressed': String(S.res === r), onclick: async () => { S.res = r; S.games = null; await analyze(); render(); } }, r))));
 const head = (t, p, right) => h('div', { cls: 'head' }, h('div', null, h('h1', null, t), p && h('p', { cls: 'soft' }, p)), right);
 async function analyze() { S.a = await call('analyze', S.res, S.budget); S.res = S.a.res; }
@@ -81,6 +81,27 @@ function rigMap() {
     h('div', { cls: 'lcd', style: at(95, 103, 114, 114), 'aria-hidden': 'true' }, h('b', null, L.cpuTemp != null ? deg(L.cpuTemp).replace(/[CF]$/, '') : L.cpuLoad != null ? pct(L.cpuLoad) : '--'), h('span', null, L.cpuTemp != null ? 'Processor' : 'Load')),
     ['cpu', 'ram', 'disk', 'gpu', 'board', 'cool'].map(part));
 }
+// The flat layout, for people who like it better or want less on screen.
+function blockMap() {
+  const lim = S.a.balance.limiter, L = S.live || {};
+  // The fans turn at a speed that follows the real graphics card load, and keep their place when the page redraws.
+  const turn = 5 - 4 * Math.min(100, L.gpuLoad || 0) / 100, spin = `--turn:${turn.toFixed(1)}s;animation-delay:-${(Date.now() / 1000 % turn).toFixed(2)}s`;
+  const part = (p, x, y, w, hh, n, extra) => {
+    const s = partState(p), slim = hh < 90, state = STATE[s.led], pw = state.length * 7.6 + 20;
+    return h('g', { cls: 'part', role: 'button', tabindex: 0, 'aria-pressed': String(S.part === p), 'aria-label': `${ABOUT[p][0]}: ${s.name}. ${s.val}. ${state}.${lim === p ? ' This is your current limit.' : ''}`, onclick: () => pickPart(p), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickPart(p, true); } } },
+      h('rect', { x, y, width: w, height: hh, rx: 8, fill: `var(--${p})` }), extra,
+      h('rect', { x: x + w - pw - 12, y: y + 12, width: pw, height: 24, rx: 5, cls: 'pill' }), h('text', { x: x + w - 12 - pw / 2, y: y + 29, 'text-anchor': 'middle', cls: 'pilltext', style: `fill:var(--${s.led})` }, state),
+      h('text', { x: x + 18, y: y + 29, cls: 'kind' }, ABOUT[p][0]), h('text', { x: x + 18, y: y + 53, cls: 'name' }, fit(s.name, n)),
+      s.val && !slim && h('text', { x: x + 18, y: y + 91, cls: 'val' }, s.val), s.val && slim && h('text', { x: x + w - 14, y: y + 53, 'text-anchor': 'end', cls: 'kind' }, s.val),
+      lim === p && h('text', { x: x + 18, y: y + hh - 13, cls: 'kind', style: 'font-weight:600' }, 'Your current limit'));
+  };
+  const fan = (cx) => h('g', { 'aria-hidden': 'true' }, h('circle', { cx, cy: 382, r: 47, cls: 'detail' }), h('g', { cls: 'fan', style: spin }, h('circle', { cx, cy: 382, r: 42, fill: 'transparent' }), [0, 60, 120, 180, 240, 300].map((a) => h('path', { d: `M${cx} 382 q 16 -18 7 -40`, cls: 'detail', 'stroke-width': 4, 'stroke-linecap': 'round', transform: `rotate(${a} ${cx} 382)` })), h('circle', { cx, cy: 382, r: 9, fill: 'var(--on)' })));
+  const got = S.rig.ram.sticks.length, slots = Math.min(Math.max(S.rig.ram.slots || 2, got), 4);
+  return h('svg', { viewBox: '0 0 720 540', cls: 'map blocks', role: 'group', 'aria-label': 'Map of your PC. Select a part to learn about it.' },
+    ['M330 80 H420', 'M330 96 H420', 'M150 158 V300', 'M168 158 V300', 'M186 158 V300', 'M120 440 V470', 'M138 440 V470', 'M640 190 V470', 'M658 190 V470'].map((d) => h('path', { d, cls: 'trace' })),
+    part('cpu', 4, 12, 340, 160, 28), part('ram', 404, 12, 312, 200, 22, h('g', { 'aria-hidden': 'true' }, Array.from({ length: slots }, (_, i) => h('rect', { x: 422 + i * 70, y: 124, width: 58, height: 70, rx: 4, fill: i < got ? 'var(--on)' : 'none', stroke: 'var(--on)', 'stroke-width': 3, 'stroke-dasharray': i < got ? null : '5 5' })))),
+    part('gpu', 4, 290, 600, 158, 24, [fan(400), fan(512)]), part('disk', 4, 466, 340, 70, 24), part('board', 364, 466, 352, 70, 34));
+}
 function pickPart(p, keep) { S.part = p; render(); if (keep) document.querySelector('.part[aria-pressed=true]').focus({ preventScroll: true }); }
 // Buttons that take someone straight to the place a step talks about.
 const doAct = ([kind, id, label], first) => h('button', { cls: first ? 'btn' : 'btn quiet', onclick: () => (kind === 'page' ? show(id) : kind === 'link' ? go(id) : kind === 'shop' ? call('price', id).then((r) => go(r.links[0].url)).catch((e) => toast(e.message)) : attempt(() => call('screen', id))) }, label);
@@ -94,11 +115,11 @@ function issue(i, open) {
 function overview() {
   const { health: H, balance: B } = S.a, p = S.part;
   const ex = p ? [h('h3', null, partState(p).name), h('p', null, ABOUT[p][1]), partState(p).iss.length ? h('p', { cls: 'soft' }, partState(p).iss.map((i) => inUnit(i.title)).join('. ') + '.') : null]
-    : B.limiter ? [h('h3', null, B.title), h('p', null, B.text), h('p', { cls: 'small soft', style: 'margin-top:6px' }, 'Select any part above to learn what it does.')] : [h('h3', null, B.title), h('p', null, B.text)];
+    : B.limiter ? [h('h3', null, B.title), h('p', null, B.text), h('p', { cls: 'small soft', style: 'margin-top:6px' }, 'Select any part above to learn what it does. ', h('button', { cls: 'link small', onclick: async () => { S.set = await call('settings', { picture: S.set.picture === 'blocks' ? 'real' : 'blocks' }); render(); } }, S.set.picture === 'blocks' ? 'Switch to the realistic view' : 'Switch to the block view'))] : [h('h3', null, B.title), h('p', null, B.text)];
   const urgent = H.issues.filter((i) => i.level === 'bad').length;
   return [head(H.verdict, H.issues.length ? `${urgent ? `${urgent} urgent. ` : ''}${H.issues.filter((i) => i.cost === 'Free').length} of ${H.issues.length} suggestions cost nothing.` : 'No problems found on this PC.', h('div', { cls: 'row' }, resPick(), h('button', { cls: 'btn quiet', onclick: () => boot() }, 'Scan again'), urgent > 0 && h('button', { cls: 'btn', onclick: () => show('fix') }, 'Fix it now'))),
-    h('div', { cls: 'over' }, h('div', null, rigMap(), h('div', { cls: 'explain' }, ex, p && h('button', { cls: 'link small', onclick: () => { S.part = null; render(); } }, 'Show what is limiting my games'))),
-      h('div', null, h('h2', null, 'What to fix'), h('div', { style: 'margin-top:10px' }, H.issues.length ? H.issues.map((i) => issue(i)) : h('p', { cls: 'soft' }, 'Nothing right now. Check Upgrades if you want more speed.')), h('p', { style: 'margin-top:14px' }, h('button', { cls: 'link', onclick: () => show('fix') }, 'Something else feels wrong?')))),
+    h('div', { cls: 'over' }, h('div', null, S.set.picture === 'blocks' ? blockMap() : rigMap(), h('div', { cls: 'explain' }, ex, p && h('button', { cls: 'link small', onclick: () => { S.part = null; render(); } }, 'Show what is limiting my games'))),
+      h('div', null, S.a.score && h('div', { cls: 'score' }, h('div', { cls: 'gauge-top' }, h('div', null, h('h2', null, S.a.score.tier), h('div', { cls: 'small' }, S.a.score.text)), h('div', { cls: 'num' }, h('div', { cls: 'big' }, S.a.score.points), h('div', { cls: 'small' }, 'out of 1,000'))), h('button', { cls: 'btn', onclick: shareRig }, 'Share my rig')), h('h2', null, 'What to fix'), h('div', { style: 'margin-top:10px' }, H.issues.length ? H.issues.map((i) => issue(i)) : h('p', { cls: 'soft' }, 'Nothing right now. Check Upgrades if you want more speed.')), h('p', { style: 'margin-top:14px' }, h('button', { cls: 'link', onclick: () => show('fix') }, 'Something else feels wrong?')))),
     B.known && h('section', null, h('h2', null, `Bottleneck at ${S.res}`), h('p', { cls: 'soft', style: 'margin-bottom:6px' }, 'Frames per second each part could manage alone in a demanding game. The shorter bar is what you feel.'),
       [['Graphics card can draw', B.gpuFps, 'gpu'], ['Processor can feed', B.cpuFps, 'cpu']].map(([n, f, c]) => h('div', { cls: 'stat', style: `max-width:680px;--c:var(--${c})` }, h('div', null, h('span', null, n), h('span', null, `about ${f} fps`)), h('div', { cls: 'bar' }, h('i', { style: `width:${Math.min(100, f / Math.max(B.gpuFps, B.cpuFps) * 100)}%` })))),
       h('p', { cls: 'small soft', style: 'margin-top:12px' }, 'This is an estimate from benchmark averages. For a measured answer, use "Check while I play" on the Temps page.'))];
@@ -227,7 +248,7 @@ function specs() {
 const parts = () => [head('My parts', null, h('div', { cls: 'row' }, h('button', { cls: 'btn quiet', onclick: () => attempt(() => call('save-report', S.res)).then((ok) => ok && toast('Report saved')) }, 'Save full report'), h('button', { cls: 'btn', onclick: () => call('copy', specs().map(([t, l]) => t + '\n' + l.map((x) => `  ${x[0]}: ${x[1]}`).join('\n')).join('\n')).then(() => toast('Parts list copied')) }, 'Copy parts list'))),
   h('div', { cls: 'specs' }, specs().map(([t, l]) => h('div', { cls: 'panel', style: `--c:var(--${{ Processor: 'cpu', Graphics: 'gpu', Memory: 'ram', Motherboard: 'board', Drives: 'disk' }[t] || 'edge'})` }, h('h2', null, t), h('dl', null, l.map(([k, v]) => [h('dt', null, k), h('dd', null, v)]))))), S.rig.errors && S.rig.errors.length ? h('p', { cls: 'small soft', style: 'margin-top:18px' }, `Windows did not answer everything: ${S.rig.errors.join('; ')}`) : null];
 
-function render() { if (!S.a) return; main.dataset.page = S.page; if (S.page === 'overview') main.dataset.level = S.a.health.level; else delete main.dataset.level; main.replaceChildren(...[({ overview, temps, games, upgrades: upgradesPage, deals: dealsPage, parts, planner: plannerPage, tune: tunePage, speed: speedPage, settings: settingsPage, fix: fixPage })[S.page]()].flat(9).filter(Boolean)); }
+function render() { if (!S.a) return; main.dataset.page = S.page; if (S.page === 'overview') main.dataset.level = S.a.health.level; else delete main.dataset.level; main.replaceChildren(...[({ overview, temps, games, upgrades: upgradesPage, deals: dealsPage, parts, planner: plannerPage, tune: tunePage, speed: speedPage, settings: settingsPage, fix: fixPage, net: netPage })[S.page]()].flat(9).filter(Boolean)); }
 async function boot(page) {
   if (typeof page === 'string') S.page = page;
   nav(); main.replaceChildren(h('div', { cls: 'center', role: 'status' }, h('div', { cls: 'brand', style: 'padding:0' }, mark()), h('h1', null, 'Looking inside your PC'), h('p', { cls: 'soft' }, 'This takes about ten seconds. Nothing on your PC is changed.')));

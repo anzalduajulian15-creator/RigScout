@@ -1,6 +1,7 @@
 # Third-party software and data
 - LibreHardwareMonitorLib 0.9.6 (Mozilla Public License 2.0): https://github.com/LibreHardwareMonitor/LibreHardwareMonitor . Shipped unmodified with its support libraries (HidSharp, DiskInfoToolkit, RAMSPDToolkit, BlackSharp.Core and Microsoft .NET libraries), each under its own license. The full MPL 2.0 text is in native/LibreHardwareMonitor-LICENSE.txt, and the source code is at the link above.
 - Electron (MIT): https://www.electronjs.org
+- Internet speed: measured against Cloudflare's public speed test service. Region ping: connection time to Amazon Web Services addresses. Cloud gaming grades follow NVIDIA's published GeForce NOW needs.
 - The PC picture was made for RigScout with art/rig.py. It shows no real product.
 - Oxanium and Barlow fonts (SIL Open Font License 1.1).
 - Part scores and typical prices: Tom's Hardware GPU and CPU hierarchies and best graphics cards list, October 2026. Older parts are RigScout estimates.
