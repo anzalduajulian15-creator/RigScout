@@ -250,3 +250,13 @@ t('every button asks for something that exists', () => {
   for (const f of fs.readdirSync(path.join(__dirname, '../src/ui')).filter((x) => x.endsWith('.js'))) { const s = at('src/ui/' + f); for (const m of s.matchAll(/\bcall\('([a-z0-9-]*[a-z0-9])'/g)) { a.ok(allowed.has(m[1]), `${f} asks for ${m[1]}`); n++; } for (const m of s.matchAll(/\bcDo\('([a-z0-9-]+)'/g)) { a.ok(allowed.has('c-' + m[1]), `${f} asks for c-${m[1]}`); n++; } if (!/^(overlay|share|card|award)/.test(f)) for (const m of s.matchAll(/rig\.on\('([a-z-]+)'/g)) a.ok(events.has(m[1]), `${f} listens for ${m[1]}`); }
   a.ok(n > 120); for (const x of allowed) if (x !== 'electron' && !x.startsWith('c-')) a.ok(main.includes(`on('${x}'`), 'nothing answers ' + x);
 });
+
+t('odd PCs never break anything', () => {
+  const SH = require('../src/lib/shape'), { everyPart } = require('../src/lib/parts'), T = require('../src/lib/tuner'), DR = require('../src/lib/driver'), S = require('../src/lib/symptoms'), P = require('../src/lib/plan'), { score } = require('../src/lib/score'); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, odd = [null, undefined, '', 0, -1, [], {}, '???', NaN, 1e12];
+  const wreck = (o) => { if (!o || typeof o !== 'object') return o; for (const k of Object.keys(o)) { const r = rnd(); if (r < .07) o[k] = odd[Math.floor(rnd() * odd.length)]; else if (r < .1) delete o[k]; else wreck(o[k]); } return o; };
+  for (let i = 0; i < 1200; i++) {
+    const s = A.describe(wreck(structuredClone(D.scan))), live = rnd() < .3 ? null : SH.live(wreck(D.live())), hl = A.health(s, live), b = A.balance(s, '1440p'), u = A.upgrades(s, '1440p', 700), p = everyPart(s, live, '1440p', u, { psu: rnd() < .5 ? 0 : 650 }), tune = games.slice(0, 3).map((g) => T.best({ name: g.name, verdict: A.gameVerdict(g, s, '1440p') }, s, '1440p'));
+    DR.check(s.gpu); score(s); for (const x of S.list()) S.diagnose(x.id, s, live, hl, b); P.plan(s, { gpu: 'rtx 5070' }, games.slice(0, 2)); a.doesNotMatch(JSON.stringify([hl, b, u, p, tune]), /undefined|NaN|\[object/);
+  }
+  for (const x of [null, undefined, 5, 'text', []]) a.equal(A.describe(x).cpu.name, 'Unknown processor');
+});

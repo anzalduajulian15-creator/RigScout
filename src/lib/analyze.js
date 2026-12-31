@@ -1,7 +1,7 @@
 const { matchGpu, matchCpu, cpuCap, systemFps, findGpus, RES } = require('./match');
 const { GPUS, GPU_SHOP, PRICE_DATE } = require('../data/gpus');
 const { CPU_SHOP } = require('../data/cpus');
-const FIXES = require('./fixes');
+const FIXES = require('./fixes'), SHAPE = require('./shape');
 const RAM_TYPE = { 20: 'DDR', 21: 'DDR2', 24: 'DDR3', 26: 'DDR4', 27: 'LPDDR', 28: 'LPDDR2', 29: 'LPDDR3', 30: 'LPDDR4', 34: 'DDR5', 35: 'LPDDR5' };
 
 // Windows PowerShell 5 sometimes writes a list as {value:[...],Count:n}. Turn those back into lists.
@@ -15,7 +15,7 @@ function normalize(x) {
 }
 
 function describe(rawScan) {
-  const s = normalize(rawScan);
+  const s = SHAPE.scan(normalize(rawScan));
   s.gpus = [].concat(s.gpus || []).map((g) => ({ ...g, match: matchGpu(g.name, g.vramGB) }));
   // The strongest card does the gaming, even when the monitor hangs off the built-in one.
   const gpu = [...s.gpus].sort((a, b) => (b.match ? b.match.fps[0] : 0) - (a.match ? a.match.fps[0] : 0))[0] || null;

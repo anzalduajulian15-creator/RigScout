@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev
       - run: npm test
+      - name: Press every button
+        run: node test/monkey.js
       - name: Hardware scripts on real Windows
         shell: powershell
         run: ./test/windows.ps1

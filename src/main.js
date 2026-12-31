@@ -73,6 +73,7 @@ function start() {
 }
 
 function gotLive(v) {
+  v = require('./lib/shape').live(v); if (!v) return;
   live = v; sensorError = null; sh.onLive(v);
   if (session) session.push(v); if (lib) lib.live(v);
   send('live', v);

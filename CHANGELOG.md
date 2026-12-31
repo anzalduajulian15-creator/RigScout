@@ -12,6 +12,8 @@
 - **Graphics driver check** for NVIDIA, AMD and Intel, with a plain answer on whether to update.
 - **Tell us what broke:** a short form that goes to the RigScout Discord or GitHub.
 - **Repair Windows:** seven one-press repairs for damaged files, drive errors, stutter after driver updates, sound and network trouble. Most work without internet.
+- **Fixed:** the button that links your Discord account did nothing. It works now.
+- **Sturdier:** RigScout copes with PCs that report missing or strange details, and every button in the app is pressed before each release.
 - **Is it you or them?** See if Steam, Epic Games, Discord or Cloudflare is having problems.
 - **Ask a person:** copies your parts and what RigScout found, ready to paste in chat or Discord.
 - **Who RigScout has talked to:** a list of every address the app contacted, and why, on the Security page.
