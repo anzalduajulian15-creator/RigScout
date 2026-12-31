@@ -171,7 +171,7 @@ function fixPage() {
   };
   call('symptoms').then((l) => { grid.replaceChildren(...l.map((x, i) => h('button', { 'data-id': x.id, style: `--c:var(--${HUES[i % 6]})`, 'aria-pressed': String(sym === x.id), onclick: () => open(x.id, true) }, h('h3', null, x.name), h('span', { cls: 'small soft' }, x.hint)))); if (sym) open(sym); }).catch((e) => toast(e.message));
   return [head('Fix it', H.issues.length ? `RigScout found ${H.issues.length} thing${H.issues.length > 1 ? 's' : ''} to look at. Each one has steps.` : 'RigScout found no problems. If something still feels wrong, start below.', h('button', { cls: 'btn quiet', onclick: () => boot() }, 'Check again')),
-    H.issues.length > 0 && h('div', null, h('h2', { style: 'margin-bottom:12px' }, 'Found on this PC'), H.issues.map((i, k) => issue(i, k === 0))), h('section', null, h('h2', null, 'What feels wrong?'), grid), box, repairBlock()];
+    H.issues.length > 0 && h('div', null, h('h2', { style: 'margin-bottom:12px' }, 'Found on this PC'), H.issues.map((i, k) => issue(i, k === 0))), crashBlock(), h('section', null, h('h2', null, 'What feels wrong?'), grid), box, repairBlock()];
 }
 
 // ---- Internet ----

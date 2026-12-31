@@ -65,3 +65,14 @@ function contactBlock() {
   const box = h('div', null), load = () => call('contacts').then((l) => box.replaceChildren(l.length ? h('div', { cls: 'wide' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Address'), h('th', null, 'What for'), h('th', null, 'Last time'))), h('tbody', null, l.map((x) => h('tr', null, h('td', null, x.host), h('td', null, x.why), h('td', null, new Date(x.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))))))) : h('p', { cls: 'soft' }, 'Nobody yet.'))).catch(() => {});
   return h('section', null, h('h2', null, 'Who RigScout has talked to'), h('p', { cls: 'soft', style: 'margin-bottom:12px' }, 'Every place RigScout has contacted since you opened it, and why. This list stays on your PC.'), h('button', { cls: 'btn quiet', onclick: (e) => { e.target.textContent = 'Refresh the list'; load(); } }, 'Show the list'), h('div', { style: 'margin-top:14px' }, box));
 }
+
+// ---- Why did it crash? ----
+let crash = null;
+const paintCrash = () => { const b = $('#crash'); if (b) b.replaceChildren(...crashBody().flat(9).filter(Boolean)); };
+function crashBody() {
+  if (crash === 'wait') return [h('p', { cls: 'soft' }, 'Reading what Windows wrote down')]; if (!crash) return [];
+  const row = (t, sub, why, x, open) => h('details', { cls: 'issue warn', open }, h('summary', null, h('span', null, t, h('span', { cls: 'small soft', style: 'display:block;font-weight:400' }, sub))), h('div', null, h('p', null, h('b', null, why + '. '), x.extra), steps(x), h('div', { cls: 'acts' }, (x.actions || []).map((a, k) => doAct(a, k === 0)))));
+  return [!crash.apps.length && !crash.blue.length && h('p', { cls: 't-good' }, 'No crashes in the last 30 days.'), crash.wide && h('div', { cls: 'notice' }, h('h3', null, 'Many programs crash in different places'), h('p', { cls: 'soft' }, 'That points at your PC, not at one game. Turn off every overclock, including XMP or EXPO, for one evening. If the crashes stop, that was it. If not, test your memory.'), h('div', { cls: 'row' }, h('button', { cls: 'btn', onclick: () => attempt(() => call('screen', 'memory')) }, 'Run the memory test'))),
+    crash.apps.map((x, i) => row(x.name, `${x.times} time${x.times > 1 ? 's' : ''}, last ${when2(x.last)}${x.module ? `. Windows blames ${x.module}` : ''}`, x.why, x, i === 0)), crash.blue.map((x) => row('Blue screen', `${when2(x.at)}. Code ${x.code || 'not saved'}`, x.why, x, false))];
+}
+function crashBlock() { return h('section', null, h('h2', null, 'Why did my game crash?'), h('p', { cls: 'soft', style: 'margin:4px 0 14px' }, 'Windows keeps a record of every crash. RigScout reads it and tells you what it means. Nothing leaves your PC.'), h('button', { cls: 'btn quiet', onclick: async () => { crash = 'wait'; paintCrash(); crash = await attempt(() => call('crashes')) || null; paintCrash(); } }, 'Check for crashes'), h('div', { id: 'crash', style: 'margin-top:14px' }, crashBody())); }

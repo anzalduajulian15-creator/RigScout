@@ -3,6 +3,8 @@
 ## 6.2.0
 - **Your real frame rate, live:** frames per second, average and slowest 1% in the overlay, on Temps and saved with every session. It works with any brand of graphics card and never touches the game. Windows asks for your approval once.
 - **Advice for every part inside your PC:** graphics card, processor, memory, storage, motherboard, power supply, cooler and case fans. Each one says keep it, fix it for free, or buy, and why.
+- **Why did my game crash?** RigScout reads the crash records Windows keeps and explains each one, with steps to fix it.
+- **A warning for processors at risk:** some 13th and 14th generation Intel chips and Ryzen 7000X3D chips can be damaged by an old BIOS. RigScout checks yours.
 - **Best settings for each game:** what to set for your card, screen and play style. After you play once, it uses your measured frame rate.
 - **Clips:** everything Windows, NVIDIA and AMD recorded, in one place. Watch it, paste it into Discord, or delete it.
 - **Search anything** with Ctrl+K: pages, games, or a problem like "lag".

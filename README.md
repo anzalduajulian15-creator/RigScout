@@ -24,7 +24,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Community | Optional: a profile, a chat keyboard you set up yourself, 40 emotes, channels, a leaderboard, and private messages only the two of you can read. You must be 13 or older |
 | Security | Virus scans using the Microsoft Defender engine built into Windows, a check of your protection, a look at programs that start by themselves, and a list of every address RigScout contacted |
 | Performance | Performance, Balanced and Economy modes, and a small overclock for NVIDIA cards (beta) |
-| Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints, seven one-press Windows repairs, a check of whether Steam, Epic or Discord is down, and a way to ask a person |
+| Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints, an explanation of why a game crashed, seven one-press Windows repairs, a check of whether Steam, Epic or Discord is down, and a way to ask a person |
 | Temps | Your real frame rate, average and slowest 1% in any game, live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
 | Internet | A verdict on whether your connection is good enough for gaming, what is causing lag, and your ping to game regions around the world |
 | VPN | Turn Cloudflare WARP or a VPN saved in Windows on and off, with live stats and a verdict on gaming with it on |

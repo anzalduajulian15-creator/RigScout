@@ -174,6 +174,8 @@ module.exports = function makeLibrary(x) {
       const rows = games.map((g) => row(g, res)), have = new Set(rows.map((r) => L.plain(r.name)));
       const console_ = xbox ? xbox.titles.filter((t) => !have.has(L.plain(t.name))).sort((a, b) => b.last - a.last).slice(0, 60) : [];
       return { games: rows, stores: Object.keys(L.STORES).filter((s) => stores.includes(s) || rows.some((r) => r.store === s) || (s === 'xbox' && xbox)), names: L.STORES, elsewhere: console_, card: card(), playing: playing && { key: keyOf(playing.g), name: playing.g.name, at: playing.at }, errors, track: x.settings().trackPlay, canSign: DEMO || !!(await x.xboxId().catch(() => null)) }; },
+    // Which game a crashed program belongs to, by its folder.
+    nameOf(p) { const f = String(p || '').toLowerCase().replace(/\//g, '\\'); if (!f) return null; const g = (games || []).find((y) => { const d = String(y.dir || y.exe || '').toLowerCase().replace(/\//g, '\\').replace(/\\+$/, ''); return d.length > 6 && (f === d || f.startsWith(d + '\\')); }); return g ? g.name : null; },
     play, end, twins: () => (games || []).map(steamId).filter(Boolean), watch: () => { if (games) watch(); },
     live(v) { if (playing && playing.seen.length < 20000) playing.seen.push({ cpuTemp: v.cpuTemp, gpuTemp: v.gpuTemp, cpuLoad: v.cpuLoad, gpuLoad: v.gpuLoad, cpuMaxCore: v.cpuMaxCore, ramLoad: v.ramLoad, vramLoad: v.vramLoad }); },
     async background(k, clear) { if (!byKey(k)) throw new Error('That game is no longer installed.'); if (clear) { fs.rmSync(artFile(k), { force: true }); return true; } if (!(await pick(k, 1920))) return false; (prefs.bgv ||= {})[k] = Date.now(); savePrefs(); return true; },

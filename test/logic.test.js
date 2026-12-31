@@ -233,3 +233,14 @@ t('clips are found, named and served in parts', async () => {
   const l = C.find([d, d]); a.deepEqual(l.map((x) => x.name).sort(), ['Elden Ring', 'Halo Infinite']); a.deepEqual(l.map((x) => x.from).sort(), ['NVIDIA', 'Windows']);
   const r = C.serve(l[0].file, 'bytes=10-19'); a.equal(r.status, 206); a.equal((await r.arrayBuffer()).byteLength, 10); a.equal(C.serve(l[0].file, 'bytes=999999-').status, 416); a.equal(C.serve(l[0].file, 'bytes=-5').headers.get('content-length'), '5'); a.equal(C.serve(l[0].file).status, 200); fs.rmSync(d, { recursive: true });
 });
+
+t('crash records become plain reasons', () => {
+  const { explain } = require('../src/lib/crashes'), at = Date.now(), c = (app, module, code = 'c0000005', more = {}) => ({ kind: 'crash', app, module, code, path: 'C:\\Games\\' + app, at, ...more }), one = (...x) => explain({ apps: x, blue: [] }, (p) => (/Games/.test(p) ? 'A game' : null)).apps[0];
+  for (const [m, k] of [['nvwgf2umx.dll', 'driver'], ['amdxx64.dll', 'driver'], ['igd12umd64.dll', 'driver'], ['gameoverlayrenderer64.dll', 'overlay'], ['DiscordHook64.dll', 'overlay'], ['EasyAntiCheat_x64.dll', 'cheat'], ['VCRUNTIME140.dll', 'runtime'], ['d3d12core.dll', 'direct'], ['ntdll.dll', 'windows'], ['game.exe', 'game'], ['physics.dll', 'part']]) a.equal(one(c('game.exe', m)).kind, k, m);
+  a.equal(one({ kind: 'freeze', app: 'x.exe', path: '', at }).kind, 'freeze'); a.equal(explain({ apps: [c('svchost.exe', 'ntdll.dll')] }).apps.length, 0); a.match(one(c('g.exe', 'g.exe', '0xc000001d')).extra, /processor/);
+  const w = explain({ apps: ['a', 'b', 'c', 'd'].map((x) => c(x + '.exe', x + '.dll')), blue: { code: '0x00000124 (0x0)', at } }); a.equal(w.wide, true); a.equal(w.blue[0].code, '0x124'); a.match(w.blue[0].why, /hardware/); a.equal(explain({}).wide, false); a.ok(explain({ apps: null, blue: [{ code: 'odd', at }] }).blue[0].steps.length);
+});
+t('processors at risk from an old BIOS', () => {
+  const go = (cpu, date, laptop = false) => { const r = structuredClone(D.scan); r.cpu.name = cpu; r.board.biosDate = date; r.system.laptop = laptop; return A.health(A.describe(r), null).issues.filter((i) => /^bios/.test(i.id)).map((i) => i.id).join(); };
+  a.equal(go('13th Gen Intel(R) Core(TM) i9-13900K', '2023-11-01'), 'bios-intel'); a.equal(go('Intel(R) Core(TM) i7-14700KF', '2025-06-01'), ''); a.equal(go('13th Gen Intel(R) Core(TM) i7-13700HX', '2023-01-01', true), ''); a.equal(go('13th Gen Intel(R) Core(TM) i5-13400F', '2023-01-01'), ''); a.equal(go('AMD Ryzen 7 7800X3D 8-Core Processor', '2023-04-01'), 'bios-ryzen'); a.equal(go('AMD Ryzen 7 7800X3D 8-Core Processor', '2024-04-01'), ''); a.equal(go('AMD Ryzen 7 7800X3D 8-Core Processor', null), '');
+});

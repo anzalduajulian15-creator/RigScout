@@ -140,3 +140,9 @@ RunScript 'repair.ps1' @('-Action', 'shaders') | Out-Null; Check (-not (Test-Pat
 # Clips: the recorder's state is read, and a clip can be pasted somewhere else.
 $c = RunScript 'clips.ps1' @('-Action', 'state'); $c; Check ($null -ne ($c | ConvertFrom-Json).back) 'the Windows recorder state is read'
 $clip = 'C:\RigScoutTest\My clip & more.mp4'; Set-Content $clip 'x'; RunScript 'clips.ps1' @('-Action', 'copy', '-Data', [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($clip))) | Out-Null; "copy: $LASTEXITCODE"; $got = @(Get-Clipboard -Format FileDropList -ErrorAction SilentlyContinue); "clipboard: $got"; Check ($LASTEXITCODE -eq 0) 'a clip is copied'
+
+# Crash records: make a program fall over, then find it.
+Add-Type -OutputAssembly 'C:\RigScoutTest\FallsOver.exe' -OutputType ConsoleApplication -TypeDefinition 'using System; public class F { public static void Main() { Environment.FailFast("test"); } }' -ErrorAction SilentlyContinue
+$cs = @(); if (Test-Path 'C:\RigScoutTest\FallsOver.exe') { Start-Process 'C:\RigScoutTest\FallsOver.exe' -Wait -WindowStyle Hidden; Start-Sleep 8 }
+$cr = RunScript 'crashes.ps1' @(); $cr.Substring(0, [math]::Min(900, $cr.Length)); $cs = @(($cr | ConvertFrom-Json).apps); Check ($null -ne ($cr | ConvertFrom-Json).apps -and -not ($cr | ConvertFrom-Json).errors) 'crash records are read'
+if ($cs | Where-Object { $_.app -match 'FallsOver' }) { 'ok  a real crash is found' } else { 'note  Windows wrote no record of the test crash on this machine' }
