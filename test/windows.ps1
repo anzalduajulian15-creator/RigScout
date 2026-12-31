@@ -133,7 +133,8 @@ $err = [string](Get-Content -Raw "$d\err.txt" -ErrorAction SilentlyContinue); "r
 Remove-LocalUser 'framer'
 
 $g3 = Start-Process "$game\HadesTest.exe" -PassThru; Start-Sleep 3; $csv = 'C:\RigScoutTest\frames.csv'
-$pr = Start-Process $pm -ArgumentList "--process_id $($g3.Id) --output_stdout --no_console_stats --session_name RigScout --stop_existing_session --terminate_on_proc_exit --no_track_input --timed 6 --terminate_after_timed" -RedirectStandardOutput $csv -RedirectStandardError 'C:\RigScoutTest\frames.err' -PassThru -WindowStyle Hidden; Start-Sleep 10
+$list = node -e "console.log(require('./src/lib/frames').args(+process.argv[1],true).join(' '))" $g3.Id
+$pr = Start-Process $pm -ArgumentList "$list --timed 6 --terminate_after_timed" -RedirectStandardOutput $csv -RedirectStandardError 'C:\RigScoutTest\frames.err' -PassThru -WindowStyle Hidden; Start-Sleep 10
 Get-Content $csv -TotalCount 3; "window: $((Get-Process -Id $g3.Id -ErrorAction SilentlyContinue).MainWindowTitle)"; Get-Content 'C:\RigScoutTest\frames.err' -ErrorAction SilentlyContinue
 $said = node -e "const F=require('./src/lib/frames'),r=F.reader(),t=F.tally();for(const l of require('fs').readFileSync(process.argv[1],'utf8').split(/\r?\n/)){const f=r(l);if(f)t.add(f)}console.log(JSON.stringify(t.get()))" $csv; "frames: $said"
 Stop-Process -Id $g3.Id -Force -ErrorAction SilentlyContinue; if (-not $pr.HasExited) { $pr.Kill() }

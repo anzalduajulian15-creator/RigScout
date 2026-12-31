@@ -266,3 +266,14 @@ t('my month in games', () => {
   a.equal(go([]), null); a.equal(go([p('a', 1, 1, 0)]), null); const r = go([p('a', 15, 22, 120, { fps: 90 }), p('a', 16, 23, 60, { fps: 110 }), p('b', 10, 14, 45), { id: 'old', at: now - 40 * 864e5, mins: 999 }]);
   a.equal(r.mins, 225); a.equal(r.games[0].name, 'A'); a.equal(r.games[0].fps, 100); a.equal(r.fps.value, 110); a.equal(r.days, 3); a.equal(r.type, 'Night owl'); a.equal(go([p('a', 15, 14, 300)]).type, 'Marathon runner'); a.equal(go([p('a', 15, 14, 60)]).type, 'Player one');
 });
+
+t('frames are still counted when Windows never says a screen showed them', () => {
+  const F = require('../src/lib/frames'); a.ok(!F.args(5, false).includes('--no_track_gpu')); a.ok(F.args(5, true).includes('--no_track_gpu') && F.args(5, true).includes('--no_track_display'));
+  const r = F.reader(), y = F.tally(); r('Application,ProcessID,SwapChainAddress,PresentRuntime,SyncInterval,PresentFlags,TimeInMs,MsBetweenSimulationStart,MsBetweenPresents,MsInPresentAPI'); for (let i = 0; i < 60; i++) y.add(r('g3.exe,4964,0x1C82CF90,DXGI,0,0,43.4,NA,15.8668,0.0619'));
+  a.equal(Math.round(y.get().fps), 63); a.equal(y.get().gpuBusy, null);
+});
+
+t('the frame counter picks the right mode', () => {
+  const F = require('../src/lib/frames'), play = (loads, fullWorks) => { let m = { light: false, again: false }, quiet = 0, swaps = 0; for (let sec = 0; sec < 120; sec++) { const seen = sec >= loads && (m.light || fullWorks), n = F.nextMode({ ...m, seen, quiet: ++quiet }); if (n) { m = n; quiet = 0; swaps++; } } return [m.light, swaps]; };
+  a.deepEqual(play(0, true), [false, 0]); a.deepEqual(play(30, true), [false, 2]); a.deepEqual(play(0, false), [true, 3]); a.deepEqual(play(30, false), [true, 3]);
+});
