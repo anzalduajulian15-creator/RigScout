@@ -1,5 +1,19 @@
 # Changes
 
+## 7.0.0
+- **Make it yours:** twelve drawn scenes for the header and the page, or your own picture. Change them at any time, from any page.
+- **A profile with personality:** a wide scene behind your name, tags that describe you, your most played games, and a card friends enjoy opening.
+- **A community home:** 18 new communities, a question of the day, a weekly challenge, and new videos in one place.
+- **Videos and shorts:** share a clip, a short or a full playthrough from YouTube or Twitch, any length, and watch it in RigScout.
+- **Stream your game to friends:** pick a window and up to four friends. The picture goes straight from your PC to theirs, and nothing is stored. For people 18 and older. Public streams go through Twitch or YouTube.
+- **TV mode:** plug in a TV and RigScout offers to fill it. Pick the screen size for games, and everything goes back to normal when the game closes, you leave, or you unplug.
+- **An on-screen keyboard with styles,** so you can type from the couch with a controller.
+- **Typing sounds and keyboard lights:** five sounds, and colors for keyboards and mice that support Windows Dynamic Lighting. Lights can follow your processor's temperature.
+- **20 new avatars with weapons and powers,** from Blade Dancer to Star Forger. Six are free from the start.
+- **Covers for games without a picture:** League of Legends, VALORANT and others now get original RigScout art.
+- **Anyone can ask for a removal:** private pictures, copied work or personal details, with or without an account, and a ticket to follow it.
+- **Clearer rules and privacy pages,** covering videos, streams and AI-made pictures.
+
 ## 6.3.0
 - **A shop for each store:** search games and sales for Steam, Epic, GOG, Ubisoft, EA and Battle.net, and see if a game will run on your PC first. Xbox searches open right in its store. You pay in the store itself, and RigScout tells you when the game is ready to play.
 - **Gear, a new home for what you play with:** see your controller live and test it for stick drift, range, worn buttons, vibration and a shaky connection. Each result says what to do about it.

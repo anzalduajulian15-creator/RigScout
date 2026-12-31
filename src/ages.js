@@ -24,7 +24,9 @@ module.exports = function makeAges({ get, load, save, prefs, savePrefs, DEMO }) 
     state: () => ({ on: grown(), minor: minor() }), off() { prefs().grown = false; savePrefs(); return { on: false, minor: minor() }; },
     // The birth date is only used for this sum and is not saved. An answer under 18 stands for half a year.
     on(y, m) { const now = new Date(); y = +y; m = +m; if (minor()) throw new Error('These games are for people 18 and older.'); if (!(y > 1900 && y <= now.getFullYear()) || !(m >= 1 && m <= 12)) throw new Error('Enter your birth month and year.'); if ((now.getFullYear() - y) * 12 + now.getMonth() + 1 - m <= 18 * 12) { this.young(); throw new Error('These games are for people 18 and older.'); } prefs().grown = true; savePrefs(); return { on: true, minor: false }; },
-    young() { prefs().minorAt = Date.now(); prefs().grown = false; savePrefs(); },
+    // Streams to friends are for adults. Saying so here does not switch on games rated for adults.
+    adult: () => !minor() && (prefs().adult === true || prefs().grown === true), adultOn(y, m) { if (minor()) throw new Error('Streaming is for people 18 and older.'); const was = prefs().grown === true; try { this.on(y, m); } catch (e) { throw new Error(/birth/.test(e.message) ? e.message : 'Streaming is for people 18 and older.'); } prefs().grown = was; prefs().adult = true; savePrefs(); return true; },
+    young() { prefs().minorAt = Date.now(); prefs().grown = false; prefs().adult = false; savePrefs(); },
     async pics(id) { const g = await one(id), s = see(g); return { see: s, label: g && g.label, why: g && g.why, shots: s === 'ok' ? g.shots : [], minor: minor() }; },
   };
 };
