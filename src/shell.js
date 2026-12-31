@@ -2,13 +2,15 @@
 const { app, BrowserWindow, Menu, Tray, Notification, globalShortcut, screen, shell, nativeImage } = require('electron');
 const { execFile } = require('child_process'), path = require('path');
 const ICON = path.join(__dirname, 'ui', 'icon.png');
-const DEFAULTS = { unit: 'C', theme: 'board', tray: false, autostart: false, alerts: true, cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '' };
-const CHOICES = { unit: ['C', 'F'], theme: ['board', 'midnight', 'ember', 'daylight'], overlayCorner: ['top-left', 'top-right', 'bottom-left', 'bottom-right'] };
+const DEFAULTS = { unit: 'C', theme: 'arcade', tray: false, autostart: false, alerts: true, cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '' };
+const CHOICES = { unit: ['C', 'F'], theme: ['arcade', 'board', 'midnight', 'ember', 'daylight'], overlayCorner: ['top-left', 'top-right', 'bottom-left', 'bottom-right'] };
 // Only these Windows screens can be opened, and only by name.
-const SCREENS = { display: 'ms-settings:display-advanced', graphics: 'ms-settings:display-advancedgraphics', storage: 'ms-settings:storagesense', update: 'ms-settings:windowsupdate', gamemode: 'ms-settings:gaming-gamemode', apps: 'ms-settings:appsfeatures' };
+const SCREENS = { display: 'ms-settings:display-advanced', graphics: 'ms-settings:display-advancedgraphics', storage: 'ms-settings:storagesense', update: 'ms-settings:windowsupdate', gamemode: 'ms-settings:gaming-gamemode', apps: 'ms-settings:appsfeatures', network: 'ms-settings:network-status', recovery: 'ms-settings:recovery', multigpu: 'ms-settings:display' };
 const PROGRAMS = { devices: 'devmgmt.msc', memory: 'mdsched.exe', taskmgr: 'taskmgr.exe', cleanup: 'cleanmgr.exe', events: 'eventvwr.msc', disks: 'diskmgmt.msc', defrag: 'dfrgui.exe', info: 'msinfo32.exe' };
 
 module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, history, PS }) {
+  // Version 3 has a new look. Move people who never picked a theme over to it once.
+  if (!prefs.look3) { if (prefs.settings && prefs.settings.theme === 'board') prefs.settings.theme = 'arcade'; prefs.look3 = true; savePrefs(); }
   let tray = null, overlay = null, minute = [];
   const settings = () => ({ ...DEFAULTS, ...(prefs.settings || {}) });
   const heat = (c) => (settings().unit === 'F' ? `${Math.round(c * 1.8 + 32)}°F` : `${Math.round(c)}°C`);
@@ -46,7 +48,7 @@ module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, h
   function closeOverlay() { if (overlay) { const o = overlay; overlay = null; o.destroy(); } }
   function toggleOverlay() {
     if (overlay) { closeOverlay(); send('overlay', false); return false; }
-    const o = overlay = new BrowserWindow({ width: 250, height: 92, frame: false, transparent: true, resizable: false, skipTaskbar: true, focusable: false, show: false, hasShadow: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true } });
+    const o = overlay = new BrowserWindow({ width: 250, height: 92, frame: false, transparent: true, resizable: false, skipTaskbar: true, focusable: false, show: false, hasShadow: false, webPreferences: { preload: path.join(__dirname, 'preload-overlay.js'), contextIsolation: true, sandbox: true } });
     o.setAlwaysOnTop(true, 'screen-saver'); o.setIgnoreMouseEvents(true); place();
     o.once('ready-to-show', () => { if (overlay === o) { o.showInactive(); if (getLive()) o.webContents.send('live', getLive()); } });
     o.loadFile(path.join(__dirname, 'ui', 'overlay.html'), { query: { unit: settings().unit } });

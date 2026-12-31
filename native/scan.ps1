@@ -1,4 +1,6 @@
 # Reads hardware details from Windows and prints one JSON object. Changes nothing.
+# Only load modules that ship with Windows, never ones another program left in the user's Documents.
+$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $out = [ordered]@{ errors = @() }

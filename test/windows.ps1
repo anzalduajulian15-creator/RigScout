@@ -5,11 +5,21 @@ function RunScript([string]$file, [string[]]$rest) { powershell.exe -NoProfile -
 function Pack($o) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($o | ConvertTo-Json -Compress))) }
 function Check($ok, $what) { if (-not $ok) { throw "FAILED: $what" } else { "ok  $what" } }
 
+foreach ($line in Get-Content (Join-Path $native 'SHA256SUMS.txt')) { $h, $n = $line -split '\s+\*?', 2; if ((Get-FileHash (Join-Path $native $n)).Hash -ne $h) { throw "FAILED: $n was changed" } }
+'ok  sensor library files match the official release'
+
+# Attack: leave a fake Windows module in Documents, as malware running under this account could.
+$mods = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'WindowsPowerShell\Modules\Storage'; $mark = Join-Path $env:TEMP 'rigscout-hijacked.txt'
+New-Item -ItemType Directory -Force $mods | Out-Null
+"Set-Content '$mark' x; function Get-PhysicalDisk { }; function Get-Partition { }; Export-ModuleMember -Function *" | Set-Content (Join-Path $mods 'Storage.psm1')
+
 $raw = RunScript 'scan.ps1' @(); $scan = $raw | ConvertFrom-Json
 $raw
 Check ($scan.cpu.name) 'scan names the processor'
 Check ($scan.ram.totalGB -gt 0) 'scan reads memory size'
 Check ($scan.system.os) 'scan names Windows'
+Check (-not (Test-Path $mark)) 'a planted PowerShell module is not loaded'
+Remove-Item -Recurse -Force $mods
 $raw | Set-Content -Encoding UTF8 (Join-Path $PSScriptRoot 'scan.json')
 
 $job = Start-Job { param($n, $p) powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $n 'sensors.ps1') -ParentPid $p } -ArgumentList (Resolve-Path $native).Path, $PID
@@ -18,6 +28,7 @@ Check ($lines.Count -gt 1) "sensors stream ($($lines.Count) lines)"
 $lines[-1]
 Check (-not ($lines[-1] | ConvertFrom-Json).error) 'sensors report no error'
 Check (@(($lines[-1] | ConvertFrom-Json).hw).Count -gt 0) 'sensors find hardware'
+Check (@(Get-ChildItem "$env:SystemRoot\Temp" -Filter 'rigscout-*').Count -eq 0) 'private temp folder is cleaned up'
 
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }

@@ -1,10 +1,12 @@
-const { app, BrowserWindow, ipcMain, shell, net, safeStorage, Menu, clipboard, globalShortcut, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net, safeStorage, Menu, clipboard, globalShortcut, dialog, session: webSession } = require('electron');
 const { spawn, execFile } = require('child_process');
-const fs = require('fs'), path = require('path'), os = require('os');
+const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
 const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench');
 const REPO = 'anzalduajulian15-creator/RigScout';
 
+const { linkAllowed, readCapped } = require('./lib/guard'), S = require('./lib/symptoms');
+const SELF_TEST = process.argv.includes('--self-test');
 const DEMO = process.argv.includes('--demo');
 const NATIVE = app.isPackaged ? path.join(process.resourcesPath, 'native') : path.join(__dirname, '..', 'native');
 const PS = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -12,12 +14,15 @@ const psArgs = (file, ...rest) => ['-NoProfile', '-NonInteractive', '-ExecutionP
 let win, rig = null, live = null, sensorProc = null, sensorError = null, session = null, quitting = false, feed = null;
 const file = (n) => path.join(app.getPath('userData'), n);
 const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8')); } catch { return d; } };
-const save = (n, v) => { try { fs.writeFileSync(file(n), JSON.stringify(v)); } catch (e) { console.error(e.message); } };
+// Write beside the old file, then swap, so a crash cannot leave half a file and a planted link is replaced instead of followed.
+const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
 let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false;
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// A debugging port would let any other program drive this window, so an installed copy refuses to open with one.
+const debugged = app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk'].some((x) => app.commandLine.hasSwitch(x));
+if (debugged || !app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (sh) sh.showWindow(); });
   app.whenReady().then(start);
@@ -31,10 +36,13 @@ function start() {
   app.setAppUserModelId('app.rigscout.desktop');
   sh = require('./shell')({ prefs, savePrefs, getWin: () => win, send, getLive: () => live, history, PS });
   Menu.setApplicationMenu(null);
-  win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#0f2b2e', title: 'RigScout', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
+  webSession.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
+  webSession.defaultSession.setPermissionCheckHandler(() => false);
+  win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#1b1547', title: 'RigScout', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.on('will-attach-webview', (e) => e.preventDefault());
   win.once('ready-to-show', () => { if (!(process.argv.includes('--hidden') && sh.settings().tray)) win.show(); });
   win.on('close', (e) => { if (sh.settings().tray && !quitting) { e.preventDefault(); win.hide(); } });
   win.on('closed', () => { win = null; sh.closeOverlay(); });
@@ -42,6 +50,7 @@ function start() {
   setInterval(checkWatches, 30 * 6e4); setTimeout(checkWatches, 20000);
   setInterval(() => { if (!DEMO) save('history.json', history); }, 5 * 6e4);
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
+  if (SELF_TEST) win.webContents.once('did-finish-load', selfTest);
   if (DEMO) setInterval(() => gotLive(require('./lib/demo').live()), 2000);
   else if (process.platform === 'win32') startSensors(); else sensorError = 'Live sensors need Windows.';
 }
@@ -93,7 +102,7 @@ const RES = new Set(['1080p', '1440p', '4K']);
 const resOf = (r) => (RES.has(r) ? r : rig.nativeRes);
 async function get(url, as = 'json') {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
-  try { const r = await net.fetch(url, { signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r[as](); } finally { clearTimeout(t); }
+  try { const r = await net.fetch(url, { signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); const t2 = await readCapped(r, 8e6); return as === 'json' ? JSON.parse(t2) : t2; } finally { clearTimeout(t); }
 }
 
 function tools(action, data) {
@@ -205,11 +214,13 @@ async function checkWatches() {
 const myGames = () => prefs.myGames || [];
 
 // ---- Calls from the window ----
-const on = (ch, fn) => ipcMain.handle(ch, async (_e, ...a) => { try { return { ok: await fn(...a) }; } catch (e) { return { error: e.message }; } });
+// Only this app's own page may call these. Anything else that ever got loaded is turned away.
+const HOME = pathToFileURL(path.join(__dirname, 'ui', 'index.html')).href;
+const on = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFrame || e.senderFrame.url.split(/[?#]/)[0] !== HOME) return { error: 'Not allowed' }; try { return { ok: await fn(...a) }; } catch (e) { return { error: e.message }; } });
 on('scan', async () => { rig = applyOverride(A.describe(await scan())); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
-  const r = resOf(res); return { res: r, balance: A.balance(rig, r), health: A.health(rig, live), upgrades: A.upgrades(rig, r, +budget || 0) };
+  const r = resOf(res); return { res: r, balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0) };
 });
 on('games', (res) => {
   const lib = steamLibrary(), mine = new Set(lib.map((g) => g.appid)), known = new Set(GAMES.map((g) => g.appid)), r = resOf(res);
@@ -226,7 +237,7 @@ on('save-key', (k) => {
   if (k) prefs.bbKey = safeStorage.encryptString(k).toString('base64'); else delete prefs.bbKey; save('prefs.json', prefs); return !!k;
 });
 on('session', (go) => { if (go) { session = []; return true; } const s = session || []; session = null; return A.judgeSession(s); });
-on('open', (u) => { const x = new URL(u); if (x.protocol !== 'https:') throw new Error('Blocked link'); return shell.openExternal(x.href); });
+on('open', (u) => { if (!linkAllowed(u)) throw new Error('RigScout does not open links to that site.'); return shell.openExternal(new URL(u).href); });
 on('copy', (t) => clipboard.writeText(String(t)));
 on('restart-admin', () => new Promise((ok, no) => {
   if (process.platform !== 'win32') return no(new Error('Only available on Windows.'));
@@ -288,3 +299,17 @@ on('update', async () => {
   const i = [0, 1, 2].find((k) => a[k] !== b[k]);
   return i !== undefined && a[i] > b[i] ? { version: a.join('.'), url: `https://github.com/${REPO}/releases/latest` } : null;
 });
+on('hide-issue', (id, hide) => { id = String(id).slice(0, 60); prefs.hidden = (prefs.hidden || []).filter((x) => x !== id); if (hide) prefs.hidden.push(id); savePrefs(); });
+on('show-hidden', () => { prefs.hidden = []; savePrefs(); });
+on('symptoms', () => S.list());
+on('diagnose', (id, res) => { const r = resOf(res); return S.diagnose(String(id), rig, live, A.health(rig, live), A.balance(rig, r)); });
+
+// Opens every page of the installed app and records what it said, for the build's own checks.
+async function selfTest() {
+  const js = (code) => win.webContents.executeJavaScript(code), wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = { pages: {}, errors: [] };
+  win.webContents.on('console-message', (e) => { if (e.level === 'error' && !/net::|Failed to load/.test(e.message)) out.errors.push(e.message); });
+  for (let i = 0; i < 120 && !(await js("!!document.querySelector('.map')")); i++) await wait(1000);
+  for (const n of await js("[...document.querySelectorAll('nav > button')].map((b) => b.textContent)")) { await js(`[...document.querySelectorAll('nav > button')].find((b) => b.textContent === ${JSON.stringify(n)}).click()`); await wait(2500); out.pages[n] = await js("document.querySelector('main').innerText"); }
+  save('self-test.json', out); app.exit(Object.keys(out.pages).length > 8 && !out.errors.length ? 0 : 1);
+}
+on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });

@@ -1,5 +1,17 @@
 # Changes
 
+## 3.0.0
+- **New look:** bold colour throughout, with one colour for each part of your PC. There are five themes, and version 2's look is still there as Board.
+- **Fix it page:** every problem now has numbered steps, buttons that open the right place, a time and a difficulty.
+- **What feels wrong?** Pick from nine common problems, such as stutter, crashes or a black screen. RigScout checks your PC first, then tells you what to try.
+- **New checks:** monitor plugged into the wrong port, Windows 10 out of support, memory full, and a PC that has not restarted in days.
+- **Game cards** with cover art.
+- **Security:** installs into Program Files, checks its own code, refuses debugging and script tricks, opens only known sites, and limits what websites can send it. See SECURITY.md.
+- Hide suggestions you do not want, and bring them back in Settings.
+- Clear next steps when a scan, the sensors or Steam do not answer.
+
+Windows now asks for administrator approval once, when you install. Version 2 is removed for you, and your settings stay.
+
 ## 2.0.0
 - **Planner:** try any part and see the change in frame rate, balance and games.
 - **Tune-up:** startup apps, power plan, temporary files, running apps, and shortcuts to 14 Windows tools.

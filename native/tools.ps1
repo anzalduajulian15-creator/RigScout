@@ -1,5 +1,7 @@
 # Lists and changes a small, fixed set of Windows settings. Every change here is one the user pressed a button for.
 param([Parameter(Mandatory = $true)][ValidateSet('list', 'startup', 'power', 'clean', 'close')][string]$Action, [string]$Data)
+# Only load modules that ship with Windows, never ones another program left in the user's Documents.
+$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $req = $null
@@ -97,7 +99,12 @@ try {
     }
     'clean' {
       $freed = 0; $n = 0
-      foreach ($f in @(OldTempFiles)) { $len = $f.Length; try { $f.Delete(); $freed += $len; $n++ } catch { } }
+      foreach ($f in @(OldTempFiles)) {
+        # Look again right before deleting, in case the file or its folder became a link since the list was made.
+        $f.Refresh(); $f.Directory.Refresh()
+        if (-not $f.Exists -or (($f.Attributes -bor $f.Directory.Attributes) -band [IO.FileAttributes]::ReparsePoint)) { continue }
+        $len = $f.Length; try { $f.Delete(); $freed += $len; $n++ } catch { }
+      }
       Reply @{ mb = [math]::Round($freed / 1MB); files = $n }
     }
     'close' {

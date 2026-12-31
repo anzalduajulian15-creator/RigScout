@@ -1,5 +1,6 @@
+const { linkAllowed } = require('./guard');
 const { findGpus, matchCpu } = require('./match');
-const text = (html) => String(html || '').replace(/<br\s*\/?>|<\/li>|<\/p>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;|&ldquo;|&rdquo;/g, '"').replace(/&#0?39;|&rsquo;/g, "'").replace(/&reg;|&trade;/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const text = (html) => String(html || '').slice(0, 20000).replace(/<br\s*\/?>|<\/li>|<\/p>/gi, '\n').replace(/<[^<>]{0,2000}>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;|&ldquo;|&rdquo;/g, '"').replace(/&#0?39;|&rsquo;/g, "'").replace(/&reg;|&trade;/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 function parseReq(html) {
   const t = text(html), line = (re) => { const m = re.exec(t); return m ? m[1].trim() : ''; };
   const graphics = line(/Graphics:\s*([^\n]+)/i), cpu = line(/Processor:\s*([^\n]+)/i), mem = line(/Memory:\s*([^\n]+)/i), disk = line(/(?:Storage|Hard Drive|Hard Disk Space):\s*([^\n]+)/i);
@@ -40,10 +41,12 @@ function salePrice(title) {
 }
 function parseFeed(xml, source) {
   const out = [];
-  for (const m of String(xml).matchAll(/<item\b[\s\S]*?<\/item>/g)) {
-    const get = (tag) => { const x = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(m[0]); return x ? text(x[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).trim() : ''; };
-    const title = get('title').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)), link = get('link'), kind = (KINDS.find(([, re]) => re.test(title)) || [])[0];
-    if (!kind || !/^https:\/\//.test(link)) continue;
+  // Cut items out by position and cap each one, so a broken or hostile feed cannot stall the app.
+  for (const chunk of String(xml).split('<item').slice(1, 400)) {
+    const end = chunk.indexOf('</item>'); if (end < 0) continue; const item = '<item' + chunk.slice(0, Math.min(end, 200000));
+    const get = (tag) => { const x = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(item); return x ? text(x[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).trim() : ''; };
+    const title = get('title').slice(0, 300).replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)), link = get('link'), kind = (KINDS.find(([, re]) => re.test(title)) || [])[0];
+    if (!kind || !linkAllowed(link)) continue;
     if (kind === 'Laptop' && /backpack|\bbag\b|sleeve|\bstand\b|charger|cooling pad|\bcase\b/i.test(title)) continue;
     const price = salePrice(title);
     out.push({ title, link, kind, price, source, date: new Date(get('pubDate')).getTime() || 0 });

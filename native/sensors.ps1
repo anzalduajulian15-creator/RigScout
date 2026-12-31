@@ -1,9 +1,22 @@
 # Streams one JSON line of live sensor values every two seconds. Reads only; never changes fan or clock settings.
 param([Parameter(Mandatory = $true)][int]$ParentPid)
+# Only load modules that ship with Windows, never ones another program left in the user's Documents.
+$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 function Emit($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Depth 6 -Compress)); [Console]::Out.Flush() }
+$private = $null
 try {
+  $me = New-Object Security.Principal.WindowsPrincipal ([Security.Principal.WindowsIdentity]::GetCurrent())
+  if ($me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    # Add-Type compiles in the temp folder. As administrator, use one that ordinary programs cannot write to.
+    $acl = New-Object Security.AccessControl.DirectorySecurity
+    $acl.SetAccessRuleProtection($true, $false)
+    foreach ($sid in 'S-1-5-32-544', 'S-1-5-18') { $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule (New-Object Security.Principal.SecurityIdentifier $sid), 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')) }
+    $private = Join-Path $env:SystemRoot ('Temp\rigscout-' + [guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($private, $acl)
+    $env:TEMP = $private; $env:TMP = $private
+  }
   # The library was built against slightly different support files than Windows PowerShell loads,
   # so answer those lookups from this folder by file name.
   Add-Type -TypeDefinition @'
@@ -28,6 +41,7 @@ public static class RigLoader {
   $pc.IsCpuEnabled = $true; $pc.IsGpuEnabled = $true; $pc.IsMemoryEnabled = $true
   $pc.IsMotherboardEnabled = $true; $pc.IsStorageEnabled = $true
   $pc.Open()
+  if ($private) { try { [IO.Directory]::Delete($private, $true) } catch { } }
 } catch {
   $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }
   Emit @{ error = $e.Message }; exit 1

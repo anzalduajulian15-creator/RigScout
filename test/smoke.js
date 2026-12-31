@@ -19,6 +19,7 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
     await p.click(`nav > button:text-is("${n}")`); await p.waitForTimeout(demo ? 900 : 5000);
     if (n === 'Planner') { await p.selectOption('#pg', 'rtx 5070'); await p.waitForTimeout(800); }
     if (n === 'Speed test' && !process.argv.includes('--quick')) { await p.click('text=Run speed test'); await p.waitForSelector('text=/^Finished|could not|cannot/', { timeout: 90000 }).catch(() => bad.push('speed test did not finish')); }
+    if (n === 'Fix it') { await p.click('.ask button >> nth=0'); await p.waitForTimeout(500); }
     if (n === 'Temps') { await p.click('button:text-is("Show")'); await p.waitForTimeout(2500); }
     if (n === 'Games' && !demo) await p.waitForTimeout(12000);
     text[n] = await p.innerText('main'); const wide = await p.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth - m.clientWidth; }); if (wide > 0) bad.push(`${n} is ${wide}px too wide`);

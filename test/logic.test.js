@@ -46,7 +46,7 @@ t('Steam requirements', () => {
   O.gameFromSteam(1, { name: 'Y', pc_requirements: [] });
 });
 t('deals', () => {
-  const f = O.parseFeed('<rss><item><title><![CDATA[Gigabyte RTX 5070 graphics card drops to $549, $100 off]]></title><link>https://x.com/a</link><pubDate>Tue, 29 Dec 2026 17:00:00 +0000</pubDate></item><item><title>Kitchen Shears $10</title><link>https://x.com/b</link></item><item><title>RTX 5070 laptop $999</title><link>https://x.com/c</link></item></rss>', 'T');
+  const f = O.parseFeed('<rss><item><title><![CDATA[Gigabyte RTX 5070 graphics card drops to $549, $100 off]]></title><link>https://slickdeals.net/a</link><pubDate>Tue, 29 Dec 2026 17:00:00 +0000</pubDate></item><item><title>Kitchen Shears $10</title><link>https://slickdeals.net/b</link></item><item><title>RTX 5070 laptop $999</title><link>https://slickdeals.net/c</link></item></rss>', 'T');
   a.equal(f.length, 2); a.equal(f[0].price, '$549'); a.equal(f[1].kind, 'Laptop');
   a.ok(O.samePart('PNY GeForce RTX 5070 OC 12GB', 'GeForce RTX 5070')); a.ok(!O.samePart('PNY GeForce RTX 5070 Ti', 'GeForce RTX 5070')); a.ok(!O.samePart('RTX 5070 gaming PC', 'GeForce RTX 5070')); a.ok(O.samePart('AMD Ryzen 7 9800X3D 8-core', 'Ryzen 7 9800X3D')); a.ok(O.samePart('XFX Radeon RX 9060 XT 16GB', 'Radeon RX 9060 XT 16GB'));
 });
@@ -60,4 +60,28 @@ t('planner', () => {
 t('report escapes names', () => { const x = A.describe({ ...structuredClone(D.scan), cpu: { name: '<img src=x>' } }); const h = R.html(x, { res: '1080p', balance: A.balance(x, '1080p'), health: A.health(x) }); a.ok(!h.includes('<img')); a.match(R.csv([[0, 50, null, 1, 2]]), /1970.*,50,,1,2/); });
 t('sale prices, not savings', () => {
   for (const [x, p] of [["MSI's RTX 5070 gaming laptop gets massive $900 price cut at Best Buy", null], ['Save $400 on an RTX 5060 Ti 16GB prebuilt gaming PC', null], ['monitor is a ridiculous 38% ($420) off', null], ['4TB PCIe 4.0 SSD is now less than $0.12 cents per GB – at almost $100 off', null], ['Ryzen 7 5800X3D budget gaming combo shaves $65 off — just $643 buys your way in', '$643'], ['ASUS RTX 5070 $549.99 + Free Shipping', '$549.99'], ['RTX 5080 drops to $1,199, was $1,449', '$1,199'], ['monitor is an incredible $400 off, now only $599', '$599']]) a.equal(O.salePrice(x), p, x);
+});
+const G = require('../src/lib/guard'), F = require('../src/lib/fixes'), Y = require('../src/lib/symptoms');
+t('links go only to known sites', () => {
+  for (const u of ['https://www.newegg.com/p/pl?d=x', 'https://slickdeals.net/f/1', 'https://store.steampowered.com/app/1']) a.ok(G.linkAllowed(u), u);
+  for (const u of ['http://newegg.com', 'https://newegg.com.evil.io', 'https://evilnewegg.com', 'https://newegg.com@evil.io/', 'file:///C:/Windows/System32/calc.exe', 'ms-settings:x', 'javascript:alert(1)', 'https://amazon.com:8443/', '', null, 'https://user:p@amazon.com/']) a.ok(!G.linkAllowed(u), String(u));
+  for (const f of Object.values(F)) for (const x of f.actions) if (x[0] === 'link') a.ok(G.linkAllowed(x[1]), x[1]);
+  a.ok(O.shopLinks('RTX 5070').every((l) => G.linkAllowed(l.url)));
+});
+t('hostile feeds are dropped quickly', () => {
+  const now = Date.now(); a.equal(O.parseFeed('<item><title>RTX 5070 $1'.repeat(200000), 'T').length, 0); a.equal(O.parseFeed('<item><title>' + '<'.repeat(3e6) + 'RTX 5070</title><link>https://slickdeals.net/a</link></item>', 'T').length <= 1, true);
+  a.equal(O.parseFeed('<item><title>RTX 5070 $400</title><link>https://evil.io/a</link></item>', 'T').length, 0); O.parseReq('<'.repeat(3e6)); O.salePrice('$1'.repeat(150)); a.ok(Date.now() - now < 3000, 'took ' + (Date.now() - now));
+});
+t('oversized replies are refused', async () => { const big = new Response(new Uint8Array(2000)); await a.rejects(G.readCapped({ url: 'https://a.b', body: big.body }, 1000)); a.equal(await G.readCapped({ url: 'https://a.b', body: new Response('ok').body }, 1000), 'ok'); await a.rejects(G.readCapped({ url: 'http://a.b', body: new Response('ok').body }, 1000)); });
+t('every problem comes with steps', () => {
+  const bad = { system: { os: 'Microsoft Windows 10 Home', uptimeHours: 400 }, cpu: { name: 'AMD Ryzen 7 9800X3D' }, gpus: [{ name: 'NVIDIA GeForce RTX 4070', vramGB: 12, driverDate: '2024-01-01' }, { name: 'AMD Radeon(TM) Graphics', width: 1920, height: 1080, hz: 60 }], ram: { totalGB: 8, slots: 2, sticks: [{ gb: 8, rated: 6000, running: 4800, type: 34 }] }, disks: [{ id: '0', name: 'A', media: 'HDD', health: 'Unhealthy', wear: 90 }, { id: '1', name: 'B', media: 'SSD', health: 'Warning' }], volumes: [{ id: 'C:', system: true, disk: '0', sizeGB: 500, freeGB: 5 }], badDevices: [{ name: 'X', code: 28 }], events: { crashes: 9, hardware: 9, disk: 9, gpuReset: 9 } };
+  const r = A.describe(bad), H = A.health(r, { cpuTemp: 99, gpuTemp: 95, ramLoad: 97, drives: [{ name: 'A', temp: 90 }] }); a.ok(H.issues.length >= 18, H.issues.length);
+  for (const i of H.issues) { a.ok(i.id && i.steps && i.steps.length, i.title); a.ok(!/undefined|NaN/.test(i.title + i.why), i.title); }
+  a.deepEqual(['wrong-port', 'win10', 'uptime', 'ram-full'].filter((x) => !H.issues.some((i) => i.id === x)), []);
+  const hid = A.health(r, null, ['win10', 'disk-failing']); a.ok(!hid.issues.some((i) => i.id === 'win10')); a.ok(hid.issues.some((i) => i.id === 'disk-failing'), 'urgent ones cannot be hidden'); a.equal(hid.hidden, 1);
+});
+t('the problem helper', () => {
+  const H = A.health(s, D.live()), B = A.balance(s, '1440p'), ids = new Set(Object.keys(F));
+  for (const { id } of Y.list()) { const d = Y.diagnose(id, s, D.live(), H, B); a.ok(d.tries.length || d.found.length, id); for (const x of d.tries) a.ok(x.steps.length); Y.diagnose(id, A.describe({}), null, A.health(A.describe({}), null), { known: false }); }
+  a.ok(Y.diagnose('fps', s, D.live(), H, B).found.some((i) => i.id === 'ram-slow')); a.throws(() => Y.diagnose('constructor', s, null, H, B)); a.ok(ids.size > 20);
 });

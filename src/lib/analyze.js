@@ -1,6 +1,7 @@
 const { matchGpu, matchCpu, cpuCap, systemFps, findGpus, RES } = require('./match');
 const { GPUS, GPU_SHOP, PRICE_DATE } = require('../data/gpus');
 const { CPU_SHOP } = require('../data/cpus');
+const FIXES = require('./fixes');
 const RAM_TYPE = { 20: 'DDR', 21: 'DDR2', 24: 'DDR3', 26: 'DDR4', 27: 'LPDDR', 28: 'LPDDR2', 29: 'LPDDR3', 30: 'LPDDR4', 34: 'DDR5', 35: 'LPDDR5' };
 
 // Windows PowerShell 5 sometimes writes a list as {value:[...],Count:n}. Turn those back into lists.
@@ -50,50 +51,58 @@ function balance(s, res) {
 const TEMP = { cpu: [80, 92], gpu: [80, 88], disk: [65, 78], hot: [95, 105] };
 const tempLevel = (kind, v) => (v == null ? null : v >= TEMP[kind][1] ? 'bad' : v >= TEMP[kind][0] ? 'warn' : 'good');
 
-function health(s, live) {
+function health(s, live, hidden = []) {
   const L = [];
-  const add = (level, part, title, why, fix, cost) => L.push({ level, part, title, why, fix, cost: cost || null });
+  const add = (id, level, part, title, why, fix, cost) => L.push({ id, level, part, title, why, fix, cost: cost || null, ...(FIXES[id] || {}) });
   for (const d of s.disks) {
-    if (/unhealthy/i.test(d.health)) add('bad', 'disk', `${d.name} is failing`, 'Windows reports this drive as unhealthy. Drives in this state can stop working without warning.', 'Copy anything you care about to another drive today, then replace this one.');
-    else if (/warning/i.test(d.health)) add('bad', 'disk', `${d.name} is showing warning signs`, 'Windows has flagged this drive.', 'Back up your files now and plan to replace the drive.');
-    if (d.wear != null && d.wear >= 80 && d.wear <= 100) add('warn', 'disk', `${d.name} has used ${d.wear}% of its rated life`, 'SSDs wear out slowly as they are written to.', 'Keep a backup and plan a replacement.');
+    if (/unhealthy/i.test(d.health)) add('disk-failing', 'bad', 'disk', `${d.name} is failing`, 'Windows reports this drive as unhealthy. Drives in this state can stop working without warning.', 'Copy anything you care about to another drive today, then replace this one.');
+    else if (/warning/i.test(d.health)) add('disk-warning', 'bad', 'disk', `${d.name} is showing warning signs`, 'Windows has flagged this drive.', 'Back up your files now and plan to replace the drive.');
+    if (d.wear != null && d.wear >= 80 && d.wear <= 100) add('disk-worn', 'warn', 'disk', `${d.name} has used ${d.wear}% of its rated life`, 'SSDs wear out slowly as they are written to.', 'Keep a backup and plan a replacement.');
   }
   for (const v of s.volumes) {
     const pct = v.freeGB / v.sizeGB;
-    if (v.system && (pct < 0.1 || v.freeGB < 20)) add('warn', 'disk', `Drive ${v.id} is ${v.freeGB < 30 ? 'almost full' : 'getting full'} (${v.freeGB} GB left)`, 'Windows needs free space for updates and temporary files. A full drive slows the whole PC down.', 'Open Settings > System > Storage, run Temporary files, and uninstall games you have finished.', 'Free');
+    if (v.system && (pct < 0.1 || v.freeGB < 20)) add('disk-full', 'warn', 'disk', `Drive ${v.id} is ${v.freeGB < 30 ? 'almost full' : 'getting full'} (${v.freeGB} GB left)`, 'Windows needs free space for updates and temporary files. A full drive slows the whole PC down.', 'Open Settings > System > Storage, run Temporary files, and uninstall games you have finished.', 'Free');
   }
-  if (s.bootDisk && /hdd/i.test(s.bootDisk.media)) add('warn', 'disk', 'Windows runs from a hard drive', 'A spinning hard drive is the biggest cause of slow startups and long loading screens.', 'Move Windows to an SSD. It is the most noticeable upgrade this PC can get.');
+  if (s.bootDisk && /hdd/i.test(s.bootDisk.media)) add('boot-hdd', 'warn', 'disk', 'Windows runs from a hard drive', 'A spinning hard drive is the biggest cause of slow startups and long loading screens.', 'Move Windows to an SSD. It is the most noticeable upgrade this PC can get.');
   const st = s.ram.sticks;
-  if (s.ram.totalGB && s.ram.totalGB < 16) add('warn', 'ram', `${s.ram.totalGB} GB of memory is low for new games`, 'Many current games ask for 16 GB. Running short causes stutter.', 'Move to 16 GB, or 32 GB if you keep a browser and Discord open.');
-  if (st.length === 1 && !s.system.laptop) add('warn', 'ram', 'Memory is running on one stick', 'Two matching sticks give the processor twice the path to memory, which helps frame rates.', 'Add a matching stick, or swap to a two-stick kit.');
+  if (s.ram.totalGB && s.ram.totalGB < 16) add('ram-low', 'warn', 'ram', `${s.ram.totalGB} GB of memory is low for new games`, 'Many current games ask for 16 GB. Running short causes stutter.', 'Move to 16 GB, or 32 GB if you keep a browser and Discord open.');
+  if (st.length === 1 && !s.system.laptop) add('ram-single', 'warn', 'ram', 'Memory is running on one stick', 'Two matching sticks give the processor twice the path to memory, which helps frame rates.', 'Add a matching stick, or swap to a two-stick kit.');
   const run = st.length ? Math.min(...st.map((x) => x.running || Infinity)) : Infinity, rated = st.length ? Math.max(...st.map((x) => x.rated || 0)) : 0;
   const fixXmp = 'Restart, press Delete or F2 to enter the BIOS, and turn on XMP (Intel) or EXPO/DOCP (AMD). Save and exit.';
-  if (isFinite(run) && rated - run > 100) add('warn', 'ram', `Memory runs at ${run} but is rated for ${rated}`, 'You paid for faster memory than you are using.', fixXmp, 'Free');
-  else if (!s.system.laptop && ((s.ram.kind === 'DDR4' && run <= 2666) || (s.ram.kind === 'DDR5' && run <= 4800))) add('info', 'ram', `Memory is at a basic speed (${run} MT/s)`, 'Most gaming memory is sold with a faster profile that is off by default.', `Check the speed printed on your memory. If it is higher than ${run}: ${fixXmp.toLowerCase().replace('bios', 'BIOS').replace('xmp (intel)', 'XMP (Intel)').replace('expo/docp (amd)', 'EXPO/DOCP (AMD)').replace('delete or f2', 'Delete or F2')}`, 'Free');
-  if (s.screen && s.screen.hz && s.screen.hz <= 60 && !s.system.laptop) add('info', 'screen', `Your monitor is running at ${s.screen.hz} Hz`, 'Gaming monitors often start at 60 Hz until you change it, so you may be missing smoother motion.', 'Open Settings > System > Display > Advanced display and pick the highest refresh rate offered.', 'Free');
+  if (isFinite(run) && rated - run > 100) add('ram-slow', 'warn', 'ram', `Memory runs at ${run} but is rated for ${rated}`, 'You paid for faster memory than you are using.', fixXmp, 'Free');
+  else if (!s.system.laptop && ((s.ram.kind === 'DDR4' && run <= 2666) || (s.ram.kind === 'DDR5' && run <= 4800))) add('ram-basic', 'info', 'ram', `Memory is at a basic speed (${run} MT/s)`, 'Most gaming memory is sold with a faster profile that is off by default.', `Check the speed printed on your memory. If it is higher than ${run}: ${fixXmp.toLowerCase().replace('bios', 'BIOS').replace('xmp (intel)', 'XMP (Intel)').replace('expo/docp (amd)', 'EXPO/DOCP (AMD)').replace('delete or f2', 'Delete or F2')}`, 'Free');
+  if (s.screen && s.screen.hz && s.screen.hz <= 60 && !s.system.laptop) add('screen-60', 'info', 'screen', `Your monitor is running at ${s.screen.hz} Hz`, 'Gaming monitors often start at 60 Hz until you change it, so you may be missing smoother motion.', 'Open Settings > System > Display > Advanced display and pick the highest refresh rate offered.', 'Free');
   if (s.gpu && s.gpu.driverDate) {
     const age = (Date.now() - Date.parse(s.gpu.driverDate)) / 864e5;
-    if (age > 270 && s.gpu.match && !s.gpu.match.integrated) add('info', 'gpu', `Graphics driver is ${Math.floor(age / 30)} months old`, 'Newer drivers bring fixes and better performance in new games.', 'Update through the NVIDIA app, AMD Software, or Intel Graphics Software.', 'Free');
+    if (age > 270 && s.gpu.match && !s.gpu.match.integrated) add('gpu-driver', 'info', 'gpu', `Graphics driver is ${Math.floor(age / 30)} months old`, 'Newer drivers bring fixes and better performance in new games.', 'Update through the NVIDIA app, AMD Software, or Intel Graphics Software.', 'Free');
   }
   const e = s.events;
-  if (e.hardware > 0) add(e.hardware > 5 ? 'bad' : 'warn', 'cpu', `Windows logged ${e.hardware} hardware error${e.hardware > 1 ? 's' : ''} this month`, 'These come from the processor, memory or a card slot. Unstable overclocks are a common cause.', 'Return any overclock to default. If errors continue, run Windows Memory Diagnostic from the Start menu.');
-  if (e.crashes > 1) add(e.crashes > 4 ? 'bad' : 'warn', 'system', `This PC shut down unexpectedly ${e.crashes} times this month`, 'Causes include power cuts, holding the power button, overheating or a weak power supply.', 'If it happens while gaming, watch temperatures here first. If they look fine, suspect the power supply.');
-  if (e.disk > 0) add('warn', 'disk', `Windows logged ${e.disk} drive error${e.disk > 1 ? 's' : ''} this month`, 'A loose cable or an ageing drive can cause these.', 'Back up your files. On a desktop, reseat the drive cable.');
-  if (e.gpuReset > 2) add('warn', 'gpu', `The graphics driver restarted ${e.gpuReset} times this month`, 'That shows up as a black flash or a game crash.', 'Reinstall the graphics driver and remove any graphics overclock.');
-  for (const b of s.badDevices.slice(0, 3)) add('info', 'system', `${b.name || 'A device'} has a driver problem`, `Windows reports error code ${b.code} for it.`, 'Open Device Manager, right-click the device, and choose Update driver.', 'Free');
+  if (e.hardware > 0) add('hw-errors', e.hardware > 5 ? 'bad' : 'warn', 'cpu', `Windows logged ${e.hardware} hardware error${e.hardware > 1 ? 's' : ''} this month`, 'These come from the processor, memory or a card slot. Unstable overclocks are a common cause.', 'Return any overclock to default. If errors continue, run Windows Memory Diagnostic from the Start menu.');
+  if (e.crashes > 1) add('shutdowns', e.crashes > 4 ? 'bad' : 'warn', 'system', `This PC shut down unexpectedly ${e.crashes} times this month`, 'Causes include power cuts, holding the power button, overheating or a weak power supply.', 'If it happens while gaming, watch temperatures here first. If they look fine, suspect the power supply.');
+  if (e.disk > 0) add('disk-errors', 'warn', 'disk', `Windows logged ${e.disk} drive error${e.disk > 1 ? 's' : ''} this month`, 'A loose cable or an ageing drive can cause these.', 'Back up your files. On a desktop, reseat the drive cable.');
+  if (e.gpuReset > 2) add('gpu-reset', 'warn', 'gpu', `The graphics driver restarted ${e.gpuReset} times this month`, 'That shows up as a black flash or a game crash.', 'Reinstall the graphics driver and remove any graphics overclock.');
+  for (const b of s.badDevices.slice(0, 3)) add('device-driver', 'info', 'system', `${b.name || 'A device'} has a driver problem`, `Windows reports error code ${b.code} for it.`, 'Open Device Manager, right-click the device, and choose Update driver.', 'Free');
+  const own = s.gpus.find((g) => g.match && !g.match.integrated);
+  if (own && !s.system.laptop && !own.width && s.gpus.some((g) => g.width && g.match && g.match.integrated)) add('wrong-port', 'bad', 'gpu', 'Your monitor is not plugged into your graphics card', `The picture comes from the small chip in your processor, so games may ignore your ${own.name}.`, 'Move the monitor cable to a port on the graphics card, lower down on the back of the PC.', 'Free');
+  if (/Windows 10\b/.test(s.system.os || '')) add('win10', 'warn', 'system', 'Windows 10 no longer gets regular security updates', 'Microsoft ended free support in October 2025, so new security holes stay open.', 'Move to Windows 11 if this PC supports it. It is a free upgrade.', 'Free');
+  if (s.system.uptimeHours > 24 * 10) add('uptime', 'info', 'system', `This PC has not restarted in ${Math.floor(s.system.uptimeHours / 24)} days`, 'A restart clears stuck programs and finishes updates.', 'Save your work and restart.', 'Free');
   if (live) {
+    if (live.ramLoad >= 90) add('ram-full', 'warn', 'ram', `Memory is ${Math.round(live.ramLoad)}% full right now`, 'When memory fills up, Windows uses your drive instead, which causes stutter.', 'Close programs you are not using. Browsers are often the biggest.', 'Free');
     const t = (kind, v, part, name) => {
       const lv = tempLevel(kind, v);
-      if (lv === 'warn' || lv === 'bad') add(lv, part, `${name} is ${lv === 'bad' ? 'too hot' : 'running warm'} (${Math.round(v)}°C)`, 'Hot parts slow themselves down to stay safe, which costs frame rate.', part === 'cpu' ? 'Clear dust from the cooler, check its fan spins, and give the case some airflow. Old thermal paste can also be the cause.' : 'Clear dust from the fans and leave space around the PC for air.');
+      if (lv === 'warn' || lv === 'bad') add(`${part}-hot`, lv, part, `${name} is ${lv === 'bad' ? 'too hot' : 'running warm'} (${Math.round(v)}°C)`, 'Hot parts slow themselves down to stay safe, which costs frame rate.', part === 'cpu' ? 'Clear dust from the cooler, check its fan spins, and give the case some airflow. Old thermal paste can also be the cause.' : 'Clear dust from the fans and leave space around the PC for air.');
     };
     t('cpu', live.cpuTemp, 'cpu', 'Processor'); t('gpu', live.gpuTemp, 'gpu', 'Graphics card');
     for (const d of live.drives || []) t('disk', d.temp, 'disk', d.name);
   }
+  // Urgent problems always stay on the list.
+  const skipped = L.filter((x) => x.level !== 'bad' && hidden.includes(x.id)).length;
+  if (skipped) L.splice(0, L.length, ...L.filter((x) => x.level === 'bad' || !hidden.includes(x.id)));
   const rank = { bad: 0, warn: 1, info: 2 };
   L.sort((a, b) => rank[a.level] - rank[b.level]);
   const bad = L.filter((x) => x.level === 'bad').length, warn = L.filter((x) => x.level === 'warn').length;
   const verdict = bad ? 'Needs attention' : warn > 2 ? 'Some things to fix' : warn ? 'Healthy, with a few fixes' : 'Healthy';
-  return { issues: L, verdict, level: bad ? 'bad' : warn ? 'warn' : 'good' };
+  return { issues: L, hidden: skipped, verdict, level: bad ? 'bad' : warn ? 'warn' : 'good' };
 }
 
 const free = (s) => Math.max(0, ...s.volumes.map((v) => v.freeGB));

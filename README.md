@@ -13,6 +13,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Page | What you get |
 |---|---|
 | Overview | A map of your PC with a status light on every part, a list of things to fix, and your bottleneck |
+| Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints such as stutter, crashes or a black screen |
 | Temps | Live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
 | Games | 34 popular games, your installed Steam games, any game on Steam, and games you add yourself |
 | Upgrades | Parts that fit your PC and budget, with the expected gain |
@@ -20,9 +21,11 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Deals | Recent PC part sales, plus a price watch that notifies you |
 | Tune-up | Startup apps, power plan, temporary files, and shortcuts to 14 Windows tools |
 | Speed test | Processor, graphics and drive scores to compare before and after a change |
-| Settings | Four themes, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), and running in the background |
+| Settings | Five themes, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), and running in the background |
 
 ![The planner comparing a sample PC with a new graphics card](docs/planner.png)
+
+![Games shown as cards with the settings to use](docs/games.png)
 
 ## Good to know
 
@@ -30,6 +33,10 @@ Windows may warn about an unknown publisher because the installer is not code-si
 - **Processor temperature** needs the free [PawnIO](https://pawnio.eu) driver and running RigScout as administrator. Everything else works without either.
 - **Power supply and case size** cannot be read by Windows, so check those by hand before buying a graphics card.
 - **Changes to your PC** happen only when you press a button for them on the Tune-up or Settings page.
+
+## Security
+
+Every build is installed on real Windows and attacked before release. [SECURITY.md](SECURITY.md) explains the protections, their limits, and how to report a problem.
 
 ## Privacy
 

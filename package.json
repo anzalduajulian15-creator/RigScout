@@ -1,7 +1,7 @@
 {
   "name": "rigscout",
   "productName": "RigScout",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "PC health, temps, bottlenecks, game checks and upgrade deals in plain English",
   "main": "src/main.js",
   "author": "anzalduajulian15-creator",
@@ -36,12 +36,20 @@
     },
     "nsis": {
       "oneClick": false,
-      "perMachine": false,
+      "perMachine": true,
       "allowToChangeInstallationDirectory": true,
       "artifactName": "RigScout-Setup.exe",
-      "license": "LICENSE.txt"
+      "license": "LICENSE.txt",
+      "allowElevation": true
     },
-    "copyright": "Copyright (c) 2026 anzalduajulian15-creator"
+    "copyright": "Copyright (c) 2026 anzalduajulian15-creator",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    }
   },
   "devDependencies": {
     "electron": "^45.8.3",
