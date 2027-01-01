@@ -35,7 +35,11 @@ module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => 
   }
   const stopGet = () => { if (job) job.stop.abort(); return state(); };
   function sleep() { clearTimeout(idle); const r = run; run = null; if (r) { for (const x of r.wait.values()) x.no(new Error('The brain went to sleep.')); r.wait.clear(); try { r.p.kill(); } catch { /* already gone */ } tell(); } }
-  function remove() { stopGet(); sleep(); for (const m of models) for (const f of [fileOf(m), partOf(m)]) fs.rmSync(f, { force: true }); delete P().checked; savePrefs(); tell(); return state(); }
+  // Windows keeps a file busy for a moment after the process that read it has ended, so this tries for a while.
+  async function remove() {
+    stopGet(); sleep(); delete P().checked; savePrefs(); for (const m of models) for (const f of [fileOf(m), partOf(m)]) for (let n = 0; ; n++) { try { fs.rmSync(f, { force: true }); break; } catch (e) { if (n > 40) throw new Error('Windows still has the file open. Restart RigWingman and remove it again.'); await new Promise((r) => setTimeout(r, 250)); } }
+    tell(); return state();
+  }
   const turn = (on) => { if (on) delete P().off; else { P().off = true; sleep(); } savePrefs(); tell(); return state(); };
 
   // Starts the model. First with the graphics card, and if that fails, with the processor, which always works but is slower.

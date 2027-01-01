@@ -536,7 +536,7 @@ ft('Wingman finds the right answer to questions it was not written for', async (
     fs.writeFileSync(path.join(rig9().dir, 'm.gguf'), body); const planted = rig9(); fs.writeFileSync(path.join(planted.dir, 'm.gguf'), body); a.equal(planted.b.ready(), false, 'a file nobody checked is not used');
   });
   t('a broken download goes on where it stopped, and a full drive or a small PC is told so', async () => {
-    let n = 0; const r = rig9({ fetch: (u, x) => (n++ ? reply(null, { status: 206, parts: [body.subarray(2000)] }) : reply(null, { parts: [body.subarray(0, 2000), 'break'] })) }); await r.b.get(); let s = await done(r.b); a.match(s.error, /go on where it left off/); await r.b.get(); s = await done(r.b); a.ok(s.has); a.equal(r.asked[1][1].Range, 'bytes=2000-'); r.b.remove(); a.deepEqual(fs.readdirSync(r.dir), []); a.equal(r.b.ready(), false);
+    let n = 0; const r = rig9({ fetch: (u, x) => (n++ ? reply(null, { status: 206, parts: [body.subarray(2000)] }) : reply(null, { parts: [body.subarray(0, 2000), 'break'] })) }); await r.b.get(); let s = await done(r.b); a.match(s.error, /go on where it left off/); await r.b.get(); s = await done(r.b); a.ok(s.has); a.equal(r.asked[1][1].Range, 'bytes=2000-'); await r.b.remove(); a.deepEqual(fs.readdirSync(r.dir), []); a.equal(r.b.ready(), false);
     await a.rejects(rig9({ space: 1e9 }).b.get(), /free space/); await a.rejects(rig9({ mem: 4 }).b.get(), /too little memory/);
   });
   t('the brain falls back to the processor, sleeps during games and can be switched off', async () => {
