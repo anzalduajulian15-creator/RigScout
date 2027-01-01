@@ -8,3 +8,6 @@ const html = read('COMMUNITY.md').trim().split(/\n\n+/).map((b) => { const l = b
   if (/^\|/.test(l[0])) { const c = (x) => x.split('|').slice(1, -1).map((y) => line(y.trim())); return out + `<div class="t"><table><tr>${c(l[0]).map((x) => `<th>${x}</th>`).join('')}</tr>${l.slice(2).map((x) => `<tr>${c(x).map((y) => `<td>${y}</td>`).join('')}</tr>`).join('')}</table></div>`; }
   return out + `<p>${line(l.join(' '))}</p>`; }).join('\n');
 fs.writeFileSync(path.join(__dirname, 'privacy.html'), read('docs/site/privacy-shell.html').replace('<!--COMMUNITY-->', () => html));
+
+// The account pages use the same avatars and profile scenes as the app.
+for (const d of ['avatars', 'scenes']) fs.cpSync(path.join(root, 'src/ui', d), path.join(__dirname, 'site', d), { recursive: true });
