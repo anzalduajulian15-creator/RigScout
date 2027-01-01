@@ -383,3 +383,9 @@ ft('spare parts fit the PC that was scanned', () => {
   const l = structuredClone(pc); l.system = { ...l.system, laptop: true, maker: 'ASUS', model: 'ROG Zephyrus G14' }; l.ram.sticks = [{ gb: 16, type: 35 }]; const t = spares(l, '1080p', 200); fa.deepEqual(t.gpu.same, []); fa.match(t.ram.check[0], /soldered/); fa.match(t.battery.same[0].name, /Zephyrus G14 battery/); fa.ok(!t.fans);
   const empty = A2.describe({ errors: [] }); spares(empty, '1080p', 400);
 });
+ft('the fixer asks one question, says why, and remembers what worked', () => {
+  const A2 = require('../src/lib/analyze'), rig = A2.describe(require('../src/lib/demo').scan), base = { rig, live: null, health: { issues: [] }, online: true, repairs: REP };
+  for (const p of FXR.LIST.filter((x) => x.ask)) for (const [l, t] of p.ask[1]) { const r = FXR.answer(p.id, { ...base, said: l }); fa.equal(r.fixes[0].title, t, `${p.id}: ${l}`); fa.match(r.fixes[0].reason, /^You said/); }
+  const a = FXR.answer('sound', { ...base, worked: { sound: { 'Check the plug': 2 } } }); fa.equal(a.fixes[0].title, 'Check the plug'); fa.match(a.fixes[0].reason, /worked on your PC/); fa.equal(FXR.answer('sound', { ...base, said: 'made up' }).ask.said, null);
+  rig.system.uptimeHours = 24 * 9; const up = FXR.answer('slowpc', base).fixes[0]; fa.match(up.reason, /9 days/);
+});
