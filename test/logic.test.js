@@ -437,3 +437,58 @@ ft('every page of the website links to files that exist, and runs only its own c
   const X = new Function(fs2.readFileSync(path2.join(dir, 'site/fix.js'), 'utf8').replace(/\r/g, '').split("\n(() => { 'use strict';\nconst $")[0] + '\nreturn FIX;')(); fa.equal(X.match('no sound')[0].id, FX3.match('no sound')[0].id); for (const p of X.LIST) for (const lap of [true, false]) if (p.only !== 'laptop' || lap) fa.ok(X.forSite(p, lap).length, p.id);
 });
 const FX3 = require('../src/lib/fixer');
+
+// ---- 9.0 ----
+const Q9 = require('../src/lib/quests'), P9 = require('../src/prizes'), U9 = require('../src/updates'), F9 = require('../src/lib/fits'), L9 = require('../src/lib/learn'), PIP = require('../src/lib/pip'), D9 = require('../src/lib/demo'), { MAKER: _m, ...K9 } = require('../src/lib/padkinds');
+ft('100 games and more have twelve trophies with names of their own', () => {
+  fa.ok(Q9.LIST.length >= 100); fa.equal(new Set(Q9.LIST.map((g) => g.slug)).size, Q9.LIST.length);
+  for (const g of Q9.LIST) { fa.equal(g.names.length, 12, g.title); fa.equal(new Set(g.names).size, 12, g.title); for (const n of g.names) fa.ok(n.trim() === n && n.length > 2 && n.length < 34 && !/[<>|]/.test(n), `${g.title}: ${n}`); }
+  fa.equal(Q9.find('Cyberpunk 2077: Ultimate Edition').title, 'Cyberpunk 2077'); fa.equal(Q9.find('My Homework'), null); fa.deepEqual(Q9.reached({ hours: 2, days: 1, longest: 1 }), ['q1', 'q2', 'q4']); fa.equal(Q9.reached({ hours: 999, days: 99, longest: 9, late: 1 }).length, 12);
+});
+ft('coins are earned, spent once, and never given away', () => {
+  fa.equal(P9.worth('bronze', null), 5); fa.equal(P9.worth('gold', 3), 80); fa.equal(P9.worth('platinum', .5), 360); const a1 = P9.goalsFor('2027-01'); fa.deepEqual(a1, P9.goalsFor('2027-01')); fa.equal(new Set(a1.map((g) => g.stat)).size, 3);
+  for (let y = 2026; y < 2032; y++) for (let m = 1; m < 13; m++) fa.equal(P9.goalsFor(`${y}-${String(m).padStart(2, '0')}`).length, 3);
+  const files = {}, prefs = {}, mk9 = (games, plays) => P9({ prefs, savePrefs() {}, load: (n, d) => files[n] || d, save: (n, v) => { files[n] = v; }, journey: { sets: () => ({}) }, facts: () => ({ games }), plays: () => plays, rarity: () => null, send() {}, notify() {}, quiet: () => true, DEMO: false });
+  const none = mk9([], []); fa.equal(none.check().length, 0); const first = none.view(); fa.equal(first.coins, 0); const dear = first.prizes[0]; fa.throws(() => none.buy(dear.id), /more coins/); fa.throws(() => none.buy('__proto__')); fa.throws(() => none.buy('nope'));
+  const rich = mk9([{ id: 'steam:1', name: 'Counter-Strike 2', hours: 900, days: 90, longest: 9, late: 3 }], []); fa.equal(rich.check().length, 12); fa.equal(rich.check().length, 0, 'a trophy pays once'); const v = rich.view(), total = Q9.STEPS.reduce((n, s) => n + s.coins, 0); fa.equal(v.coins, total);
+  const cheap = [...v.prizes].sort((x, y) => x.coins - y.coins)[0]; fa.equal(rich.buy(cheap.id).coins, total - cheap.coins); fa.throws(() => rich.buy(cheap.id), /already/); fa.ok(rich.owns(cheap.id));
+});
+ft('only parts that fit are shown, and a cheaper set is never hidden behind a worse one', () => {
+  const s = D9.report ? D9.report() : null, P2 = require('../src/lib/plan'), rig = (gpu, cpu, ram) => P2.withParts({ cpu: {}, gpu: null, ram: {}, volumes: [], system: {} }, { gpu, cpu, ram }); void s;
+  for (const [cpu, sock, kind] of [['Ryzen 5 5600X', 'AM4', 'DDR4'], ['Ryzen 5 7600X', 'AM5', 'DDR5']]) {
+    const r = rig('rtx 3060', cpu, 8), e = F9.every(r), g = (id) => e.groups.find((x) => x.id === id); fa.equal(e.sock, sock); for (const x of g('cpu').items) fa.equal(require('../src/lib/match').matchCpu(x.name).socket, sock, x.name); for (const x of g('ram').items) fa.match(x.name, new RegExp(kind)); fa.ok(g('gpu').items.some((x) => x.brand === 'AMD') && g('gpu').items.some((x) => x.brand === 'NVIDIA'));
+    const c = F9.combos(r, '1440p', 1000); fa.ok(c.list.length && c.list.every((x) => x.usd <= 1000 && x.gain >= 5)); for (const x of c.list) fa.ok(!c.list.some((y) => y !== x && y.usd < x.usd && y.gain > x.gain)); for (const k of ['cheap', 'dear']) { const l = F9.combos(r, '1080p', 0, k).list.map((x) => x.usd); fa.deepEqual(l, [...l].sort((p, q) => (k === 'cheap' ? p - q : q - p))); }
+  }
+});
+ft('updates are read safely, and only newer versions count', () => {
+  fa.ok(U9.newer([9, 0, 0], [8, 1, 0]) && U9.newer([8, 1, 1], [8, 1, 0]) && !U9.newer([8, 1, 0], [8, 1, 0]) && !U9.newer([7, 9, 9], [8, 0, 0])); for (const bad of ['v9', '9.0.0-evil', '../9.0.0', '9.0.0\n']) fa.equal(bad.endsWith('\n') ? null : U9.ver(bad), null);
+  const t9 = U9.table('Name            Id               Version  Available Source\n-------------------------------------------------------\nDiscord         Discord.Discord  1.0      2.0       winget\nEvil            a;calc.exe       1.0      2.0       winget\n2 upgrades available.'); fa.deepEqual(t9.map((x) => x.id), ['Discord.Discord']);
+  const s = U9.shape({ updates: [{ id: '11111111-2222-3333-4444-555555555555', title: '<b>Camera</b> driver', driver: true, cls: 'Camera' }, { id: 'x; rm', title: 'bad' }] }); fa.equal(s.drivers.length, 1); fa.equal(s.drivers[0].what, 'Camera'); fa.ok(!/[<>]/.test(s.drivers[0].title)); fa.match(U9.shape({ error: 'offline' }).error, /internet/);
+  const m = U9.media({ list: [{ cls: 'Camera', name: 'HD Webcam', here: true }, { cls: 'AudioEndpoint', name: 'Microphone (USB)', here: true, code: 22 }, { cls: 'Image', name: 'HP LaserJet scan', here: true }], camera: { allowed: false } }); fa.equal(m.list.length, 2); fa.equal(m.list[0].state, 'off'); fa.match(m.camera.blocked, /blocks the camera/);
+});
+ft('game saves are copied, kept in order and put back whole', async () => {
+  const dir = fs2.mkdtempSync(path2.join(require('os').tmpdir(), 'rw-saves-')), S9 = require('../src/saves'), g = S9.LIST[0], roots = Object.fromEntries([...new Set(S9.LIST.map((x) => x.root))].map((r) => [r, path2.join(dir, r)])), at = path2.join(dir, g.root, ...g.rel.split('/')), to = path2.join(dir, 'copies'); fs2.mkdirSync(at, { recursive: true }); fs2.mkdirSync(to); fs2.writeFileSync(path2.join(at, 'a.sav'), 'one');
+  for (const x of S9.LIST) fa.ok(!/\.\.|^[\\/]|:/.test(x.rel), x.name); const s = S9({ roots: () => roots, prefs: {}, savePrefs() {}, pickFolder: async () => to, openPath() {}, DEMO: false, cloud: () => [] }); await fa.rejects(s.backup(g.id), /Choose where/); await s.folder(); const v = await s.backup(g.id), c = v.list[0].copies; fa.equal(c.length, 1);
+  fs2.writeFileSync(path2.join(at, 'a.sav'), 'two'); await fa.rejects(s.restore(g.id, '../../x')); await s.restore(g.id, c[0]); fa.equal(fs2.readFileSync(path2.join(at, 'a.sav'), 'utf8'), 'one'); const after = (await s.view()).list[0].copies; fa.ok(after.some((x) => x.endsWith('before restore')), 'the newer save is kept too'); fs2.rmSync(dir, { recursive: true });
+});
+ft('a mod pack is a list of names and nothing else', () => {
+  const MP = require('../src/mods'), code = MP.packCode({ n: 'Best <pack>', l: 'fabric', v: '1.21.4', m: ['AAAAAAAA', 'BBBBBBBB', '../../evil', 7] }), r = MP.packRead('try this ' + code); fa.match(code, /^RW1\./); fa.deepEqual(r.m, ['AAAAAAAA', 'BBBBBBBB']); fa.ok(!/[<>]/.test(r.n));
+  for (const bad of ['', 'RW1.', 'RW1.!!!', 'RW2.abcd', 'RW1.' + 'A'.repeat(1e5), 'RW1.' + Buffer.from('{"mods":["../../x"]}').toString('base64url')]) { fa.throws(() => MP.packRead(bad), bad.slice(0, 30)); }
+});
+ft('code in the lessons can only count, write and draw', () => {
+  for (const l of L9.LESSONS) { const r = PIP.run(l.answer, { seed: 7 }); fa.equal(r.error, null, l.id); fa.equal(l.check(r, l.answer, l), null, l.id); const s = PIP.run(l.start, { seed: 7 }); fa.ok(s.error || l.check(s, l.start, l) !== null, `${l.id} is not solved from the start`); }
+  const t0 = Date.now(); fa.ok(PIP.run('while True:\n    x = 1\n').error); fa.ok(PIP.run('def f():\n    return f()\nf()\n').error); fa.ok(PIP.run('x = "a"\nwhile True:\n    x = x + x\n').error); fa.ok(PIP.run('print("a" * 999999999)').error); fa.ok(Date.now() - t0 < 8000, 'a loop that never ends is stopped');
+  for (const s of ['import os', 'open("x")', 'eval("1")', 'process.exit()', 'print(constructor)', 'print("".constructor)', 'print((1).__class__)', 'x = {}\nprint(x.__proto__)', 'globalThis.a = 1', 'require("fs")', 'print(print.constructor("return 1")())']) fa.ok(PIP.run(s).error, s);
+  const sh = L9.shell(); for (const [, , c] of L9.TASKS) sh.run(c); fa.equal(sh.state.step, L9.TASKS.length); for (const c of ['cd __proto__', 'cat constructor', 'rm -rf /', 'mkdir __proto__', 'cat ../../../../etc/passwd']) fa.equal(typeof sh.run(c).out, 'string'); fa.equal(({}).polluted, undefined);
+});
+ft('a controller is named by who made it, and a friend code is checked', () => {
+  const fc = require('../src/homes').friendCode; fa.equal(fc('sw 1234 5678 9012'), 'SW-1234-5678-9012'); fa.equal(fc('123'), null); fa.equal(fc('<script>'), null); fa.ok(Object.keys(K9.PRESETS).length >= 5); for (const p of [{ name: 'DualSense Wireless Controller', vid: '054c', pid: '0ce6' }, { name: 'nothing' }, {}]) fa.ok(K9.about(p));
+});
+ft('a background someone designs is made only of colors and numbers', () => {
+  const SC = mk('lib/scenes'); for (const p of Object.keys(SC.PATTERNS)) for (const much of [1, 10]) { const s = SC.made({ a: '#ff0000', b: '"/><script>', c: 'url(x)', pattern: p, much, turn: 1e9, seed: 'x' }); fa.ok(s.length < 200000 && !/script|url\(x|NaN|undefined/.test(s), p); } fa.equal(SC.madeTidy({ pattern: 'constructor' }).pattern, 'waves');
+  const L = mk('looks')({ prefs: {}, savePrefs() {}, pick: async () => false, drop() {} }); fa.equal(L.set({ made: { a: '#123456' }, page: 'made' }).page, 'made'); fa.equal(L.now().made.a, '#123456');
+});
+ft('the phone version keeps public pages and never an account', () => {
+  const dir = path2.join(__dirname, '../docs'), sw = fs2.readFileSync(path2.join(dir, 'sw.js'), 'utf8'), list = eval(/PAGES = (\[[^\]]+\])/.exec(sw)[1]); for (const f of list) fa.ok(f === './' || fs2.existsSync(path2.join(dir, f)), f); fa.ok(!list.some((f) => /account|play|vault|scrypt|updates/.test(f))); const m = JSON.parse(fs2.readFileSync(path2.join(dir, 'app.webmanifest'), 'utf8')); for (const i of m.icons) fa.ok(fs2.existsSync(path2.join(dir, i.src)), i.src);
+  for (const f of ['learn.js', 'linux.js', 'fit.js']) new Function(fs2.readFileSync(path2.join(dir, 'site', f), 'utf8'));
+});

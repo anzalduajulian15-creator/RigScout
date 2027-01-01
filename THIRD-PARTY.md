@@ -6,14 +6,14 @@
 - Internet speed: measured against Cloudflare's public speed test service. Region ping: connection time to Amazon Web Services addresses. Cloud gaming grades follow NVIDIA's published GeForce NOW needs.
 - The PC picture was made for RigWingman with art/rig.py. It shows no real product.
 - Oxanium and Barlow fonts (SIL Open Font License 1.1).
-- Part scores and typical prices: Tom's Hardware GPU and CPU hierarchies and best graphics cards list, October 2026. Older parts are RigWingman estimates.
+- Part scores: Tom's Hardware GPU and CPU hierarchies, October 2026. Part prices: lowest US shop prices reported by Tom's Hardware (October and December 2026), Computing for Geeks, Lowpi and Newegg (December 2026). Older parts are RigWingman estimates.
 - Virus scans: Microsoft Defender Antivirus, part of Windows. Overclocking: NVIDIA Management Library, installed with NVIDIA's driver. Neither is included with RigWingman.
 - Community server: Supabase, using supabase-js (MIT). Avatars and emotes were made for RigWingman with art/avatars.js and art/emotes.js. The Portraits and Powers avatars, and the covers for games that share no picture, were made for RigWingman with Runway (Seedream 5.0 Pro, an AI image tool) from original descriptions, which Runway's terms let RigWingman use commercially. Standard emoji are drawn by Windows and are not included.
 - Discord and Ko-fi are separate services with their own terms. RigWingman is not run or endorsed by either.
 - News: public feeds of the sites named beside each headline. RigWingman shows only the headline and a link.
 - Achievement rarity: public Steam global achievement figures.
 - Service names and colors identify the services. No logos are used.
-- Backgrounds were drawn for RigWingman with tools/scenes.js. Typing sounds are made by code, not recorded.
+- Backgrounds were drawn for RigWingman with tools/scenes.js and tools/scenes-nine.js, animated stickers with tools/stickers.js, and the newer avatars with art/nine.js. None shows a real person or a known character. Typing sounds are made by code, not recorded.
 - Shared videos play in YouTube's and Twitch's own players, under their terms. Friend streams use Cloudflare's public STUN service to find a direct path. Keyboard lights use the open HID LampArray standard.
 - Game pictures: read from Steam's files on your PC or loaded from Steam. None are included with RigWingman. They belong to their publishers.
 - VPN: Cloudflare WARP is a separate program by Cloudflare, installed by you under its own terms. Xbox Gamerscore: xbl.io, an independent service not run by Microsoft.
@@ -25,6 +25,10 @@
 RigWingman isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. No Riot art or logos are used.
 
 RigWingman is not affiliated with or endorsed by any company named in the app. Product names belong to their owners.
+
+- Updates: Windows Update and winget are parts of Windows. RigWingman starts them and includes neither. Each program updated through winget has its own license.
+- Lessons: written for RigWingman, and run by its own small interpreter. Python is a trademark of the Python Software Foundation. Linux is the registered trademark of Linus Torvalds in the U.S. and other countries. Tor is a trademark of The Tor Project. Bazzite, Linux Mint, Ubuntu and Fedora belong to their owners. RigWingman includes none of them and is not endorsed by any of them.
+- Trophies and coins are RigWingman's own. They are not made or approved by the makers of the games, and have nothing to do with the achievements of Steam, Xbox or PlayStation.
 
 ## Offline databases
 - **Error codes** in `src/data/codes.json.gz` come from Microsoft Learn (windows-driver-docs and win32), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were shortened and put in one file.

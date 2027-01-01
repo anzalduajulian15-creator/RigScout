@@ -1,5 +1,24 @@
 # Changes
 
+## 9.0.0
+- **Update everything from RigWingman:** itself, Windows, drivers and your programs. You no longer need the website for a new version. Each download is checked against its fingerprint before it runs.
+- **Camera and microphone check:** sees every camera, microphone and sound part, and tells you if one is off, blocked by Windows, broken or has an old driver.
+- **Every part that fits:** graphics cards, processors, memory, storage and power supplies that work with your PC, by brand, price, speed or value. It also tries every pair and shows the ones worth your money.
+- **Before and after:** a picture that shows what an upgrade does, or what yours did.
+- **Trophies for 104 games,** 12 each, with names of their own. They pay coins, and rarer achievements pay more.
+- **Prize shop and monthly goals:** spend coins on backgrounds and animated stickers for chat. Finish three goals in a month to win that month's background. Coins cannot be bought.
+- **Game saves:** keep copies of 48 games in a folder or cloud drive you choose, by hand or each time you close the game.
+- **My platforms:** a page of your own for Steam, Xbox, PlayStation, Nintendo and more, each in its own style.
+- **Learn to code:** 18 lessons in Python that you run right in the app.
+- **Try Linux:** what it is, whether your games run on it, how to set it up, and a terminal to practice in.
+- **Tor and privacy:** what a VPN and Tor each do, with the good and the bad.
+- **Wi-Fi setup:** a list of what to change, sorted by your last internet test.
+- **Controllers:** RigWingman names the maker and model, tells you what it can do, and has ready-made setups.
+- **Mod packs:** share your mod list with a friend as a short code. Every mod is still checked and scanned.
+- **Looks:** 28 new backgrounds, 70 new avatars in seven groups, and a designer to draw your own background.
+- **On the website:** Learn to code, Linux, Tor, and What fits my PC. It also works as an app on Android and iPhone.
+- **Fixed:** Copy picture on share cards did nothing in 8.0 and 8.1.
+
 ## 8.1.0
 - **Make it yours.** 32 scenes for the header and the page, for kids and for grown-ups, plus shading, corners, text size and your own main color. 22 are free from the start, and the rest open as you level up. A dark set of 12 needs an age check and shows only on your PC.
 - **Rewards on the way:** Achievements now shows the next avatars, keyboards and backgrounds you will unlock. There are 12 new keyboards, two of them free.
