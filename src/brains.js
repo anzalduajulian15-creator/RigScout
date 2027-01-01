@@ -56,7 +56,7 @@ module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => 
     return new Promise((ok, no) => {
       const p = fork(), r = { p, wait: new Map(), ready: false, gpu: null }; let done = false; const fail = (e) => { if (!done) { done = true; clearTimeout(late); no(e); } if (run === r) { run = null; tell(); } for (const x of r.wait.values()) x.no(e); r.wait.clear(); }, late = setTimeout(() => { fail(new Error('The brain took too long to start.')); try { p.kill(); } catch { /* gone */ } }, 180000);
       p.on('exit', () => fail(new Error('The brain stopped.')));
-      p.on('message', (x) => { if (x.t === 'ready') { done = true; clearTimeout(late); r.ready = true; r.gpu = x.gpu && x.layers ? x.gpu : null; ok(r); } else if (x.t === 'failed') { fail(new Error(x.text)); try { p.kill(); } catch { /* gone */ } } else { const w = r.wait.get(x.id); if (!w) return; if (x.t === 'bit') w.bit(x.bit); else if (x.t === 'end') { r.wait.delete(x.id); if (x.error) w.no(new Error(x.error)); else w.ok(x.text); } } });
+      p.on('message', (x) => { if (x.t === 'ready') { done = true; clearTimeout(late); r.ready = true; r.gpu = x.gpu && x.layers ? x.gpu : null; ok(r); } else if (x.t === 'failed') { fail(new Error(x.text)); try { p.kill(); } catch { /* gone */ } } else { const w = r.wait.get(x.id); if (!w) return; if (x.t === 'bit') w.bit(x.bit); else if (x.t === 'mind') w.bit(''); else if (x.t === 'end') { r.wait.delete(x.id); if (x.error) w.no(new Error(x.error)); else w.ok(x.text); } } });
       p.postMessage({ t: 'load', file: fileOf(m), kind: m.kind, gpu, system: B.RULES });
     });
   }
@@ -70,7 +70,7 @@ module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => 
   // A new graphics driver may work where the old one failed, so the card gets another chance after a week.
   if (P().gpu === 'none' && Date.now() - (P().gpuAt || 0) > 7 * 864e5) delete P().gpu;
   // A graphics driver that hangs says nothing at all. After a while the process is ended, and the next question starts a new one.
-  async function ask(text, { short = false, bit = () => {}, max, pick } = {}) { const r = await wake(), id = ++seq; clearTimeout(idle); let clock = null; const end = () => { if (run === r) sleep(); }, alive = () => { clearTimeout(clock); clock = setTimeout(end, think); }; try { return await new Promise((ok, no) => { alive(); r.wait.set(id, { ok, no, bit: (x) => { alive(); bit(x); } }); r.p.postMessage({ t: 'ask', id, text, short, max, pick }); }); } finally { clearTimeout(clock); clearTimeout(idle); idle = setTimeout(sleep, QUIET); if (idle.unref) idle.unref(); } }
+  async function ask(text, { short = false, bit = () => {}, max, pick, deep, system, cool } = {}) { const r = await wake(), id = ++seq; clearTimeout(idle); let clock = null; const end = () => { if (run === r) sleep(); }, alive = () => { clearTimeout(clock); clock = setTimeout(end, think); }; try { return await new Promise((ok, no) => { alive(); r.wait.set(id, { ok, no, bit: (x) => { alive(); bit(x); } }); r.p.postMessage({ t: 'ask', id, text, short, max, pick, deep, system, cool }); }); } finally { clearTimeout(clock); clearTimeout(idle); idle = setTimeout(sleep, QUIET); if (idle.unref) idle.unref(); } }
   const hush = () => { if (run) run.p.postMessage({ t: 'stop' }); };
   // While a game runs, the graphics card belongs to the game.
   const game = (on) => { playing = !!on; if (playing) sleep(); tell(); };

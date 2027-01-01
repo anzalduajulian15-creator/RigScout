@@ -533,8 +533,16 @@ on('library-remove', (k) => lib.drop(K(k)));
 on('library-forget', () => lib.forget());
 on('card-save', (p) => lib.profile(p || {}));
 on('c-videos', (hub, before) => talk.videos(hub, before)); on('c-video-post', (x) => talk.videoPost(x || {})); on('c-video-like', (id, yes) => talk.videoLike(id, yes)); on('c-video-drop', (id) => talk.videoDrop(id)); on('c-video-report', (id, why) => talk.videoReport(id, why)); on('c-dress', (x) => talk.dress(x || {}));
-on('slips', () => (slips ? slips.view() : { way: 'ask', list: [], sent: 0 })); on('slip-add', (x) => { if (slips) slips.add('window', { message: String((x && x.message) || '').slice(0, 1000), stack: String((x && x.stack) || '').slice(0, 4000) }); return true; });
+on('slips', () => (slips ? { ...slips.view(), demo: DEMO } : { way: 'ask', list: [], sent: 0 })); on('slip-add', (x) => { if (slips) slips.add('window', { message: String((x && x.message) || '').slice(0, 1000), stack: String((x && x.stack) || '').slice(0, 4000) }); return true; });
 on('slip-send', () => { if (DEMO) throw new Error('This is a sample PC, so that button does nothing here.'); return slips.send(); }); on('slip-drop', () => slips.drop()); on('slip-way', (w) => slips.choose(String(w)));
+// Translation happens on this PC, so a private message that was unlocked here stays here.
+const TG = require('./lib/tongue'), heard = new Map(), tongue = () => (Object.hasOwn(TG.LANGS, prefs.tongue || '') ? prefs.tongue : (() => { const l = String(app.getLocale() || 'en').slice(0, 2).toLowerCase().replace('nb', 'no').replace('fil', 'tl'); return Object.hasOwn(TG.LANGS, l) ? l : 'en'; })());
+on('tongue', (l) => { if (l != null) { if (!Object.hasOwn(TG.LANGS, String(l))) throw new Error('Pick a language from the list.'); prefs.tongue = String(l); savePrefs(); } return { mine: tongue(), ready: DEMO || brain().ready(), has: DEMO || brain().state().has }; });
+on('translate', async (text, to) => {
+  text = String(text || '').slice(0, 6000).trim(); to = Object.hasOwn(TG.LANGS, String(to || '')) ? String(to) : tongue(); if (!text) return ''; const k = to + '|' + text; if (heard.has(k)) return heard.get(k); if (DEMO) return require('./lib/demo').spoken[to] || require('./lib/demo').spoken.en;
+  const b = brain(); if (!b.ready()) throw new Error(b.state().playing ? 'Wingman sleeps while your game runs. Translate when you are done.' : 'Translation needs the full brain of Ask Wingman. Get it there once, and it works without internet.');
+  const out = await TG.translate(text, to, (q, o) => b.ask(q, o)); if (heard.size > 400) heard.delete(heard.keys().next().value); heard.set(k, out); return out;
+});
 // Wingman reads reports and public posts on the moderator's own PC and puts the worst on top. Every decision stays with the moderator.
 let sorting = null; on('c-sort-stop', () => { if (sorting) sorting.stop = true; if (!DEMO) brain().hush(); return true; });
 on('c-sort', async () => {
