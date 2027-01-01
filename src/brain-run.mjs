@@ -9,20 +9,27 @@ for (const k of ['exec', 'execFile', 'spawn', 'spawnSync', 'execSync', 'execFile
 const need = createRequire(import.meta.url); need('node:net').Socket.prototype.connect = no; need('node:net').Server.prototype.listen = no; need('node:dgram').createSocket = no; for (const m of ['http', 'https']) { need('node:' + m).request = no; need('node:' + m).get = no; } need('node:http2').connect = no; need('node:dns').lookup = no;
 syncBuiltinESMExports(); globalThis.fetch = no; globalThis.WebSocket = no;
 const port = process.parentPort || { on: (_e, f) => process.on('message', (data) => f({ data })), postMessage: (m) => process.send(m) }, tell = (m) => port.postMessage(m);
-let L = null, model = null, context = null, session = null, base = null, grammars = new Map(), engine = null, stop = null, line = Promise.resolve();
+let L = null, model = null, seq = null, rules = '', made = new Map(), grammars = new Map(), engine = null, stop = null, line = Promise.resolve();
 
 async function load({ file, kind, gpu, system, threads }) {
   L = await import('node-llama-cpp'); const llama = await L.getLlama({ gpu: gpu || false, build: 'never', skipDownload: true, progressLogs: false, logLevel: L.LlamaLogLevel.error, maxThreads: threads || 0 });
-  model = await llama.loadModel({ modelPath: file, gpuLayers: gpu ? 'auto' : 0 }); context = await model.createContext({ contextSize: { min: 2048, max: 4096 }, sequences: 1 });
-  session = new L.LlamaChatSession({ contextSequence: context.getSequence(), chatWrapper: kind === 'gemma' ? new L.Gemma4ChatWrapper({ reasoning: false }) : new L.QwenChatWrapper({ thoughts: 'discourage' }), systemPrompt: system }); base = session.getChatHistory();
+  const context = await (model = await llama.loadModel({ modelPath: file, gpuLayers: gpu ? 'auto' : 0 })).createContext({ contextSize: { min: 2048, max: 6144 }, sequences: 1 }); seq = context.getSequence();
+  rules = system; gemma = kind === 'gemma'; chat('quick');
   engine = llama; tell({ t: 'ready', gpu: llama.gpu || null, layers: model.gpuLayers });
 }
+// One chat for quick answers, and one where the model first thinks the question through. Both start from the same rules every time.
+let gemma = true;
+function chat(way, system) {
+  const k = way + (system ? '|' + system : ''); if (!made.has(k)) { if (made.size > 6) for (const [x, c] of made) if (x.includes('|')) { c.s.dispose({ disposeSequence: false }); made.delete(x); } const s = new L.LlamaChatSession({ contextSequence: seq, autoDisposeSequence: false, chatWrapper: gemma ? new L.Gemma4ChatWrapper({ reasoning: way === 'deep' }) : new L.QwenChatWrapper({ thoughts: way === 'deep' ? 'auto' : 'discourage' }), systemPrompt: system || rules }); made.set(k, { s, base: s.getChatHistory() }); }
+  const c = made.get(k); c.s.setChatHistory(c.base); return c.s;
+}
+const THINK = 700;
 // With a list of words the model cannot write anything but one of them.
 async function only(words) { const l = words.filter((w) => /^[a-z]{2,12}$/.test(w)).slice(0, 20), k = l.join('|'); if (!l.length) throw new Error('No words to choose from'); if (!grammars.has(k)) grammars.set(k, await engine.createGrammar({ grammar: 'root ::= ' + l.map((w) => `"${w}"`).join(' | ') })); return grammars.get(k); }
-async function ask({ id, text, short, max, pick }) {
+async function ask({ id, text, short, max, pick, deep, system, cool }) {
   stop = new AbortController(); const at = Date.now();
   try {
-    session.setChatHistory(base); const words = short ? ['yes', 'no'] : pick, out = await session.prompt(text, { ...(words ? { grammar: await only(words), temperature: 0, maxTokens: 8 } : { temperature: .3, topP: .9, seed: 1, maxTokens: max || 300, onTextChunk: (bit) => tell({ t: 'bit', id, bit }) }), signal: stop.signal, stopOnAbortSignal: true, trimWhitespaceSuffix: true });
+    const words = short ? ['yes', 'no'] : pick, out = await chat(deep && !words ? 'deep' : 'quick', system).prompt(text, { ...(words ? { grammar: await only(words), temperature: 0, maxTokens: 8 } : { temperature: cool ? 0 : .3, topP: .9, seed: 1, maxTokens: (max || 300) + (deep ? THINK : 0), ...(deep ? { budgets: { thoughtTokens: THINK }, onResponseChunk: (c) => { if (c.type === 'segment') tell({ t: 'mind', id }); } } : {}), onTextChunk: (bit) => tell({ t: 'bit', id, bit }) }), signal: stop.signal, stopOnAbortSignal: true, trimWhitespaceSuffix: true });
     tell({ t: 'end', id, text: out, ms: Date.now() - at });
   } catch (e) { tell({ t: 'end', id, error: String((e && e.message) || e).slice(0, 200) }); }
 }

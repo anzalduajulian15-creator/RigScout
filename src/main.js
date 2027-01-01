@@ -442,6 +442,8 @@ on('ask-say', async (t) => {
   if (!DEMO && brain().ready()) { try { r = await w.deep(t, (x, o) => brain().ask(x, o), (text) => send('ask-bit', text), () => brain().hush()); } catch (e) { console.error('brain:', e.message); } }
   r ||= await w.reply(t); if (r.won) worked9(...r.won); return r;
 });
+// Only a press on "Look it up" gets here. The question goes out as a few search words; nothing about this PC goes with it.
+let seeker = null; on('ask-look', async (t) => { if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); t = String(t || '').slice(0, 400); seeker ||= DEMO ? { find: async () => require('./lib/demo').found } : require('./lookup')({ fetch: (u, o) => webNet.fetch(u, o), note: (u, w) => contacts.note(u, w) }); const smart = !DEMO && brain().ready(), say = smart ? (x, o) => brain().ask(x, o) : null, go = (a) => wingman().look(t, (q, w) => seeker.find(q, w), a, (x) => send('ask-bit', x), () => brain().hush()); try { return await go(say); } catch (e) { if (!say || /internet|longer/.test(e.message)) throw e; return go(null); } });
 on('ask-stop', () => { if (!DEMO) brain().hush(); return true; });
 on('brain', () => (DEMO ? sample : brain().state())); const noDemo = () => { if (DEMO) throw new Error('This is a sample PC, so that button does nothing here.'); };
 on('brain-get', () => { noDemo(); return brain().get(); }); on('brain-stop', () => { noDemo(); return brain().stopGet(); }); on('brain-turn', (v) => { noDemo(); return brain().turn(v === true); }); on('brain-remove', () => { noDemo(); return brain().remove(); });
