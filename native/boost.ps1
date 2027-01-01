@@ -1,5 +1,5 @@
 # A small overclock for NVIDIA cards through NVIDIA's own management library. It lasts only while this script runs:
-# it is undone when RigScout closes, when the card gets hot, or when Windows restarts.
+# it is undone when RigWingman closes, when the card gets hot, or when Windows restarts.
 param([Parameter(Mandatory = $true)][ValidateSet('check', 'on')][string]$Action, [int]$ParentPid)
 $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
@@ -50,7 +50,7 @@ public static class Nv {
   if ($canClock) { $n = [Nv]::Make(75); if ([Nv]::nvmlDeviceSetClockOffsets($dev, [ref]$n) -eq 0) { $did += 'clock' } }
   if (-not $did.Count) { throw 'NVIDIA refused the change on this card.' }
   $info.on = $true; $info.mhz = if ($did -contains 'clock') { 75 } else { 0 }; $info.watts = [math]::Round($mw / 1000); Emit $info
-  # RigScout closes this script's input to switch the boost off.
+  # RigWingman closes this script's input to switch the boost off.
   $line = [Console]::In.ReadLineAsync(); $hot = 0; $why = 'off'
   while ($true) {
     if ($line.Wait(2000)) { break }

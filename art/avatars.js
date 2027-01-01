@@ -1,4 +1,4 @@
-// Draws RigScout's 106 avatars. Every one is original. Run: node art/avatars.js
+// Draws RigWingman's 106 avatars. Every one is original. Run: node art/avatars.js
 const fs = require('fs'), path = require('path'), K = '#150f3b', W = '#fff';
 const P = { pink: '#ff85b5', cyan: '#4fe0ff', violet: '#b7a0ff', orange: '#ffa257', lime: '#a3f06b', blue: '#86b6ff', sun: '#ffe14d', green: '#45eba5', red: '#ff6b6b', night: '#2b2369', deep: '#1b1547' };
 const p = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, l = (d, c = K, w = 4, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`, c = (x, y, r, f, e = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`, e = (x, y, a, b, f, q = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${q}/>`, r = (x, y, w, h, q, f, z = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${z}/>`;

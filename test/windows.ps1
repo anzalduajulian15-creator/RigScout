@@ -36,17 +36,17 @@ Check ($net -notmatch '\d+\.\d+\.\d+\.\d+') 'no network address leaves the scrip
 
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }
-New-ItemProperty $key -Name 'RigScout test' -Value 'C:\nothing.exe' -Force | Out-Null
+New-ItemProperty $key -Name 'RigWingman test' -Value 'C:\nothing.exe' -Force | Out-Null
 $t = RunScript 'tools.ps1' @('-Action', 'list'); $t; $list = $t | ConvertFrom-Json
-Check (@($list.startup | Where-Object { $_.name -eq 'RigScout test' -and $_.on }).Count -eq 1) 'startup app is listed as on'
+Check (@($list.startup | Where-Object { $_.name -eq 'RigWingman test' -and $_.on }).Count -eq 1) 'startup app is listed as on'
 Check (@($list.power).Count -gt 0) 'power plans are listed'
 Check (@($list.apps).Count -gt 0) 'running apps are listed'
 foreach ($on in $false, $true) {
-  $r = RunScript 'tools.ps1' @('-Action', 'startup', '-Data', (Pack @{ place = 'user'; name = 'RigScout test'; on = $on })) | ConvertFrom-Json
-  $now = (RunScript 'tools.ps1' @('-Action', 'list') | ConvertFrom-Json).startup | Where-Object { $_.name -eq 'RigScout test' }
+  $r = RunScript 'tools.ps1' @('-Action', 'startup', '-Data', (Pack @{ place = 'user'; name = 'RigWingman test'; on = $on })) | ConvertFrom-Json
+  $now = (RunScript 'tools.ps1' @('-Action', 'list') | ConvertFrom-Json).startup | Where-Object { $_.name -eq 'RigWingman test' }
   Check ($r.done -and $now.on -eq $on) "startup app switched to $on"
 }
-Remove-ItemProperty $key -Name 'RigScout test'
+Remove-ItemProperty $key -Name 'RigWingman test'
 $plan = @($list.power)[-1].id
 Check ((RunScript 'tools.ps1' @('-Action', 'power', '-Data', (Pack @{ id = $plan })) | ConvertFrom-Json).done) 'power plan changes'
 
@@ -80,8 +80,8 @@ Check (($lib.games | Where-Object { $_.name -eq 'Hades' }).exe -eq "$game\HadesT
 Check (($lib.games | Where-Object { $_.store -eq 'epic' }).key -eq 'ns:ci:Sugar') 'Epic game is found, and its add-on is not listed'
 Check (($lib.games | Where-Object { $_.store -eq 'riot' }).key -eq 'live') 'Riot game is found'
 
-Add-VpnConnection -Name 'RigScout test VPN' -ServerAddress 'vpn.example.com' -TunnelType Ikev2 -Force
-$v = RunScript 'vpn.ps1' @(); $v; Check (($v | ConvertFrom-Json).saved | Where-Object { $_.name -eq 'RigScout test VPN' -and -not $_.on }) 'a VPN saved in Windows is listed as off'
+Add-VpnConnection -Name 'RigWingman test VPN' -ServerAddress 'vpn.example.com' -TunnelType Ikev2 -Force
+$v = RunScript 'vpn.ps1' @(); $v; Check (($v | ConvertFrom-Json).saved | Where-Object { $_.name -eq 'RigWingman test VPN' -and -not $_.on }) 'a VPN saved in Windows is listed as off'
 $job = Start-Job { param($n, $p) powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $n 'vpn.ps1') -Action watch -ParentPid $p } -ArgumentList (Resolve-Path $native).Path, $PID
 Start-Sleep 9; $lines = @(Receive-Job $job); Stop-Job $job; $lines[-1]; Check ($lines.Count -ge 2 -and $null -ne ($lines[-1] | ConvertFrom-Json).links) 'VPN traffic counter streams'
 
@@ -90,7 +90,7 @@ function Limits { $r = @{}; foreach ($k in 'PROCTHROTTLEMIN', 'PROCTHROTTLEMAX')
 $own = (RunScript 'power.ps1' @('-Action', 'get') | ConvertFrom-Json).id; $before = (powercfg /query $own) -join "`n"
 foreach ($m in @('performance', 80, 100), @('balanced', 5, 100), @('economy', 5, 60)) { $s = RunScript 'power.ps1' @('-Action', 'set', '-Mode', $m[0]) | ConvertFrom-Json; $l = Limits; Check ($s.mode -eq $m[0] -and $l.PROCTHROTTLEMIN -eq $m[1] -and $l.PROCTHROTTLEMAX -eq $m[2]) "$($m[0]) mode runs the processor at $($l.PROCTHROTTLEMIN) to $($l.PROCTHROTTLEMAX)%" }
 $s = RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'own', '-Back', $own) | ConvertFrom-Json; Check ($s.id -eq $own) 'your own plan comes back'
-$s = RunScript 'power.ps1' @('-Action', 'remove') | ConvertFrom-Json; Check (((powercfg /list) -join ' ') -notmatch 'RigScout' -and ((powercfg /query $own) -join "`n") -eq $before) 'RigScout''s plans are removed and yours is unchanged'
+$s = RunScript 'power.ps1' @('-Action', 'remove') | ConvertFrom-Json; Check (((powercfg /list) -join ' ') -notmatch 'RigWingman' -and ((powercfg /query $own) -join "`n") -eq $before) 'RigWingman''s plans are removed and yours is unchanged'
 $b = RunScript 'boost.ps1' @('-Action', 'check'); $b; Check (($b | ConvertFrom-Json).card -eq $false) 'overclock is not offered without an NVIDIA card'
 
 # Security: status, a program pretending to be part of Windows, and the harmless EICAR file every antivirus knows.
@@ -102,13 +102,13 @@ Remove-ItemProperty $key -Name 'Fake service'; Remove-Item $fake -Force
 $bad = 'C:\RigScoutTest\eicar'; New-Item -ItemType Directory -Force $bad | Out-Null; [IO.File]::WriteAllText("$bad\test.com", ('X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'))
 $sc = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); $sc
 if (($g | ConvertFrom-Json).exclusions -contains 'C:\') {
-  # This test machine skips its own drives. RigScout must admit that, then find the file once the drive counts again.
+  # This test machine skips its own drives. RigWingman must admit that, then find the file once the drive counts again.
   Check (($sc | ConvertFrom-Json).skipped -contains 'C:\') 'a scan of a skipped place says so'
   Remove-MpPreference -ExclusionPath 'C:\', 'D:\'; Start-Sleep 3; $sc = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); $sc
 }
 if (($g | ConvertFrom-Json).defender.on) { Check (@(($sc | ConvertFrom-Json).threats | Where-Object { $_.name -match 'EICAR' }).Count -ge 1) 'a scan finds the test virus' } else { 'note  the antivirus is switched off on this test machine, so the scan could not be proven' }
 
-# The same scripts for someone who is not an administrator, as most people run RigScout.
+# The same scripts for someone who is not an administrator, as most people run RigWingman.
 $pw = ConvertTo-SecureString ([guid]::NewGuid().ToString() + 'aA1!') -AsPlainText -Force; New-LocalUser 'plainuser' -Password $pw | Out-Null; Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'plainuser' -ErrorAction SilentlyContinue
 $share = 'C:\RigScoutTest\plain'; New-Item -ItemType Directory -Force $share | Out-Null; Copy-Item (Join-Path $native '*.ps1') $share; icacls $share /grant 'plainuser:(OI)(CI)M' | Out-Null; icacls $bad /grant 'plainuser:(OI)(CI)R' | Out-Null
 $cred = New-Object Management.Automation.PSCredential 'plainuser', $pw
@@ -116,7 +116,7 @@ $cred = New-Object Management.Automation.PSCredential 'plainuser', $pw
 foreach ($a in @('status', 'guard.ps1 -Action status'), @('mode', 'power.ps1 -Action set -Mode performance'), @('scan', ('guard.ps1 -Action scan -Data ' + (Pack @{ kind = 'file'; path = $bad })))) {
   try { Start-Process powershell.exe -Credential $cred -WorkingDirectory $share -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"& $share\$($a[1]) *> $share\$($a[0]).txt`"" ; for ($i = 0; $i -lt 60 -and -not ((Test-Path "$share\$($a[0]).txt") -and (Get-Item "$share\$($a[0]).txt").Length -gt 10); $i++) { Start-Sleep 2 }; "plain user, $($a[0]): " + (Get-Content -Raw "$share\$($a[0]).txt") } catch { "plain user, $($a[0]): could not run, $($_.Exception.Message)" }
 }
-$s = RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'economy', '-All'); $s; Check (([regex]::Matches(((powercfg /list) -join ' '), 'RigScout')).Count -eq 3) 'one approval sets up all three modes'
+$s = RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'economy', '-All'); $s; Check (([regex]::Matches(((powercfg /list) -join ' '), 'RigWingman')).Count -eq 3) 'one approval sets up all three modes'
 Remove-Item "$share\mode.txt" -Force; Start-Process powershell.exe -Credential $cred -WorkingDirectory $share -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"& $share\power.ps1 -Action set -Mode performance *> $share\mode.txt`""; Start-Sleep 12; 'plain user, mode after setup: ' + (Get-Content -Raw "$share\mode.txt")
 RunScript 'power.ps1' @('-Action', 'set', '-Mode', 'own', '-Back', $own) | Out-Null; RunScript 'power.ps1' @('-Action', 'remove') | Out-Null; Remove-LocalUser 'plainuser'
 Add-MpPreference -ExclusionPath 'C:\', 'D:\'

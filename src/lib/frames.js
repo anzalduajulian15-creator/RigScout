@@ -27,7 +27,7 @@ function tally() {
 }
 // Full mode also reads how busy the graphics card is, but Windows then holds each frame back until a screen shows it.
 // Some PCs never report that, so light mode counts frames without it.
-const args = (pid, light) => ['--process_id', String(pid), '--output_stdout', '--no_console_stats', '--session_name', 'RigScout', '--stop_existing_session', '--terminate_on_proc_exit', '--no_track_input', ...(light ? ['--no_track_display', '--no_track_gpu'] : [])];
+const args = (pid, light) => ['--process_id', String(pid), '--output_stdout', '--no_console_stats', '--session_name', 'RigWingman', '--stop_existing_session', '--terminate_on_proc_exit', '--no_track_input', ...(light ? ['--no_track_display', '--no_track_gpu'] : [])];
 // No frames for a while: go light. Light sees frames: the game was only loading, so give full mode one more try.
 const PATIENCE = 6;
 function nextMode({ light, again, seen, quiet }) { if (!light && !seen && quiet >= PATIENCE) return { light: true, again }; if (light && seen && !again) return { light: false, again: true }; return null; }

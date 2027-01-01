@@ -1,4 +1,4 @@
-// Keeps games to the same age rating as RigScout. RigScout is for 13 and up, so anything rated higher stays hidden,
+// Keeps games to the same age rating as RigWingman. RigWingman is for 13 and up, so anything rated higher stays hidden,
 // with its pictures, until someone says they are 18 or older. Adults-only games are never shown at all.
 const OLD = { e: 6, ec: 3, e10: 10, t: 13, m: 17, ao: 18 }, NAME = { e: 'Everyone', ec: 'Early childhood', e10: 'Everyone 10+', t: 'Teen', m: 'Mature 17+', ao: 'Adults only' };
 const WHY = { 1: 'some nudity or sexual content', 2: 'strong violence or gore', 4: 'frequent nudity or sexual content', 5: 'mature themes' };

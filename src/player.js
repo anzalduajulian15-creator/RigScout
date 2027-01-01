@@ -1,6 +1,6 @@
 'use strict';
-// Plays a shared video in a window of its own. That window has no link to the rest of RigScout, keeps nothing when it closes,
-// and may only show RigScout's player page with YouTube's or Twitch's player inside it.
+// Plays a shared video in a window of its own. That window has no link to the rest of RigWingman, keeps nothing when it closes,
+// and may only show RigWingman's player page with YouTube's or Twitch's player inside it.
 const { BrowserWindow, session } = require('electron'), path = require('path'), { good } = require('./lib/videolink');
 const PAGE = 'https://anzalduajulian15-creator.github.io/RigScout/play.html';
 module.exports = function makePlayer({ win, contacts, DEMO }) {

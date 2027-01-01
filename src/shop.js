@@ -1,12 +1,12 @@
-// A shop inside each store's page. RigScout shows games and prices, the store's own app or site takes the payment,
-// and RigScout then waits for the game to appear in your library. It never sees a card, a password or a receipt.
+// A shop inside each store's page. RigWingman shows games and prices, the store's own app or site takes the payment,
+// and RigWingman then waits for the game to appear in your library. It never sees a card, a password or a receipt.
 const CS = 'https://www.cheapshark.com', NAMES = { steam: /^steam$/i, gog: /^gog$/i, epic: /^epic games/i, ubisoft: /^(uplay|ubisoft)/i, ea: /^(origin|ea)/i, battlenet: /^(blizzard|battle)/i };
 const FRONT = { epic: 'https://store.epicgames.com/', gog: 'https://www.gog.com/games', ubisoft: 'https://store.ubisoft.com/', ea: 'https://www.ea.com/games', battlenet: 'https://shop.battle.net/', riot: 'https://www.riotgames.com/', steam: 'https://store.steampowered.com/' };
 const usd = (v) => (Number.isFinite(+v) && +v >= 0 ? Math.round(+v * 100) / 100 : null), word = (s, n = 100) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n), app = (v) => (/^[1-9]\d{0,9}$/.test(String(v ?? '')) ? String(v) : null);
 module.exports = function makeShop({ get, open, list, load, save, send, notify, DEMO, steamHere, ages }) {
   let ids = null, seen = new Map(), wait = null, timer = null; const cache = new Map();
   async function storeIds() { if (ids) return ids; const j = await get(`${CS}/api/1.0/stores`), o = {}; for (const s of Array.isArray(j) ? j : []) if (+s.isActive === 1 && /^\d{1,3}$/.test(s.storeID)) for (const [k, re] of Object.entries(NAMES)) if (re.test(s.storeName) && !o[k]) o[k] = s.storeID; if (!Object.keys(o).length) throw new Error('No stores'); return (ids = o); }
-  // Each item gets a number of its own. The page can only open items RigScout itself listed.
+  // Each item gets a number of its own. The page can only open items RigWingman itself listed.
   const keep = (x) => { const id = 's' + (seen.size + 1); seen.set(id, x); if (seen.size > 4000) seen = new Map([...seen].slice(-2000)); return { id, name: x.name, store: x.store, price: x.price, was: x.was, off: x.off, app: x.app || null, pic: x.app ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${x.app}/header.jpg` : null, rating: x.rating || null }; };
   const deal = (byId) => (d) => { const price = usd(d.salePrice), was = usd(d.normalPrice), store = byId[d.storeID]; return store && word(d.title) && price != null && /^[\w%+/=.-]{10,300}$/.test(d.dealID) ? { name: word(d.title), store, price, was: was > price ? was : null, off: was > price ? Math.round((1 - price / was) * 100) : 0, app: app(d.steamAppID), deal: d.dealID, rating: +d.steamRatingPercent > 0 ? +d.steamRatingPercent : null } : null; };
   async function cheap(store, more) { const s = await storeIds(), byId = Object.fromEntries(Object.entries(s).map(([k, v]) => [v, k])), pick = store === 'all' ? Object.values(s).join(',') : s[store]; if (!pick) return null; const j = await get(`${CS}/api/1.0/deals?storeID=${pick}&pageSize=30&${more}`), got = new Set(); return (Array.isArray(j) ? j : []).map(deal(byId)).filter((x) => x && !got.has(x.store + x.name) && got.add(x.store + x.name)); }
@@ -29,8 +29,8 @@ module.exports = function makeShop({ get, open, list, load, save, send, notify, 
       const before = new Set((await list()).map((g) => g.key)); if (!DEMO) await open(url); wait = { store: x ? x.store : store, name: x ? x.name : word(q, 60) || null, at: Date.now(), before }; clearInterval(timer); if (!DEMO) { timer = setInterval(() => api.look().catch(() => {}), 45000); timer.unref?.(); } return { waiting: api.waiting() };
     },
     waiting: () => (wait ? { store: wait.store, name: wait.name, at: wait.at } : null), stop() { wait = null; clearInterval(timer); return null; },
-    // Called on a timer and whenever you come back to RigScout after shopping.
-    async look() { if (!wait) return null; if (Date.now() - wait.at > 3 * 36e5) return api.stop(); const w = wait, fresh = (await list(true)).filter((g) => !w.before.has(g.key) && (w.store === 'all' || g.store === w.store)); if (!fresh.length || wait !== w) return null; api.stop(); const g = fresh[0]; notify(`${g.name} is ready`, 'It is in your library. Press Play in RigScout.', 'library'); send('shop-got', { key: g.key, name: g.name }); return g; },
+    // Called on a timer and whenever you come back to RigWingman after shopping.
+    async look() { if (!wait) return null; if (Date.now() - wait.at > 3 * 36e5) return api.stop(); const w = wait, fresh = (await list(true)).filter((g) => !w.before.has(g.key) && (w.store === 'all' || g.store === w.store)); if (!fresh.length || wait !== w) return null; api.stop(); const g = fresh[0]; notify(`${g.name} is ready`, 'It is in your library. Press Play in RigWingman.', 'library'); send('shop-got', { key: g.key, name: g.name }); return g; },
   };
   return api;
 };

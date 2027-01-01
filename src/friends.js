@@ -16,7 +16,7 @@ module.exports = function makeFriends({ prefs, savePrefs, send, get, base, xboxF
     // People you starred and people who were just online go first. Three at a time keeps Steam happy.
     const fav = new Set(conf().fav), hide = new Set(conf().hidden), queue = steam().filter((x) => !hide.has(x.key)).sort((a, b) => (fav.has(b.key) - fav.has(a.key)) || ((status[b.key] || {}).last || 0) - ((status[a.key] || {}).last || 0)).slice(0, 200); total = queue.length; let bad = 0; push();
     const lane = async () => { while (queue.length && watching && bad < 4) { const x = queue.shift(); try { const s = F.steamState(await get(`https://steamcommunity.com/profiles/${F.toId64(x.key.slice(6))}/?xml=1`, 'text')); if (s) { const was = status[x.key] || {}; status[x.key] = { name: s.name || x.name, pic: s.pic, state: s.state, game: s.game, device: s.device, seen: s.seen, last: ['playing', 'online'].includes(s.state) ? Date.now() : was.last || 0 }; } bad = 0; } catch { bad++; } done++; if (done % 6 === 0) push(); await new Promise((r) => setTimeout(r, 350)); } };
-    jobs.push(lane(), lane(), lane()); await Promise.all(jobs); if (bad >= 4) note = 'Steam asked RigScout to slow down, so some friends may be out of date. It will try again in a few minutes.';
+    jobs.push(lane(), lane(), lane()); await Promise.all(jobs); if (bad >= 4) note = 'Steam asked RigWingman to slow down, so some friends may be out of date. It will try again in a few minutes.';
     // Only names and last-seen times are kept between runs, never what anyone was playing.
     if (watching || done) save('friends.json', Object.fromEntries(Object.entries(status).map(([k, v]) => [k, { name: v.name, pic: v.pic, state: 'offline', last: v.last }])));
     busy = false; at = Date.now(); push();
@@ -38,6 +38,6 @@ module.exports = function makeFriends({ prefs, savePrefs, send, get, base, xboxF
       savePrefs(); return view();
     },
     remove(k) { const c = conf(); k = String(k); c.mine = c.mine.filter((x) => 'mine:' + x.id !== k && 'steam:' + x.steam !== k); delete c.links[k]; savePrefs(); return view(); },
-    message(k) { const m = /^steam:([1-9]\d{0,9})$/.exec(String(k)); if (!m || !known(String(k))) throw new Error('RigScout can only open chats for Steam friends.'); return DEMO ? true : shell.openExternal('steam://friends/message/' + F.toId64(m[1])); },
+    message(k) { const m = /^steam:([1-9]\d{0,9})$/.exec(String(k)); if (!m || !known(String(k))) throw new Error('RigWingman can only open chats for Steam friends.'); return DEMO ? true : shell.openExternal('steam://friends/message/' + F.toId64(m[1])); },
   };
 };

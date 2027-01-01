@@ -1,4 +1,4 @@
-# RigScout
+# RigWingman
 
 **[Visit the website](https://anzalduajulian15-creator.github.io/RigScout/)**
 
@@ -22,7 +22,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Achievements | A set of 22 for every game you play, on any store, plus 198 more. Live rarity from Steam, 500 levels, and 100 avatars to collect |
 | Discord | Link your account, talk to friends there with one press, and show what you play |
 | Community | Optional: a profile, a chat keyboard you set up yourself, 40 emotes, channels, a leaderboard, and private messages only the two of you can read. You must be 13 or older |
-| Security | Virus scans using the Microsoft Defender engine built into Windows, a check of your protection, a look at programs that start by themselves, and a list of every address RigScout contacted |
+| Security | Virus scans using the Microsoft Defender engine built into Windows, a check of your protection, a look at programs that start by themselves, and a list of every address RigWingman contacted |
 | Performance | Performance, Balanced and Economy modes, and a small overclock for NVIDIA cards (beta) |
 | Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints, an explanation of why a game crashed, seven one-press Windows repairs, a check of whether Steam, Epic or Discord is down, and a way to ask a person |
 | Temps | Your real frame rate, average and slowest 1% in any game, live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
@@ -36,7 +36,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Speed test | Processor, graphics and drive scores to compare before and after a change |
 | Settings | Five themes, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), running in the background, and your own backgrounds |
 | Community | 31 communities, a question of the day, videos and shorts from YouTube and Twitch, private locked messages, profiles with 157 avatars, and streams straight to friends |
-| TV mode | Plug in a TV and RigScout offers to fill it, sets the screen for your game and puts it back after. Works with a controller, with a keyboard on screen |
+| TV mode | Plug in a TV and RigWingman offers to fill it, sets the screen for your game and puts it back after. Works with a controller, with a keyboard on screen |
 
 ![The library with a gamer card and a panel for each store](docs/library.png)
 
@@ -60,11 +60,11 @@ Windows may warn about an unknown publisher because the installer is not code-si
 
 - **Your real frame rate** comes from Intel's PresentMon, which reads reports Windows already makes. Windows asks once for permission to share them.
 - **Can I run it shows estimates** based on benchmark averages and each game's recommended specs. Scores for older parts are approximate.
-- **Processor temperature** needs the free [PawnIO](https://pawnio.eu) driver and running RigScout as administrator. Everything else works without either.
+- **Processor temperature** needs the free [PawnIO](https://pawnio.eu) driver and running RigWingman as administrator. Everything else works without either.
 - **Power supply and case size** cannot be read by Windows, so check those by hand before buying a graphics card.
-- **RigScout is not an antivirus.** It runs scans with Microsoft Defender, which is part of Windows, and explains the results. If you use another antivirus, scan from its own app.
+- **RigWingman is not an antivirus.** It runs scans with Microsoft Defender, which is part of Windows, and explains the results. If you use another antivirus, scan from its own app.
 - **Overclocking is a beta.** It can crash games and may affect your warranty. It uses NVIDIA's own library, stays inside the limits set by the card's maker, and is never on unless you turn it on.
-- **The VPN is not RigScout's own.** Cloudflare WARP is a separate free program that you install yourself, with its own terms. It cannot make you appear in another country.
+- **The VPN is not RigWingman's own.** Cloudflare WARP is a separate free program that you install yourself, with its own terms. It cannot make you appear in another country.
 - **Changes to your PC** happen only when you press a button for them on the Tune-up or Settings page.
 
 ## Security
@@ -73,7 +73,7 @@ Every build is installed on real Windows and attacked before release. [SECURITY.
 
 ## Privacy
 
-RigScout has no ads or tracking, and your hardware details stay on your PC. An account is optional and only needed for the community. Friend streams go straight from one PC to the other. [COMMUNITY.md](COMMUNITY.md) lists what it stores and for how long. It connects to Steam (game requirements and prices), Tom's Hardware and Slickdeals (deal posts), GitHub (new versions and the support link), and Best Buy only if you add your own key. Your game list, sessions and Steam details are read from files on your PC and stay there. To find pictures and requirements, RigScout looks up the names of your games on Steam. Your Steam level comes from your public Steam card. While the Friends page is open, RigScout asks Steam and Xbox which of your friends are online. It keeps their names and when they were last online on this PC, and never what they played. If you sign in to Xbox, you do it on Microsoft's own page. RigScout keeps an encrypted pass that can read your profile and achievements, never your password. If you add an xbl.io key, it is stored encrypted and sent only to xbl.io, an independent site. News comes from the public feeds of Steam, Xbox Wire, PlayStation Blog, Nintendo Life, Epic Games and gaming sites. Achievement rarity is asked from Steam for the games you play, and missing pictures for GOG games from GOG. The VPN page asks Cloudflare which address and country websites see, and checks your ping against Amazon data centers. The internet test runs only when you press the button. It contacts Cloudflare for speed and Amazon data centers for ping, and both see your internet address, as with any website. The live ping, used by the Internet page, the overlay and recordings, contacts Cloudflare once a second.
+RigWingman has no ads or tracking, and your hardware details stay on your PC. An account is optional and only needed for the community. Friend streams go straight from one PC to the other. [COMMUNITY.md](COMMUNITY.md) lists what it stores and for how long. It connects to Steam (game requirements and prices), Tom's Hardware and Slickdeals (deal posts), GitHub (new versions and the support link), and Best Buy only if you add your own key. Your game list, sessions and Steam details are read from files on your PC and stay there. To find pictures and requirements, RigWingman looks up the names of your games on Steam. Your Steam level comes from your public Steam card. While the Friends page is open, RigWingman asks Steam and Xbox which of your friends are online. It keeps their names and when they were last online on this PC, and never what they played. If you sign in to Xbox, you do it on Microsoft's own page. RigWingman keeps an encrypted pass that can read your profile and achievements, never your password. If you add an xbl.io key, it is stored encrypted and sent only to xbl.io, an independent site. News comes from the public feeds of Steam, Xbox Wire, PlayStation Blog, Nintendo Life, Epic Games and gaming sites. Achievement rarity is asked from Steam for the games you play, and missing pictures for GOG games from GOG. The VPN page asks Cloudflare which address and country websites see, and checks your ping against Amazon data centers. The internet test runs only when you press the button. It contacts Cloudflare for speed and Amazon data centers for ping, and both see your internet address, as with any website. The live ping, used by the Internet page, the overlay and recordings, contacts Cloudflare once a second.
 
 ## Build it yourself
 
@@ -83,7 +83,7 @@ Install [Node.js](https://nodejs.org) 22 or newer, then:
     npm start          # scans this PC (Windows)
     npm run demo       # shows a sample PC, works on any system
     npm test
-    npm run dist       # builds dist/RigScout-Setup.exe
+    npm run dist       # builds dist/RigWingman-Setup.exe
 
 | Folder | What it holds |
 |---|---|
@@ -97,8 +97,8 @@ Found a part it does not recognise, or a wrong estimate? [Open an issue](https:/
 
 ## License
 
-RigScout is free to use. Copyright (c) 2026 Julian Anzaldua, all rights reserved. The code is public so anyone can check that it is safe, but it may not be copied into other products, sold or republished. See [LICENSE.txt](LICENSE.txt). Versions before 6.0 stay under the MIT License. Parts made by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+RigWingman is free to use. Copyright (c) 2026 Julian Anzaldua, all rights reserved. The code is public so anyone can check that it is safe, but it may not be copied into other products, sold or republished. See [LICENSE.txt](LICENSE.txt). Versions before 6.0 stay under the MIT License. Parts made by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
 
-## Support RigScout
+## Support RigWingman
 
-RigScout is free and has no ads. If it helped you, you can [chip in on Ko-fi](https://ko-fi.com/juliananzaldua), star this page, or tell a friend.
+RigWingman is free and has no ads. If it helped you, you can [chip in on Ko-fi](https://ko-fi.com/juliananzaldua), star this page, or tell a friend.

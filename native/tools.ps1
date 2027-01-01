@@ -60,7 +60,7 @@ function OldTempFiles {
     }
   }
 }
-$never = 'explorer', 'RigScout', 'electron', 'ApplicationFrameHost', 'TextInputHost', 'ShellExperienceHost', 'SystemSettings'
+$never = 'explorer', 'RigWingman', 'RigScout', 'electron', 'ApplicationFrameHost', 'TextInputHost', 'ShellExperienceHost', 'SystemSettings'
 function RunningApps {
   Get-Process | Group-Object ProcessName | ForEach-Object {
     $w = @($_.Group | Where-Object { $_.MainWindowHandle -ne 0 })
@@ -85,7 +85,7 @@ try {
       $hit = @(StartupList | Where-Object { $_.place -ceq $req.place -and $_.name -ceq $req.name })
       if ($hit.Count -ne 1) { throw 'That startup entry no longer exists.' }
       $p = $places[[string]$req.place]
-      try { $k = (OpenHive $p).CreateSubKey($approved + $p.flag) } catch { throw 'This app starts for every user. Restart RigScout as administrator to change it.' }
+      try { $k = (OpenHive $p).CreateSubKey($approved + $p.flag) } catch { throw 'This app starts for every user. Restart RigWingman as administrator to change it.' }
       $b = New-Object byte[] 12
       if ($req.on) { $b[0] = 2 } else { $b[0] = 3; [BitConverter]::GetBytes((Get-Date).ToFileTime()).CopyTo($b, 4) }
       $k.SetValue([string]$req.name, $b, [Microsoft.Win32.RegistryValueKind]::Binary); $k.Close()
@@ -108,7 +108,7 @@ try {
       Reply @{ mb = [math]::Round($freed / 1MB); files = $n }
     }
     'close' {
-      if ($never -contains $req.name) { throw 'RigScout will not close that.' }
+      if ($never -contains $req.name) { throw 'RigWingman will not close that.' }
       $sent = 0
       foreach ($q in @(Get-Process | Where-Object { $_.ProcessName -eq $req.name -and $_.MainWindowHandle -ne 0 })) { if ($q.CloseMainWindow()) { $sent++ } }
       if (-not $sent) { throw 'That app has no window to close.' }

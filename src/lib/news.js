@@ -1,4 +1,4 @@
-// Headlines for each platform. RigScout shows the title and where it came from, and opens the original site to read it.
+// Headlines for each platform. RigWingman shows the title and where it came from, and opens the original site to read it.
 const FEEDS = {
   steam: [['Steam', 'https://store.steampowered.com/feeds/news.xml']], xbox: [['Xbox Wire', 'https://news.xbox.com/en-us/feed/']], playstation: [['PlayStation Blog', 'https://blog.playstation.com/feed/']], nintendo: [['Nintendo Life', 'https://www.nintendolife.com/feeds/latest']], epic: [['Epic Games Store', 'https://store.epicgames.com/blog/rss/?lang=en-US']],
   all: [['PC Gamer', 'https://www.pcgamer.com/rss/'], ['Eurogamer', 'https://www.eurogamer.net/feed'], ['GameSpot', 'https://www.gamespot.com/feeds/game-news/']],

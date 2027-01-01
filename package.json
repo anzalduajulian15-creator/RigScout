@@ -1,7 +1,7 @@
 {
   "name": "rigscout",
-  "productName": "RigScout",
-  "version": "7.0.0",
+  "productName": "RigWingman",
+  "version": "7.1.0",
   "description": "PC health, temps, bottlenecks, game checks and upgrade deals in plain English",
   "main": "src/main.js",
   "author": "anzalduajulian15-creator",
@@ -39,7 +39,7 @@
       "oneClick": false,
       "perMachine": true,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "RigScout-Setup.exe",
+      "artifactName": "RigWingman-Setup.exe",
       "license": "LICENSE.txt",
       "allowElevation": true
     },
@@ -55,13 +55,13 @@
       "identityName": "RigScoutApp.RigScout",
       "publisher": "CN=C7844211-2404-4B81-A8B9-D570D88E69F1",
       "publisherDisplayName": "RigScout App",
-      "displayName": "RigScout",
+      "displayName": "RigWingman",
       "applicationId": "RigScout",
       "backgroundColor": "#1b1547",
       "languages": [
         "en-US"
       ],
-      "artifactName": "RigScout-Store.appx"
+      "artifactName": "RigWingman-Store.appx"
     }
   },
   "devDependencies": {

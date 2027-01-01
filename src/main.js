@@ -3,10 +3,12 @@ const { spawn, execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
 const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { everyPart } = require('./lib/parts'), T = require('./lib/tuner'), { check: driverCheck } = require('./lib/driver'), { explain: explainCrashes } = require('./lib/crashes'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
+// The app was called RigScout before 7.1. Its settings, sign-in and pictures stay in the same folder, so nobody loses anything.
+app.setPath('userData', path.join(app.getPath('appData'), 'RigScout'));
 const REPO = 'anzalduajulian15-creator/RigScout', SITE = 'anzalduajulian15-creator.github.io/RigScout';
 
 const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
-// Every request goes through here, so the Security page can list who RigScout talked to.
+// Every request goes through here, so the Security page can list who RigWingman talked to.
 const contacts = require('./lib/contacts').makeContacts(), net = { fetch: (u, o) => { contacts.note(typeof u === 'string' ? u : u.url || u.href); return webNet.fetch(u, o); } };
 const SELF_TEST = process.argv.includes('--self-test');
 const DEMO = process.argv.includes('--demo');
@@ -57,12 +59,12 @@ function start() {
   looks = require('./looks')({ prefs, savePrefs, pick: (k, w) => lib.pickArt(k, w), drop: (k) => lib.dropArt(k) });
   vpn = require('./vpn')({ prefs, savePrefs, send, get, PS, psArgs, DEMO, closeSockets: () => webSession.defaultSession.closeAllConnections() });
   Menu.setApplicationMenu(null);
-  // Everything is refused, except the microphone while its own test is open in RigScout's own window.
+  // Everything is refused, except the microphone while its own test is open in RigWingman's own window.
   const ours = (w, p, d) => { try { return !!(win && w === win.webContents && p === 'media' && gear.micOpen() && new URL(w.getURL()).protocol === 'file:' && !([].concat(d.mediaTypes || d.mediaType || []).includes('video'))); } catch { return false; } };
   webSession.defaultSession.setPermissionRequestHandler((w, p, cb, d) => cb(ours(w, p, d || {})));
   webSession.defaultSession.setPermissionCheckHandler((w, p, _o, d) => ours(w, p, d || {}) || (p === 'hid' && !!win && w === win.webContents));
   webSession.defaultSession.webRequest.onBeforeRequest((d, cb) => { contacts.note(d.url); cb({}); });
-  win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#1b1547', title: 'RigScout', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
+  win = new BrowserWindow({ width: 1320, height: 860, minWidth: 980, minHeight: 640, backgroundColor: '#1b1547', title: 'RigWingman', show: false, icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   let backAt = 0; win.on('focus', () => { if (Date.now() - backAt > 15000) { backAt = Date.now(); for (const f of win0) f(); } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -73,7 +75,7 @@ function start() {
   for (const e of ['focus', 'blur', 'show', 'hide', 'minimize', 'restore']) win.on(e, () => setTimeout(pace, 50));
   win.on('closed', () => { win = null; sh.closeOverlay(); });
   sh.apply(); sh.hotkey(); tv.start();
-  // Lights: only devices that follow the open lighting standard, only from RigScout's own window.
+  // Lights: only devices that follow the open lighting standard, only from RigWingman's own window.
   const lit = (d) => !!d && [].concat(d.collections || []).some((c) => c.usagePage === 0x59);
   webSession.defaultSession.setDevicePermissionHandler((d) => d.deviceType === 'hid' && lit(d.device)); webSession.defaultSession.on('select-hid-device', (e, d, cb) => { e.preventDefault(); const x = d.deviceList.find(lit); cb(x ? x.deviceId : null); });
   setInterval(checkWatches, 30 * 6e4); setTimeout(checkWatches, 20000);
@@ -96,7 +98,7 @@ function track(o) {
     if (e) { e[0] = Math.min(e[0], s.v); e[1] = Math.max(e[1], s.v); } else extremes.set(k, [s.v, s.v]);
   }
 }
-// Reads sensors every two seconds while someone is looking, and every six while RigScout is out of the way.
+// Reads sensors every two seconds while someone is looking, and every six while RigWingman is out of the way.
 let paceNow = 0; const paceFile = () => path.join(app.getPath('userData'), 'pace.txt');
 function pace() { if (DEMO || process.platform !== 'win32') return; const ms = (win && win.isVisible() && !win.isMinimized() && win.isFocused()) || sh.overlayOn() || session ? 2000 : 6000; if (ms !== paceNow) { paceNow = ms; try { fs.writeFileSync(paceFile(), String(ms)); } catch { /* two seconds is the fallback */ } } }
 function startSensors(tries = 0) {
@@ -126,7 +128,7 @@ function startSensors(tries = 0) {
 }
 function scan() {
   if (DEMO) return Promise.resolve(structuredClone(require('./lib/demo').scan));
-  if (process.platform !== 'win32') return Promise.reject(new Error('RigScout scans Windows PCs. Run "npm run demo" to preview it here.'));
+  if (process.platform !== 'win32') return Promise.reject(new Error('RigWingman scans Windows PCs. Run "npm run demo" to preview it here.'));
   return new Promise((ok, no) => execFile(PS, psArgs('scan.ps1'), { windowsHide: true, maxBuffer: 16e6, timeout: 120000 }, (e, out, err) => {
     try { ok(JSON.parse(out.trim())); } catch { no(new Error((err || (e && e.message) || 'Windows returned no hardware details.').slice(0, 400))); }
   }));
@@ -232,7 +234,7 @@ async function priceFor(name) {
   return out;
 }
 
-// Lets people name a part RigScout did not recognize.
+// Lets people name a part RigWingman did not recognize.
 function applyOverride(x) {
   const s = sh.settings(); x.detected = { gpu: !!(x.gpu && x.gpu.match), cpu: !!x.cpu.match };
   if (s.gpuAs || s.cpuAs) { const y = P.withParts(x, { gpu: s.gpuAs, cpu: s.cpuAs }); if (s.gpuAs) x.gpu = { ...y.gpu, name: (x.gpu && x.gpu.name) || y.gpu.name }; x.cpu.match = y.cpu.match; }
@@ -276,7 +278,7 @@ on('fps-allow', (yes) => frames.allow(yes !== false));
 on('repairs', () => repair.list());
 on('repair', (id) => repair.run(String(id)));
 on('services', () => (DEMO ? [{ name: 'Steam', page: 'https://store.steampowered.com/', state: 'up', text: 'Working' }, { name: 'Epic Games', page: 'https://status.epicgames.com/', state: 'part', text: 'Small problems', news: ['Sample: some players cannot sign in'] }, { name: 'Discord', page: 'https://discordstatus.com/', state: 'up', text: 'Working' }, { name: 'Cloudflare', page: 'https://www.cloudflarestatus.com/', state: 'up', text: 'Working' }] : require('./lib/status').look(get)));
-on('contacts', () => (DEMO ? [{ host: 'store.steampowered.com', why: 'Game details, prices and service status', at: Date.now() - 4e4 }, { host: 'raw.githubusercontent.com', why: 'RigScout settings', at: Date.now() - 3e5 }] : contacts.list()));
+on('contacts', () => (DEMO ? [{ host: 'store.steampowered.com', why: 'Game details, prices and service status', at: Date.now() - 4e4 }, { host: 'raw.githubusercontent.com', why: 'RigWingman settings', at: Date.now() - 3e5 }] : contacts.list()));
 on('games', (res) => {
   const lib = steamLibrary(), mine = new Set(lib.map((g) => g.appid)), known = new Set(GAMES.map((g) => g.appid)), r = resOf(res);
   if (!DEMO) fillGames();
@@ -285,7 +287,7 @@ on('games', (res) => {
 });
 on('game-search', async (q) => { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(String(q).slice(0, 80))); const l = (r.items || []).filter((x) => x.type === 'app').slice(0, 10), got = await ages.many(l.map((x) => x.id)); return l.filter((x) => ['ok', 'unrated'].includes(ages.see(got[x.id], x.name))).slice(0, 8).map((x) => ({ id: x.id, name: x.name })); });
 on('age', () => ages.state()); on('age-on', (y, m) => ages.on(y, m)); on('age-off', () => ages.off()); on('game-pics', (id) => ages.pics(id));
-on('game-check', async (id, res) => { const g = await fetchGame(id); if (ages.see(ages.known(id), g.name) === 'never') throw new Error('RigScout does not show adults-only games.'); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return tuned(hush(gameRow({ ...g, appid: String(id) }, resOf(res), false)), resOf(res)); });
+on('game-check', async (id, res) => { const g = await fetchGame(id); if (ages.see(ages.known(id), g.name) === 'never') throw new Error('RigWingman does not show adults-only games.'); id = String(id); if (!builtIn(id) && !(prefs.extra ||= []).some((x) => x.appid === id)) { prefs.extra.push({ appid: id, name: g.name }); savePrefs(); } return tuned(hush(gameRow({ ...g, appid: String(id) }, resOf(res), false)), resOf(res)); });
 on('deals', (force) => deals(force));
 on('price', (name) => priceFor(String(name)));
 on('save-key', (k) => {
@@ -299,7 +301,7 @@ on('session', (go) => {
   if (out.side && p.length > 20 && slips / p.length > .02) out.side.push(`Your internet hiccuped ${slips} time${slips > 1 ? 's' : ''} while you played. If players skipped around, that was the network, not your PC. The Internet page can help.`);
   return out;
 });
-on('open', (u) => { if (!linkAllowed(u)) throw new Error('RigScout does not open links to that site.'); return shell.openExternal(new URL(u).href); });
+on('open', (u) => { if (!linkAllowed(u)) throw new Error('RigWingman does not open links to that site.'); return shell.openExternal(new URL(u).href); });
 on('copy', (t) => clipboard.writeText(String(t)));
 on('restart-admin', () => new Promise((ok, no) => {
   if (process.platform !== 'win32') return no(new Error('Only available on Windows.'));
@@ -377,7 +379,7 @@ async function selfTest() {
 }
 on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });
 // The support link lives in the repository, so it can be added later without a new version. Empty means no button.
-// It also holds the public ID that Microsoft gives RigScout for Xbox sign-in.
+// It also holds the public ID that Microsoft gives RigWingman for Xbox sign-in.
 async function online() { if (!services) { if (DEMO) services = { url: 'https://ko-fi.com/juliananzaldua', xbox: null, talk: true, discord: { client: '1', server: '1', invite: 'https://discord.gg/rigscout' } }; else { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`); services = { url: supportLink(j.url), xbox: isId(j.xbox) ? j.xbox : null, talk: j.community === true, discord: j.discord && typeof j.discord === 'object' ? { client: /^\d{15,22}$/.test(j.discord.client) ? j.discord.client : null, server: /^\d{15,22}$/.test(j.discord.server) ? j.discord.server : null, invite: /^https:\/\/discord\.gg\/[A-Za-z0-9-]{2,30}$/.test(j.discord.invite) ? j.discord.invite : null } : null }; } } return services; }
 // Microsoft does not allow a donation that comes with perks inside a Store app, so the Store version has no support link.
 on('support', async () => (process.windowsStore ? null : (await online()).url));
@@ -417,7 +419,7 @@ async function shoot(page, data) {
 }
 const tidy = (t) => String(t || '').replace(/\((R|TM|C)\)|[®™]/gi, '').replace(/^NVIDIA |^AMD |^Intel |\d+th Gen Intel |\s+\d+-Core Processor|\s+CPU.*$| w\/.*$| with Radeon.*$/g, '').replace(/\s+/g, ' ').trim();
 on('share', async (res) => {
-  const z = score(rig); if (!z) throw new Error('RigScout needs to know your graphics card and processor first. Pick them in Settings.');
+  const z = score(rig); if (!z) throw new Error('RigWingman needs to know your graphics card and processor first. Pick them in Settings.');
   const r = resOf(res), all = GAMES.map((g) => A.gameVerdict(g.appid && steamCache[g.appid] ? steamCache[g.appid].game : g, rig, r).level), can = all.filter((x) => !['no', 'unknown'].includes(x)).length, n = Math.min(4, rig.ram.sticks.length || 2);
   const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: `github.com/${REPO}`, parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
   return shoot('share.html', data);
@@ -484,7 +486,7 @@ on('friends-message', (k) => friends.message(k));
 
 // ---- Community, achievements and news ----
 for (const [ch, fn] of Object.entries({ status: 'status', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', find: 'find', ideas: 'ideas', 'my-code': 'myCode', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct', 'mod-pause': 'modPause', 'mod-history': 'modHistory', keyboard: 'keyboard', shield: 'shield', vanish: 'vanish', support: 'checkSupport', 'discord-off': 'unlinkDiscord', 'discord-show': 'showOnDiscord' })) on('c-' + ch, (...a) => talk[fn](...a));
-on('c-export', async () => { const d = await talk.exportMe(); return saveAs('My RigScout data.json', 'json', 'Data', JSON.stringify(d, null, 2)); });
+on('c-export', async () => { const d = await talk.exportMe(); return saveAs('My RigWingman data.json', 'json', 'Data', JSON.stringify(d, null, 2)); });
 on('journey', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); journey.check(); if (process.env.RIGSCOUT_TEST !== '1') journey.look().catch(() => {}); } return journey.view({ ...((await Promise.resolve(talk.stats()).catch(() => null)) || {}), supporter: talk.supporter() }); });
 on('journey-set', (key, name) => journey.set(String(key), name));
 on('journey-find', (q) => journey.find(q));
@@ -495,7 +497,7 @@ on('discord-link', async () => { if (DEMO) throw new Error('This is a sample PC,
 on('discord-cancel', () => disc.cancel());
 // These open Discord itself. The address is always built here from a checked number, never taken from a message.
 on('discord-talk', (id) => { const d = talk.friendDiscord(String(id)); if (!disc.isId(d)) throw new Error('They have not linked Discord.'); if (DEMO) return true; return shell.openExternal('https://discord.com/users/' + d); });
-on('discord-join', async () => { const c = (await online()).discord; if (!c || !c.invite) throw new Error('The RigScout server on Discord is not open yet.'); return shell.openExternal(c.invite); });
+on('discord-join', async () => { const c = (await online()).discord; if (!c || !c.invite) throw new Error('The RigWingman server on Discord is not open yet.'); return shell.openExternal(c.invite); });
 // Hides the window from screen sharing, recording and screenshots while private messages are open.
 on('shield', (on2) => { if (win) win.setContentProtection(!!on2 && talk.shielded()); return true; });
 const news = {}, NW = require('./lib/news');

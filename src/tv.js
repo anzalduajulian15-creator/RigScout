@@ -1,6 +1,6 @@
 'use strict';
-// TV mode. When a TV is plugged in, RigScout offers to fill it. Before a game starts it sets the screen the way you like,
-// and puts everything back when the game closes, when you leave, when the TV is unplugged, and when RigScout quits.
+// TV mode. When a TV is plugged in, RigWingman offers to fill it. Before a game starts it sets the screen the way you like,
+// and puts everything back when the game closes, when you leave, when the TV is unplugged, and when RigWingman quits.
 const { screen, powerSaveBlocker } = require('electron'), { execFile, execFileSync } = require('child_process'), { isTv, sizeFor, zoomFor, RES } = require('./lib/tvpick');
 module.exports = function makeTv({ prefs, savePrefs, win, send, notify, show, PS, psArgs, DEMO }) {
   const isWin = process.platform === 'win32' && !DEMO, cf = () => ({ ask: 'ask', res: 'keep', only: false, ...(prefs.tv || {}) });
@@ -10,7 +10,7 @@ module.exports = function makeTv({ prefs, savePrefs, win, send, notify, show, PS
   async function plugged(d) {
     const c = cf(); if (c.ask === 'never' || on) return; await new Promise((r) => { setTimeout(r, 2500); }); const r = await run('-Action', 'list'); if (r.error) return; last = r; const tvs = [].concat(r.screens || []).filter(isTv); if (!tvs.length) return;
     const t = tvs.find((x) => x.name && d.label && (x.name === d.label || d.label.includes(x.name))) || (d.label ? null : tvs[0]); if (!t) return; const name = t.name || 'Your TV';
-    if (c.ask === 'always') { enter(d.id, name); return; } const w = win(); if (w && !w.isVisible()) notify(`${name} is connected`, 'Open RigScout on it in TV mode?'); send('tv', { found: true, id: d.id, name });
+    if (c.ask === 'always') { enter(d.id, name); return; } const w = win(); if (w && !w.isVisible()) notify(`${name} is connected`, 'Open RigWingman on it in TV mode?'); send('tv', { found: true, id: d.id, name });
   }
   function enter(id, name) {
     const w = win(); if (!w) return state(); const all = screen.getAllDisplays(), d = all.find((x) => x.id === id) || screen.getDisplayMatching(w.getBounds()); show();
@@ -18,7 +18,7 @@ module.exports = function makeTv({ prefs, savePrefs, win, send, notify, show, PS
     on = { id: d.id, name: name || d.label || 'this screen' }; if (awake == null) { try { awake = powerSaveBlocker.start('prevent-display-sleep'); } catch { /* the screen may dim */ } } send('tv', state()); return state();
   }
   async function leave() { if (awake != null) { powerSaveBlocker.stop(awake); awake = null; } await reset(); const w = win(); on = null; if (w) { w.setFullScreen(false); w.webContents.setZoomFactor(1); if (before) { const b = before.bounds, fits = screen.getAllDisplays().some((d) => b.x < d.bounds.x + d.bounds.width - 80 && b.x + b.width > d.bounds.x + 80 && b.y >= d.bounds.y - 20 && b.y < d.bounds.y + d.bounds.height - 80); if (fits) w.setBounds(b); else w.center(); if (before.max) w.maximize(); } } before = null; send('tv', state()); return state(); }
-  // Runs just before RigScout starts a game in TV mode.
+  // Runs just before RigWingman starts a game in TV mode.
   async function ready() {
     if (!on || held) return; const c = cf(); if (c.res === 'keep' && !c.only) return; const r = await run('-Action', 'list'); if (r.error) return; const many = [].concat(r.screens || []).length > 1, solo = c.only && many && r.show !== 'external', size = solo ? null : sizeFor(c.res, r.sizes); if (!solo && !size) return;
     // Written down first, so a crash cannot leave your screens changed: the next start puts them back.

@@ -1,15 +1,15 @@
-# Switches between RigScout's own power plans. The plans you already have are never edited.
+# Switches between RigWingman's own power plans. The plans you already have are never edited.
 param([Parameter(Mandatory = $true)][ValidateSet('get', 'set', 'remove')][string]$Action, [string]$Mode, [string]$Back, [switch]$All)
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $cfg = Join-Path $env:SystemRoot 'System32\powercfg.exe'; $balanced = '381b4222-f694-41f0-9685-ff5bb260df2e'
 # Name, lowest and highest processor speed in percent, boost style, and how much to favour saving energy.
 $plans = [ordered]@{
-  performance = @('52696753-636f-7574-5065-72666f726d01', 'RigScout Performance', 80, 100, 2, 0)
-  balanced = @('52696753-636f-7574-4261-6c616e636502', 'RigScout Balanced', 5, 100, 3, 33)
-  economy = @('52696753-636f-7574-4563-6f6e6f6d7903', 'RigScout Economy', 5, 60, 0, 80)
+  performance = @('52696753-636f-7574-5065-72666f726d01', 'RigWingman Performance', 80, 100, 2, 0)
+  balanced = @('52696753-636f-7574-4261-6c616e636502', 'RigWingman Balanced', 5, 100, 3, 33)
+  economy = @('52696753-636f-7574-4563-6f6e6f6d7903', 'RigWingman Economy', 5, 60, 0, 80)
 }
 function Build($p) {
-  if (-not (Listed $p[0])) { [void](& $cfg /duplicatescheme $balanced $p[0] 2>&1); if (-not (Listed $p[0])) { throw 'NEEDADMIN' }; [void](& $cfg /changename $p[0] $p[1] 'Made by RigScout. Safe to delete.' 2>&1) }
+  if (-not (Listed $p[0])) { [void](& $cfg /duplicatescheme $balanced $p[0] 2>&1); if (-not (Listed $p[0])) { throw 'NEEDADMIN' }; [void](& $cfg /changename $p[0] $p[1] 'Made by RigWingman. Safe to delete.' 2>&1) }
   foreach ($s in @('PROCTHROTTLEMIN', $p[2]), @('PROCTHROTTLEMAX', $p[3]), @('PERFBOOSTMODE', $p[4]), @('PERFEPP', $p[5])) {
     # On battery the lowest speed stays low, so a laptop does not run itself flat.
     $dc = if ($s[0] -eq 'PROCTHROTTLEMIN') { 5 } else { $s[1] }

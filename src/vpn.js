@@ -1,4 +1,4 @@
-// Turns a VPN on and off and reports on it. RigScout runs no VPN of its own: it controls Cloudflare WARP or a VPN saved in Windows.
+// Turns a VPN on and off and reports on it. RigWingman runs no VPN of its own: it controls Cloudflare WARP or a VPN saved in Windows.
 const { execFile, execFileSync, spawn } = require('child_process'), fs = require('fs'), path = require('path'), { shell } = require('electron');
 const V = require('./lib/vpn'), N = require('./lib/net'), A = require('./lib/analyze');
 const RASDIAL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'rasdial.exe'), CLI = V.WARP + 'warp-cli.exe';
@@ -71,7 +71,7 @@ module.exports = function makeVpn({ prefs, savePrefs, send, get, PS, psArgs, DEM
     async choose(c) { if (step) throw new Error('Still working on the last change.'); if (c.with !== undefined) { if (c.with !== 'warp' && !saved.some((s) => 'win:' + s.name === c.with)) throw new Error('Pick a VPN from the list.'); if (state === 'on' && c.with !== conf().with) throw new Error('Turn the VPN off before you switch.'); conf().with = c.with; pingOff = pingOn = null; } if (c.auto !== undefined) conf().auto = !!c.auto; savePrefs(); await check(); return view(); },
     openApp() { if (!installed() || DEMO) throw new Error('Cloudflare WARP is not installed.'); return shell.openPath(V.WARP + 'Cloudflare WARP.exe').then((e) => { if (e) throw new Error(e); return true; }); },
     async start() { if (!conf().auto || DEMO || !win) return; await listSaved(); if ((await check()) !== 'on') await set(true).catch((e) => send('vpn-error', e.message)); },
-    // Only turns off what RigScout turned on, and only if it was asked to manage it.
+    // Only turns off what RigWingman turned on, and only if it was asked to manage it.
     stop() { watching = false; if (proc) proc.kill(); if (!ours || !conf().auto) return; try { if (conf().with === 'warp') execFileSync(CLI, ['disconnect'], { timeout: 5000, windowsHide: true, input: '' }); else execFileSync(RASDIAL, [conf().with.slice(4), '/disconnect'], { timeout: 8000, windowsHide: true, input: '' }); } catch { /* the VPN's own app can still turn it off */ } },
   };
 };

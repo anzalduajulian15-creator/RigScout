@@ -1,4 +1,4 @@
-# Runs the Gear and internet scripts on real Windows, then breaks the connection in known ways to see if RigScout names the cause.
+# Runs the Gear and internet scripts on real Windows, then breaks the connection in known ways to see if RigWingman names the cause.
 $ErrorActionPreference = 'Stop'; $native = Join-Path $PSScriptRoot '..\native'; Set-Location (Join-Path $PSScriptRoot '..')
 function RunScript([string]$file, [string[]]$rest) { powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $native $file) @rest }
 function Pack($o) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($o | ConvertTo-Json -Compress))) }
@@ -22,6 +22,6 @@ $exe = (Get-Command powershell.exe).Source; New-NetFirewallRule -DisplayName 'ri
 $if = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1).InterfaceIndex
 try { Set-DnsClientServerAddress -InterfaceIndex $if -ServerAddresses '192.0.2.1'; Clear-DnsClientCache; $w = Why; $first = @($w.ids)[0]; RunScript 'why.ps1' @('-Action', 'dnsauto') | Out-Null; $code = $LASTEXITCODE } finally { Set-DnsClientServerAddress -InterfaceIndex $if -ResetServerAddresses; Clear-DnsClientCache }
 Check ($first -in 'dns', 'dns-all') 'a dead DNS server is named'; Check ($code -eq 10) 'and put right with one press'; Start-Sleep 3; $w = Why; Check $w.online 'everything works again'
-# RigScout itself with no internet at all.
-$app = (Resolve-Path 'node_modules\electron\dist\electron.exe').Path; New-NetFirewallRule -DisplayName 'rigoff' -Direction Outbound -Program $app -Action Block | Out-Null; try { node test/offline.js; Check ($LASTEXITCODE -eq 0) 'RigScout works with no internet' } finally { Remove-NetFirewallRule -DisplayName 'rigoff' }
+# RigWingman itself with no internet at all.
+$app = (Resolve-Path 'node_modules\electron\dist\electron.exe').Path; New-NetFirewallRule -DisplayName 'rigoff' -Direction Outbound -Program $app -Action Block | Out-Null; try { node test/offline.js; Check ($LASTEXITCODE -eq 0) 'RigWingman works with no internet' } finally { Remove-NetFirewallRule -DisplayName 'rigoff' }
 exit 0

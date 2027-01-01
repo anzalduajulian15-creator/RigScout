@@ -28,8 +28,8 @@ button, input, select { font: inherit; color: inherit; } button { cursor: pointe
 main[data-level=good] { --hue: var(--good); } main[data-level=warn] { --hue: var(--warn); } main[data-level=bad] { --hue: var(--bad); }
 
 nav { background: var(--deep); padding: 20px 12px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
-.brand { font: 800 23px Oxanium, sans-serif; padding: 0 10px 18px; display: flex; align-items: center; gap: 10px; }
-.brand span { display: grid; grid-template-columns: 10px 10px; gap: 3px; } .brand i { width: 10px; height: 10px; border-radius: 2px; }
+.brand { font: 800 21px Oxanium, sans-serif; padding: 0 4px 18px; display: flex; align-items: center; gap: 7px; }
+.brand svg { width: 32px; height: 32px; flex: none; }
 nav > button { background: none; border: 0; text-align: left; padding: 7px 10px; border-radius: 6px; color: var(--ink); font-weight: 500; display: flex; align-items: center; gap: 11px; }
 nav > button svg { width: 20px; height: 20px; flex: none; color: var(--hue); } nav > button:hover { background: var(--lift); }
 :root[data-theme=daylight] nav > button svg { color: var(--thue); }
@@ -101,7 +101,7 @@ table { width: 100%; border-collapse: collapse; } th { text-align: left; font-we
 .settings { max-width: 820px; } .settings section:first-child { margin-top: 0; } .setrow { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 11px 0; border-top: 1px solid var(--edge); } .setrow select { max-width: 260px; }
 .hist { width: 100%; height: auto; display: block; margin-bottom: 8px; }
 #toast { position: fixed; z-index: 100; right: 24px; bottom: 24px; background: var(--ink); color: var(--base); padding: 10px 18px; border-radius: 6px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .15s; } #toast.on { opacity: 1; }
-.center { min-height: 80vh; display: grid; place-content: center; gap: 12px; } .center .brand span { grid-template-columns: 22px 22px; gap: 6px; } .center .brand i { width: 22px; height: 22px; border-radius: 4px; }
+.center { min-height: 80vh; display: grid; place-content: center; gap: 12px; } .center .brand svg { width: 84px; height: 84px; }
 @media (max-width: 1120px) { .over { grid-template-columns: 1fr; } .up { grid-template-columns: 1fr 150px; } .up > :last-child { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .score { background: var(--lift); border-radius: 8px; border-top: 6px solid var(--sun); padding: 16px 20px 18px; margin-bottom: 26px; } .score .btn { margin-top: 12px; background: var(--sun); border-color: var(--sun); } .score .num .small { white-space: nowrap; }

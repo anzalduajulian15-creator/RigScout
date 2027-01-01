@@ -1,14 +1,25 @@
 # Installs version 2, then this build over it, and tries the ways an installed copy could be abused.
 $ErrorActionPreference = 'Stop'
 function Check($ok, $what) { if (-not $ok) { throw "FAILED: $what" } else { "ok  $what" } }
-$setup = (Resolve-Path (Join-Path $PSScriptRoot '..\dist\RigScout-Setup.exe')).Path
+$setup = (Resolve-Path (Join-Path $PSScriptRoot '..\dist\RigWingman-Setup.exe')).Path
 gh release download v2.0.0 --repo anzalduajulian15-creator/RigScout --pattern RigScout-Setup.exe --dir old
 Start-Process -Wait old\RigScout-Setup.exe -ArgumentList '/S'
 Check (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe") 'version 2 is installed'
+# Version 7.0, the last one called RigScout, goes over it, and then this build. That is the road most people take.
+gh release download v7.0.0 --repo anzalduajulian15-creator/RigScout --pattern RigScout-Setup.exe --dir seven
+Start-Process -Wait seven\RigScout-Setup.exe -ArgumentList '/S'
+Check (Test-Path "$env:ProgramFiles\RigScout\RigScout.exe") 'version 7.0 is installed'
+Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe")) 'the version 2 copy is gone'
+New-Item -ItemType Directory -Force "$env:APPDATA\RigScout" | Out-Null; Set-Content "$env:APPDATA\RigScout\keep-me.txt" 'mine'
 Start-Process -Wait $setup -ArgumentList '/S'
-$dir = "$env:ProgramFiles\RigScout"; $exe = "$dir\RigScout.exe"
-Check (Test-Path $exe) 'the new version installs into Program Files'
-Check (-not (Test-Path "$env:LOCALAPPDATA\Programs\RigScout\RigScout.exe")) 'the old copy is gone'
+$exe = @("$env:ProgramFiles\RigWingman\RigWingman.exe", "$env:ProgramFiles\RigScout\RigWingman.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+Check $exe 'RigWingman installs into Program Files'; $dir = Split-Path $exe; "installed in $dir"
+Check (-not (Test-Path "$env:ProgramFiles\RigScout\RigScout.exe")) 'RigScout itself is gone'
+$links = @(Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu", "$env:APPDATA\Microsoft\Windows\Start Menu", "$env:PUBLIC\Desktop", "$env:USERPROFILE\Desktop" -Recurse -Filter 'Rig*.lnk' -ErrorAction SilentlyContinue | ForEach-Object Name)
+Check (($links -contains 'RigWingman.lnk') -and -not ($links -contains 'RigScout.lnk')) "shortcuts carry the new name ($($links -join ', '))"
+$apps = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Rig*' } | ForEach-Object DisplayName)
+Check ($apps.Count -eq 1 -and $apps[0] -like 'RigWingman*') "Windows lists the app once ($($apps -join ', '))"
+Check (Test-Path "$env:APPDATA\RigScout\keep-me.txt") 'settings are kept'
 $want = (Get-Content -Raw (Join-Path $PSScriptRoot '..\package.json') | ConvertFrom-Json).version
 Check ((Get-Item $exe).VersionInfo.ProductVersion -like "$want*") "version $want is in place"
 
@@ -29,7 +40,7 @@ $p = Start-Process -PassThru $exe -ArgumentList '--remote-debugging-port=9555'; 
 $open = $false; try { $open = [bool](Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9555/json -TimeoutSec 3) } catch { }
 Check ($p.HasExited -and -not $open) 'refuses to run with a debugging port'
 
-# Without the protections, these would turn RigScout.exe into a general script runner.
+# Without the protections, these would turn RigWingman.exe into a general script runner.
 $mark = "$env:TEMP\rigscout-node.txt"; $js = "$env:TEMP\evil.js"; "require('fs').writeFileSync(process.env.MARK, 'x')" | Set-Content $js; $env:MARK = $mark
 $env:ELECTRON_RUN_AS_NODE = '1'; $p = Start-Process -PassThru $exe -ArgumentList $js; Start-Sleep 8; Remove-Item Env:ELECTRON_RUN_AS_NODE
 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; Start-Sleep 2 }

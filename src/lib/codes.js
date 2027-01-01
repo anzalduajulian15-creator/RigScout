@@ -1,4 +1,4 @@
-// Explains error codes and names devices from lists that ship with RigScout, so it works without internet.
+// Explains error codes and names devices from lists that ship with RigWingman, so it works without internet.
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), files = {};
 const load = (n) => (files[n] ||= JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, '..', 'data', n)))));
 const db = () => load('codes.json.gz'), parts = () => load('devices.json.gz');
