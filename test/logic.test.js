@@ -434,6 +434,6 @@ ft('every page of the website links to files that exist, and runs only its own c
   const dir = path2.join(__dirname, '../docs'), pages = fs2.readdirSync(dir).filter((f) => f.endsWith('.html')); fa.ok(pages.length >= 9);
   for (const p of pages) { const s = fs2.readFileSync(path2.join(dir, p), 'utf8'); fa.match(s, /Content-Security-Policy" content="default-src 'none'/, p); fa.ok(!/<script(?![^>]*\ssrc="site\/)|\son\w+="/.test(s), p); fa.ok(!/github\.io/.test(s), p);
     for (const [, u] of s.matchAll(/(?:href|src)="([^"#?:]+?)(?:[#?][^"]*)?"/g)) fa.ok(fs2.existsSync(path2.join(dir, u)), `${p}: ${u}`); }
-  const X = new Function(fs2.readFileSync(path2.join(dir, 'site/fix.js'), 'utf8').split("\n(() => { 'use strict';\nconst $")[0] + '\nreturn FIX;')(); fa.equal(X.match('no sound')[0].id, FX3.match('no sound')[0].id); for (const p of X.LIST) for (const lap of [true, false]) if (p.only !== 'laptop' || lap) fa.ok(X.forSite(p, lap).length, p.id);
+  const X = new Function(fs2.readFileSync(path2.join(dir, 'site/fix.js'), 'utf8').replace(/\r/g, '').split("\n(() => { 'use strict';\nconst $")[0] + '\nreturn FIX;')(); fa.equal(X.match('no sound')[0].id, FX3.match('no sound')[0].id); for (const p of X.LIST) for (const lap of [true, false]) if (p.only !== 'laptop' || lap) fa.ok(X.forSite(p, lap).length, p.id);
 });
 const FX3 = require('../src/lib/fixer');
