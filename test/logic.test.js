@@ -359,3 +359,8 @@ t('backgrounds stay on this PC and fall back safely', async () => {
 t('streams need an adult, and saying so does not unlock mature games', () => {
   const prefs = {}, g = require('../src/ages')({ get: async () => ({}), load: () => ({}), save() {}, prefs: () => prefs, savePrefs() {}, DEMO: false }), y = new Date().getFullYear(); a.equal(g.adult(), false); g.adultOn(y - 30, 1); a.equal(g.adult(), true); a.equal(g.state().on, false); a.throws(() => g.adultOn(y - 15, 1), /18 and older/); a.equal(g.adult(), false); a.throws(() => g.adultOn(y - 30, 1), /18 and older/); a.ok(!JSON.stringify(prefs).includes(String(y - 30)));
 });
+require('node:test').test('notes from RigWingman are plain, dated and newest first', () => {
+  const a = require('assert/strict'), { updates } = require('../src/lib/news'), own = require('../docs/updates.json');
+  a.equal(updates(own).length, Math.min(12, own.length)); a.deepEqual(updates(null), []); a.deepEqual(updates([{ date: 'soon', title: 'a', text: 'b' }, 7, null]), []);
+  const r = updates([{ date: '2026-01-01', title: 'old', text: 'x' }, { date: '2026-02-01', title: '<img src=x>New', text: 'y'.repeat(900) }]); a.equal(r[0].title, 'New'); a.ok(r[0].text.length <= 400);
+});

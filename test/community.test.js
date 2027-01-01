@@ -24,3 +24,8 @@ t('community from sign-in to private message', async () => {
   const kept = JSON.parse(store['session.json']); delete kept['keys-' + A]; store['session.json'] = JSON.stringify(kept); const code = s.freshCode; await c.start(); a.equal(c.status().needCode, true); await a.rejects(c.dmSend(B, 'x'), /recovery code/); await a.rejects(c.restore('0000-0000'), /not right/); a.equal((await c.restore(code)).needCode, false);
   a.equal((await c.signOut()).state, 'out'); a.ok(!JSON.parse(store['session.json']).rigscout); setTimeout(() => process.exit(process.exitCode || 0), 200);
 });
+t('the community page learns that it is open after the window has loaded', () => {
+  let open = false, reach = 'wait', tries = 0; const sent = [], c = require('../src/community')({ prefs: {}, savePrefs() {}, load: (n, d) => d, save() {}, send: (ch, s) => sent.push([ch, s.open, s.reach]), notify() {}, net: {}, DEMO: false, open: () => open, reach: () => reach, again: () => { tries++; }, playing: () => null, focused: () => true, mayUse: () => true, describe: () => null });
+  a.deepEqual([c.look().open, c.look().reach, tries], [false, 'wait', 0]); reach = 'no'; c.look(); a.equal(tries, 1, 'looking again tries again'); open = true; reach = 'ok'; c.tell(); a.deepEqual(sent, [['community', true, 'ok']]); c.look(); a.equal(tries, 1);
+  const main = require('fs').readFileSync(require('path').join(__dirname, '../src/main.js'), 'utf8'); a.match(main, /await online\(\); reach = 'ok';[^\n]*talk\.tell\(\)/, 'the window is told when the answer arrives');
+});
