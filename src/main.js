@@ -103,9 +103,11 @@ function start() {
 
 // Large files go straight to the disk in pieces, so the window never freezes. Only GitHub's own addresses are accepted, and the fingerprint comes back to be checked.
 async function grabFile(url, to, size, onPart) {
-  const r = await net.fetch(url, { credentials: 'omit' }), host = new URL(r.url || 'https://x').hostname; if (!r.ok || !(host === 'github.com' || host.endsWith('.githubusercontent.com'))) throw new Error('The download could not start. Check your internet and try again.');
+  // A line that stays silent for a minute is given up, so an update can never wait forever.
+  const line = new AbortController(); let clock = null; const alive = () => { clearTimeout(clock); clock = setTimeout(() => line.abort(), 60000); }, cut = new Promise((_, no) => line.signal.addEventListener('abort', () => no(new Error('The download stopped. Check your internet and try again.')))); cut.catch(() => {}); alive();
+  let r; try { r = await Promise.race([net.fetch(url, { credentials: 'omit', signal: line.signal }), cut]); } catch (e) { clearTimeout(clock); throw e; } const host = new URL(r.url || 'https://x').hostname; if (!r.ok) clearTimeout(clock); if (!r.ok || !(host === 'github.com' || host.endsWith('.githubusercontent.com'))) throw new Error('The download could not start. Check your internet and try again.');
   const hash = require('crypto').createHash('sha256'), out = fs.createWriteStream(to, { flags: 'wx' }), rd = r.body.getReader(); let n = 0, bad = null; out.on('error', (e) => { bad = e; });
-  try { for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > size + 1024) { await rd.cancel(); throw new Error('The download was bigger than expected, so it was stopped.'); } hash.update(value); if (bad) throw new Error('The disk is full or could not be written.'); if (!out.write(value)) await new Promise((ok) => out.once('drain', ok).once('error', ok)); onPart(n); } } finally { await new Promise((ok) => out.end(ok)); }
+  try { for (;;) { const { done, value } = await Promise.race([rd.read(), cut]); if (done) break; alive(); n += value.length; if (n > size + 1024) { await rd.cancel(); throw new Error('The download was bigger than expected, so it was stopped.'); } hash.update(value); if (bad) throw new Error('The disk is full or could not be written.'); if (!out.write(value)) await new Promise((ok) => out.once('drain', ok).once('error', ok)); onPart(n); } } finally { clearTimeout(clock); await new Promise((ok) => out.end(ok)); }
   if (n !== size) throw new Error('The download stopped half way. Try again.'); return hash.digest('hex');
 }
 // Folders on this PC that a cloud service copies by itself.
