@@ -142,6 +142,14 @@ Check ($said -ne 'null' -and ($said | ConvertFrom-Json).fps -gt 20 -and ($said |
 
 # Repairs that are quick and safe to run on a test machine.
 foreach ($r in @('dns', 10), @('sound', 10), @('drive', 0)) { RunScript 'repair.ps1' @('-Action', $r[0]) | Out-Null; "repair $($r[0]): $LASTEXITCODE" }
+# The fixer's repairs. Each must do its job and leave Windows working.
+$q = "$env:SystemRoot\System32\spool\PRINTERS"; $hasQ = Test-Path $q; if ($hasQ) { Set-Content "$q\00099.SPL" 'stuck'; Set-Content "$q\keep.txt" 'x' }
+RunScript 'repair.ps1' @('-Action', 'printer') | Out-Null; "repair printer: $LASTEXITCODE"; if ($hasQ) { Check ($LASTEXITCODE -eq 10 -and -not (Test-Path "$q\00099.SPL") -and (Test-Path "$q\keep.txt") -and (Get-Service Spooler).Status -eq 'Running') 'stuck print jobs are cleared, and nothing else'; Remove-Item "$q\keep.txt" }
+$sd = "$env:SystemRoot\SoftwareDistribution"; Set-Content "$sd\rigtest.txt" 'x'; RunScript 'repair.ps1' @('-Action', 'update') | Out-Null; "repair update: $LASTEXITCODE"; Check ($LASTEXITCODE -eq 10 -and (Test-Path "$sd.before\rigtest.txt") -and -not (Test-Path "$sd\rigtest.txt")) 'the update folder is set aside and kept'
+RunScript 'repair.ps1' @('-Action', 'update') | Out-Null; Check ($LASTEXITCODE -in 10, 11) 'the update repair can run twice'
+RunScript 'repair.ps1' @('-Action', 'explorer') | Out-Null; "repair explorer: $LASTEXITCODE"; Check ($LASTEXITCODE -in 10, 11) 'the desktop repair finishes'
+foreach ($n in 'search', 'bluetooth', 'devices', 'store') { RunScript 'repair.ps1' @('-Action', $n) | Out-Null; "repair ${n}: $LASTEXITCODE"; Check ($LASTEXITCODE -in 10, 11) "the $n repair finishes" }
+$bad = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; RunScript 'repair.ps1' @('-Action', 'format') 2>$null | Out-Null; $ErrorActionPreference = $bad; Check ($LASTEXITCODE -ne 10) 'a repair that is not on the list is refused'
 $junk = "$env:LOCALAPPDATA\D3DSCache\rigtest"; New-Item -ItemType Directory -Force $junk | Out-Null; Set-Content "$junk\old.bin" 'x'; $out = 'C:\RigScoutTest\outside'; New-Item -ItemType Directory -Force $out | Out-Null; Set-Content "$out\keep.txt" 'x'; cmd /c mklink /J "$junk\link" $out | Out-Null
 RunScript 'repair.ps1' @('-Action', 'shaders') | Out-Null; Check (-not (Test-Path "$junk\old.bin") -and (Test-Path "$out\keep.txt")) 'graphics leftovers are cleared and links are never followed'; cmd /c rmdir "$junk\link"
 
