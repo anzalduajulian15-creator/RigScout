@@ -1,7 +1,7 @@
 // Works out which achievements you have earned, using what is on this PC and Steam's live numbers for how rare each one is.
 // Every game gets a set of its own (lib/gameset.js), so there is always something to earn, even in a game that came out today.
 const W = require('./data/awards'), G = require('./lib/gameset'), TITLES = require('./data/titles'), BYSLUG = new Map(TITLES.map((t) => [G.slug(t), t]));
-module.exports = function makeJourney({ prefs, savePrefs, load, save, send, notify, get, facts, DEMO, claim, talk, quiet }) {
+module.exports = function makeJourney({ prefs, savePrefs, load, save, send, notify, get, facts, DEMO, claim, talk, quiet, owns = () => false }) {
   const demo = DEMO ? require('./lib/demo') : null; let rare = DEMO ? demo.rare : load('rare.json', {}), sets = DEMO ? demo.sets : load('sets.json', {}), names = DEMO ? {} : load('names.json', {}), busy = false;
   const earned = () => (DEMO ? demo.earned : (prefs.earned ||= {})), picture = (appid) => (appid && !DEMO ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg` : null);
   const owned = (x) => new Set([...String(x || '').matchAll(/<achievement closed="1">[\s\S]{0,3000}?<apiname><!\[CDATA\[([^\]]{1,200})\]\]>/g)].map((m) => m[1].toLowerCase()));
@@ -51,7 +51,7 @@ module.exports = function makeJourney({ prefs, savePrefs, load, save, send, noti
   // Turns award ids from another player into names. Unknown games stay "A game", so nobody can write their own text here.
   async function describe(ids, ask) { const p = ids.map((id) => [id, G.parse(id)]); if (ask) await learn([...new Set(p.filter(([, x]) => x && x.key[0] === 's' && !nameOf(x.key)).map(([, x]) => x.key.slice(1)))].slice(0, 12)); return p.map(([id, x]) => { if (!x) return W.list.find((a) => a.id === id) || null; return G.award(x.key, nameOf(x.key) || 'A game', x.step); }).filter(Boolean); }
   const view = (stats2) => {
-    const e = earned(), s = { ...stats(), ...(DEMO ? demo.awardStats : {}) }, xp = xpOf(e), level = W.levelOf(xp), sup = !!(stats2 && stats2.supporter), open = (x) => W.isOpen(x, level, (id) => e[id], sup), need = (x) => (x.award ? W.list.find((a) => a.id === x.award) : null); s.level = level;
+    const e = earned(), s = { ...stats(), ...(DEMO ? demo.awardStats : {}) }, xp = xpOf(e), level = W.levelOf(xp), sup = !!(stats2 && stats2.supporter), open = (x) => W.isOpen(x, level, (id) => e[id], sup, owns), need = (x) => (x.award ? W.list.find((a) => a.id === x.award) : null); s.level = level;
     const games = list().filter((g) => g.name || sets[g.key]).map((g) => ({ key: g.key, name: g.name || `Steam game ${g.appid}`, picture: picture(g.appid), done: Object.keys(sets[g.key] || {}).length, of: G.STEPS.filter((q) => countable(g, q)).length, hours: Math.round((g.hours || 0) * 10) / 10, pct: g.pct ?? null, last: Math.max(0, ...Object.values(sets[g.key] || {})) })).sort((a, b) => b.done - a.done || b.hours - a.hours);
     const near = list().filter((g) => g.name).flatMap((g) => G.STEPS.filter((q) => !(sets[g.key] || {})[q.id] && countable(g, q) && (g[q.stat] || 0) > 0 && q.need > 1).map((q) => full(g, q))).map((a) => ({ ...a, part: a.have / a.need })).filter((a) => a.part >= .4 && a.part < 1).sort((a, b) => b.part - a.part).slice(0, 14);
     const best = Object.entries(sets).flatMap(([key, x]) => Object.entries(x).map(([id, at]) => ({ key, id, at }))).filter((x) => G.BY.has(x.id)).sort((a, b) => G.BY.get(b.id).xp - G.BY.get(a.id).xp || b.at - a.at), make = (x) => G.award(x.key, nameOf(x.key) || 'A game', G.BY.get(x.id), { at: x.at, have: G.BY.get(x.id).need, world: G.world(rare[x.key.slice(1)], G.BY.get(x.id)) });
@@ -59,6 +59,6 @@ module.exports = function makeJourney({ prefs, savePrefs, load, save, send, noti
       avatars: W.AVATARS.map((v) => ({ ...v, open: open(v), need: need(v) })), emotes: W.EMOTES.map((v) => ({ ...v, open: open(v), need: need(v) })), looks: W.KEYS.map((v) => ({ ...v, open: open(v), need: need(v) })) };
   };
   // Is this emote, avatar or keyboard yours to use?
-  const mayUse = (kind, id, sup) => { const x = W[kind].find((y) => y.id === id), e = earned(); return !!x && W.isOpen(x, W.levelOf(xpOf(e)), (a) => e[a], sup); };
-  return { level: () => W.levelOf(xpOf(earned())), check, look, view, set, find, describe, mayUse, names: owned, rate, sets: () => sets };
+  const mayUse = (kind, id, sup) => { const x = W[kind].find((y) => y.id === id), e = earned(); return !!x && W.isOpen(x, W.levelOf(xpOf(e)), (a) => e[a], sup, owns); };
+  return { level: () => W.levelOf(xpOf(earned())), check, look, view, set, find, describe, mayUse, names: owned, rate, sets: () => sets, rarity: (key) => (key[0] === 's' ? rare[key.slice(1)] || null : null) };
 };
