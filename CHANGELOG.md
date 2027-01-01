@@ -3,6 +3,7 @@
 ## 7.1.1
 - **The community is open.** Some PCs kept showing "The community opens soon" and never let you join. That is fixed.
 - **Clear answers when you are offline:** the community pages now say when they cannot be reached, keep trying, and open by themselves.
+- **News from RigWingman:** the News page now starts with what is new in the app, and the menu tells you when there is something to read.
 
 ## 7.1.0
 - **RigScout is now RigWingman.** Same app, same people, new name and a new logo. A wingman has your back, and that is the job.

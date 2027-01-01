@@ -506,6 +506,13 @@ on('discord-join', async () => { const c = (await online()).discord; if (!c || !
 // Hides the window from screen sharing, recording and screenshots while private messages are open.
 on('shield', (on2) => { if (win) win.setContentProtection(!!on2 && talk.shielded()); return true; });
 const news = {}, NW = require('./lib/news');
+// What is new in RigWingman, in our own words. The last ones are kept, so they can be read without internet.
+let notes = null; const noteKey = (x) => `${x.date} ${x.title}`;
+on('notes', async () => {
+  if (!notes || Date.now() - notes.at > 36e5) { let list; try { list = NW.updates(DEMO || process.env.RIGSCOUT_TEST === '1' ? require('../docs/updates.json') : await get(`https://raw.githubusercontent.com/${REPO}/main/docs/updates.json`)); save('notes.json', list); } catch { list = NW.updates(load('notes.json', [])); } notes = { at: Date.now(), list }; }
+  return { list: notes.list, fresh: !!notes.list.length && prefs.noteSeen !== noteKey(notes.list[0]) };
+});
+on('notes-seen', () => { if (notes && notes.list.length) { prefs.noteSeen = noteKey(notes.list[0]); savePrefs(); } return true; });
 on('news', async (id) => {
   if (process.env.RIGSCOUT_TEST === '1') return { items: [], failed: [], names: NW.NAMES };
   id = Object.hasOwn(NW.NAMES, id) ? id : 'all'; if (DEMO) return { items: require('./lib/demo').news[id] || require('./lib/demo').news.all, failed: [], names: NW.NAMES }; const hit = news[id]; if (hit && Date.now() - hit.at < 10 * 6e4) return hit;

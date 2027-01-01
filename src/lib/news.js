@@ -17,5 +17,10 @@ function parse(xml, source) {
   }
   return out;
 }
+// Notes from RigWingman itself, kept in docs/updates.json. They are plain text only.
+function updates(j) {
+  return (Array.isArray(j) ? j : []).slice(0, 50).filter((x) => x && /^\d{4}-\d\d-\d\d$/.test(x.date) && Date.parse(x.date) && typeof x.title === 'string' && typeof x.text === 'string')
+    .map((x) => ({ date: x.date, title: text(x.title, 80), text: text(x.text, 400) })).filter((x) => x.title && x.text).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
+}
 function steamGame(j, name) { return [].concat((j && j.appnews && j.appnews.newsitems) || []).filter((n) => n && n.title && n.gid).slice(0, 5).map((n) => ({ title: text(n.title, 160), link: `https://store.steampowered.com/news/app/${+n.appid || 0}/view/${String(n.gid).replace(/\D/g, '')}`, source: name, date: (+n.date || 0) * 1000 })); }
-module.exports = { FEEDS, WORDS, NAMES, parse, steamGame };
+module.exports = { updates, FEEDS, WORDS, NAMES, parse, steamGame };
