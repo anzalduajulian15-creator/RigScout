@@ -1,5 +1,17 @@
 # Changes
 
+## 8.1.0
+- **Make it yours.** 32 scenes for the header and the page, for kids and for grown-ups, plus shading, corners, text size and your own main color. 22 are free from the start, and the rest open as you level up. A dark set of 12 needs an age check and shows only on your PC.
+- **Rewards on the way:** Achievements now shows the next avatars, keyboards and backgrounds you will unlock. There are 12 new keyboards, two of them free.
+- **Top games:** the most played games on Steam, PlayStation, Xbox and Nintendo Switch. It opens on the one you play most.
+- **Mods:** switch Minecraft mods on and off, find new ones on Modrinth, update them and back up your worlds. Every file is checked and scanned before it goes in. There are safe places to start for other games too.
+- **Fan control (beta):** quiet, balanced, cool, one speed, or draw your own curve. Fans never go below 30%, connectors marked as a pump are left alone, and everything runs at full speed if a part gets hot. Close the app and your PC takes over again.
+- **A tidier look:** softer shading, clearer panels and fewer empty spaces on every page.
+- **Say it your way.** The fixer now understands what you mean, not only the words you use. "My friends say I'm silent" finds the microphone. It runs on your PC, works without internet and sends nothing.
+- **It asks when it is unsure,** tells you why it picked a fix, and remembers what worked on your PC.
+- **It says so when it does not know,** instead of guessing.
+- **Terms of Use:** new members read and accept them when they make a profile.
+
 ## 8.0.0
 - **Tell it what is wrong, and it fixes it.** Type "no sound" or "my wifi is gone" in your own words. RigWingman looks at your PC and gives you several fixes in the right order. It covers 41 problems, and it all works without internet.
 - **One press repairs:** seven new ones, for stuck Windows updates, Bluetooth, printers, search, the taskbar, the Microsoft Store and devices. It tells you what it will do and asks once.

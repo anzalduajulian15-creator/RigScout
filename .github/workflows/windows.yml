@@ -34,6 +34,8 @@ jobs:
       - name: Gear, internet faults and offline mode
         shell: powershell
         run: ./test/gear.ps1
+      - name: Top games and mods from the real services
+        run: node test/live.js
       - name: Power modes with Windows approval
         run: node test/approve.js
       - name: Build installer

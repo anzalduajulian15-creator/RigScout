@@ -18,6 +18,8 @@ Only the newest version gets fixes.
 | RigWingman itself weakening your PC | It never turns a protection off. The Security page can scan, update and remove threats, and opens Windows' own settings for the rest |
 | A swapped frame rate tool | RigWingman checks PresentMon's fingerprint each time it opens and refuses a changed file. It reads reports Windows already makes and never opens or changes a game |
 | Repairs doing more than they say | Fourteen fixed repairs, each using only tools that ship with Windows. The fixer can only choose from that list, and advice read from the internet is plain text that cannot start anything. Windows asks for your approval when one needs it |
+| Fan control letting a part overheat | The safety rules live in the script that runs the fans, not in the window: a 30% floor, full speed at 85°C, connectors marked as a pump left out. If a temperature cannot be read, or RigWingman closes or crashes, the PC takes its fans back |
+| A harmful mod | Mods come only from Modrinth's own address, must match the SHA-512 fingerprint Modrinth lists, and are scanned by Microsoft Defender before they are moved into the game. File names are checked, so nothing can land outside the mods folder |
 | Not knowing where your data goes | The Security page lists every address RigWingman contacted since it opened, and why |
 | A planted game entry that starts something else | Start commands are rebuilt from checked pieces, network locations are refused, and games never inherit administrator rights from RigWingman |
 | Someone reading your screen or saved files | Your internet address is shortened before it is shown, your Steam login name is never kept, and keys are encrypted by Windows |

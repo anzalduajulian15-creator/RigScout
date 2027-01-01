@@ -5,7 +5,7 @@ const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O 
 const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { everyPart } = require('./lib/parts'), T = require('./lib/tuner'), { check: driverCheck } = require('./lib/driver'), { explain: explainCrashes } = require('./lib/crashes'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
 // The app was called RigScout before 7.1. Its settings, sign-in and pictures stay in the same folder, so nobody loses anything.
 app.setPath('userData', path.join(app.getPath('appData'), 'RigScout'));
-const REPO = 'anzalduajulian15-creator/RigScout', SITE = 'anzalduajulian15-creator.github.io/RigScout';
+const REPO = 'anzalduajulian15-creator/RigScout', SITE = 'rigwingman.com';
 
 const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
 // Every request goes through here, so the Security page can list who RigWingman talked to.
@@ -21,7 +21,7 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 // Write beside the old file, then swap, so a crash cannot leave half a file and a planted link is replaced instead of followed.
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
-let lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
+let fans = null, charts = null, mods = null, lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
 let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null, shop, ages = null, looks = null, player = null, stream = null, tv = null;
 const win0 = [];
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
@@ -38,7 +38,7 @@ else {
 }
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
-app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (care) care.stop(); if (talk) talk.close(); if (disc) disc.stop(); if (stream) stream.stop(); if (tv) tv.stop(); if (sensorProc) sensorProc.kill(); });
+app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (fans) fans.stop(); if (care) care.stop(); if (talk) talk.close(); if (disc) disc.stop(); if (stream) stream.stop(); if (tv) tv.stop(); if (sensorProc) sensorProc.kill(); });
 
 function start() {
   steamCache = load('steam.json', {}); prefs = load('prefs.json', {}); history = DEMO ? require('./lib/demo').history : load('history.json', []);
@@ -56,7 +56,14 @@ function start() {
   disc = require('./discord')({ fetch: (u, o) => net.fetch(u, { ...o, credentials: 'omit', signal: AbortSignal.timeout(15000) }), open: (u) => shell.openExternal(u), cfg: async () => (await online()).discord, playing: () => lib.now(), enabled: () => talk.showOnDiscord() && (prefs.community || {}).status !== 'offline' }); if (!DEMO) disc.start();
   if (!DEMO) { joinIn(); setInterval(() => { if (reach === 'no') joinIn(); }, 6e4); if (process.env.RIGSCOUT_TEST !== '1') setTimeout(() => journey.look().catch(() => {}), 45000); setInterval(() => { try { journey.check(); } catch { /* next time */ } }, 5 * 6e4); }
   player = require('./player')({ win: () => win, contacts, DEMO }); stream = require('./stream')({ win: () => win, talk: () => talk, send, notify: (...a) => sh.notify(...a), adult: () => ages.adult(), contacts, DEMO });
-  looks = require('./looks')({ prefs, savePrefs, pick: (k, w) => lib.pickArt(k, w), drop: (k) => lib.dropArt(k) });
+  looks = require('./looks')({ prefs, savePrefs, pick: (k, w) => lib.pickArt(k, w), drop: (k) => lib.dropArt(k), level: () => { try { return journey.level(); } catch { return 1; } }, grown: () => ages.state().on });
+  fans = require('./fans')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), PS, psArgs, DEMO, store: !!process.windowsStore }); if (!DEMO && process.env.RIGSCOUT_TEST !== '1') setTimeout(() => fans.resume(), 8000);
+  // Which games are here, and how long each platform was played.
+  const played = async () => { try { const l = await lib.list(rig ? resOf() : '1080p'), hours = {}; for (const g of l.games) if (g.store === 'xbox' || g.store === 'steam') hours[g.store] = (hours[g.store] || 0) + g.mins / 60; return { games: l.games.map((g) => g.name), hours, linked: l.card.tiles.filter((t) => !t.auto).map((t) => String(t.store).toLowerCase().replace(/^nintendo.*/, 'nintendo')) }; } catch { return { games: [], hours: {}, linked: [] }; } };
+  charts = require('./charts')({ get, load, save, prefs, savePrefs, ages, DEMO, REPO, usage: played, demoNames: () => require('./lib/demo').topSteam });
+  const askMods = async (u, o = {}) => { const r = await net.fetch(u, { ...o, credentials: 'omit', headers: { 'User-Agent': `anzalduajulian15-creator/RigWingman/${app.getVersion()} (rigwingman.com)`, ...(o.headers || {}) }, signal: AbortSignal.timeout(o.wait || 20000) }); if (!r.ok) throw new Error(r.status === 429 ? 'Modrinth is busy. Wait a minute, then try again.' : 'Modrinth could not be reached. Try again soon.'); return r; };
+  const grabMod = async (u, max) => { const r = await askMods(u, { wait: 180000, redirect: 'error' }); if (+r.headers.get('content-length') > max) throw new Error('That file is too big.'); const b = Buffer.from(await r.arrayBuffer()); if (b.length > max) throw new Error('That file is too big.'); return b; };
+  mods = require('./mods')({ get: async (u) => JSON.parse(await readCapped(await askMods(u), 8e6)), post: async (u, b) => JSON.parse(await readCapped(await askMods(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }), 8e6)), grab: grabMod, prefs, savePrefs, pickFolder: async (title) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openDirectory', 'showHiddenFiles'] }); return r.canceled ? null : r.filePaths[0]; }, trash: (p) => shell.trashItem(p), openPath: async (p) => { const e = await shell.openPath(p); if (e) throw new Error(e); return true; }, games: async () => (await played()).games, scanFile: (p) => care.guard.file(p), DEMO, home: () => path.join(app.getPath('appData'), '.minecraft') });
   vpn = require('./vpn')({ prefs, savePrefs, send, get, PS, psArgs, DEMO, closeSockets: () => webSession.defaultSession.closeAllConnections() });
   Menu.setApplicationMenu(null);
   // Everything is refused, except the microphone while its own test is open in RigWingman's own window.
@@ -371,8 +378,9 @@ on('symptoms', () => S.list());
 const FX = require('./lib/fixer'); let tipsAt = 0, tipList = null;
 async function fixTips() { if (tipList && Date.now() - tipsAt < 6 * 36e5) return tipList; tipsAt = Date.now(); if (!DEMO && process.env.RIGSCOUT_TEST !== '1') try { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/docs/fixes.json`); tipList = FX.tips(j); save('fixes.json', j); return tipList; } catch { /* use the kept copy */ } return (tipList = FX.tips(load('fixes.json', {}))); }
 on('fixer-all', () => FX.all(!!(rig && rig.system.laptop)));
-on('fixer-ask', (t) => FX.match(String(t || '').slice(0, 400), !!(rig && rig.system.laptop)));
-on('fixer-open', async (id) => { const online2 = require('electron').net.isOnline(); const extra = await Promise.race([fixTips().catch(() => null), new Promise((ok) => setTimeout(ok, online2 ? 1500 : 0, tipList))]); return FX.answer(String(id), { rig, live, health: A.health(rig, live), online: DEMO ? true : online2, tips: extra, repairs: repair.LIST }); });
+on('fixer-ask', (t) => require('./lib/sense').find(t, !!(rig && rig.system.laptop)));
+on('fixer-worked', (id, title) => { const p = FX.LIST.find((x) => x.id === id), f = p && p.fixes.find((x) => x.title === title); if (f) { const w = ((prefs.worked ||= {})[p.id] ||= {}); w[f.title] = Math.min(99, (w[f.title] || 0) + 1); savePrefs(); } return true; });
+on('fixer-open', async (id, said) => { const online2 = require('electron').net.isOnline(); const extra = await Promise.race([fixTips().catch(() => null), new Promise((ok) => setTimeout(ok, online2 ? 1500 : 0, tipList))]); return FX.answer(String(id), { rig, live, health: A.health(rig, live), online: DEMO ? true : online2, tips: extra, repairs: repair.LIST, said: said ? String(said).slice(0, 60) : null, worked: prefs.worked }); });
 on('diagnose', (id, res) => { const r = resOf(res); return S.diagnose(String(id), rig, live, A.health(rig, live), A.balance(rig, r)); });
 
 // Opens every page of the installed app and records what it said, for the build's own checks.
@@ -432,7 +440,7 @@ const tidy = (t) => String(t || '').replace(/\((R|TM|C)\)|[®™]/gi, '').replac
 on('share', async (res) => {
   const z = score(rig); if (!z) throw new Error('RigWingman needs to know your graphics card and processor first. Pick them in Settings.');
   const r = resOf(res), all = GAMES.map((g) => A.gameVerdict(g.appid && steamCache[g.appid] ? steamCache[g.appid].game : g, rig, r).level), can = all.filter((x) => !['no', 'unknown'].includes(x)).length, n = Math.min(4, rig.ram.sticks.length || 2);
-  const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: `github.com/${REPO}`, parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
+  const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: 'rigwingman.com', parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
   return shoot('share.html', data);
 });
 for (const [ch, fn] of Object.entries({ list: 'list', look: 'look', watch: 'watch', poke: 'poke', tracking: 'tracking', clear: 'clearLog', fix: 'fix', input: 'input', setinput: 'setInput', pads: 'pads', 'pad-save': 'padSave', 'pad-del': 'padDel', 'pad-apply': 'padApply', 'pad-use': 'padUse', 'pad-stop': 'padStop', 'desk-save': 'deskSave', 'desk-del': 'deskDel', 'desk-apply': 'deskApply', mic: 'mic', why: 'why', 'why-fix': 'whyFix', code: 'code' })) on('gear-' + ch, (...a) => gear[fn](...a));
@@ -459,7 +467,7 @@ on('card-picture', (clear) => lib.picture(!!clear));
 on('card-score', (s) => lib.score(s || {}));
 on('card-score-remove', (i) => lib.dropScore(i));
 on('card-xbox', (key) => lib.xbox(key));
-on('card-share', (res) => shoot('card.html', { ...lib.cardData(resOf(res)), url: `github.com/${REPO}` }));
+on('card-share', (res) => shoot('card.html', { ...lib.cardData(resOf(res)), url: 'rigwingman.com' }));
 
 // ---- VPN ----
 on('vpn-get', () => vpn.get());
@@ -475,6 +483,9 @@ on('guard-scan', (kind, folder) => care.guard.scan(String(kind), folder));
 on('guard-cancel', () => care.guard.cancel());
 on('guard-update', () => care.guard.update());
 on('guard-remove', () => care.guard.remove());
+on('charts', (at) => charts.view(at)); on('charts-mine', (p) => charts.pick(String(p)));
+on('mods', () => mods.view()); on('mods-setup', (v) => mods.setup(v)); on('mods-folder', () => mods.folder()); on('mods-flip', (n, yes) => mods.flip(String(n), !!yes)); on('mods-remove', (n) => mods.remove(String(n))); on('mods-open', () => mods.open()); on('mods-backup', () => mods.backup()); on('mods-find', (q, v) => mods.find(q, v)); on('mods-add', (id, v) => mods.add(String(id), v)); on('mods-updates', (v) => mods.updates(v));
+on('fans-get', () => fans.get()); on('fans-set', (id, c) => fans.set(String(id), c)); on('fans-all', (m) => fans.all(String(m))); on('fans-turn', (yes) => fans.turn(!!yes));
 on('power-get', () => care.power.get());
 on('power-set', (m) => care.power.choose(String(m)));
 on('power-forget', () => care.power.forget());
@@ -501,7 +512,7 @@ on('c-export', async () => { const d = await talk.exportMe(); return saveAs('My 
 on('journey', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); journey.check(); if (process.env.RIGSCOUT_TEST !== '1') journey.look().catch(() => {}); } return journey.view({ ...((await Promise.resolve(talk.stats()).catch(() => null)) || {}), supporter: talk.supporter() }); });
 on('journey-set', (key, name) => journey.set(String(key), name));
 on('journey-find', (q) => journey.find(q));
-on('journey-share', async (id) => { const v = journey.view(null), a = [...v.list, ...v.best, ...v.recent].find((x) => x.id === id && x.at); if (!a) throw new Error('Earn it first, then show it off.'); const c = talk.status(), me = c.me; return shoot('award.html', { name: a.name, text: a.text, tier: a.tier, xp: a.xp, game: a.game || null, world: a.world, who: me ? me.name : lib.cardData('1080p').name, avatar: me ? me.avatar : 'a01', level: v.level, rank: v.rank, url: `github.com/${REPO}` }); });
+on('journey-share', async (id) => { const v = journey.view(null), a = [...v.list, ...v.best, ...v.recent].find((x) => x.id === id && x.at); if (!a) throw new Error('Earn it first, then show it off.'); const c = talk.status(), me = c.me; return shoot('award.html', { name: a.name, text: a.text, tier: a.tier, xp: a.xp, game: a.game || null, world: a.world, who: me ? me.name : lib.cardData('1080p').name, avatar: me ? me.avatar : 'a01', level: v.level, rank: v.rank, url: 'rigwingman.com' }); });
 // ---- Discord ----
 on('discord', async () => { const c = (await online()).discord; return { ready: !!(c && c.client), invite: !!(c && c.invite), server: DEMO ? require('./lib/demo').discordServer : c && process.env.RIGSCOUT_TEST !== '1' ? await disc.server().catch(() => null) : null }; });
 on('discord-link', async () => { if (DEMO) throw new Error('This is a sample PC, so nothing is linked.'); const t = await disc.pass(); try { return await talk.linkDiscord(t); } finally { disc.forget(t); } });

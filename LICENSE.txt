@@ -26,7 +26,7 @@ This license applies to RigWingman version 6.0 and later: the app, its code, nam
    Versions before 6.0 were released under the MIT License. That license still applies to those versions.
 
 6. Community, payments and other services
-   The optional RigWingman community has its own rules in COMMUNITY.md. Services such as Steam, Xbox, Discord, Ko-fi, Cloudflare and Supabase have their own terms.
+   The optional RigWingman community has its own rules in COMMUNITY.md. Accounts, the website and the community are also covered by the Terms of Use at https://rigwingman.com/terms.html. Services such as Steam, Xbox, Discord, Ko-fi, Cloudflare and Supabase have their own terms.
 
 7. No warranty
    RigWingman is provided "as is", without any warranty, express or implied, as far as the law allows. Readings, scores, frame rates and advice are estimates. Overclocking and changing system settings are your choice and at your own risk.

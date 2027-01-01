@@ -26,19 +26,23 @@ function facts(rig, live, health, online) {
   const ids = new Set(health.issues.map((i) => i.id)), boot = rig.bootDisk || null;
   return { has: (i) => ids.has(i), laptop: !!rig.system.laptop, uptime: rig.system.uptimeHours || 0, hdd: rig.disks.some((d) => /hdd/i.test(d.media)), hddBoot: !!(boot && /hdd/i.test(boot.media)), drives: rig.volumes.length, online, live };
 }
-function answer(id, { rig, live, health, online, tips, repairs }) {
+// Three ideas from older AIs: say why (MYCIN), ask the one question that tells the causes apart (the first Windows
+// troubleshooters), and try first what worked last time (case-based reasoning). What worked is kept on this PC only.
+function answer(id, { rig, live, health, online, tips, repairs, said, worked }) {
   const p = LIST.find((x) => x.id === id); if (!p) throw new Error('Unknown problem'); const c = facts(rig, live, health, online);
   const found = health.issues.filter((i) => p.look.includes(i.id)), fine = [];
   if (p.look.some((x) => /hot$/.test(x)) && !found.some((i) => /hot$/.test(i.id)) && live && (live.cpuTemp != null || live.gpuTemp != null)) fine.push(`Temperatures are fine${live.cpuTemp != null ? `: processor ${Math.round(live.cpuTemp)}\u00b0C` : ''}${live.gpuTemp != null ? `${live.cpuTemp != null ? ', ' : ': '}graphics card ${Math.round(live.gpuTemp)}\u00b0C` : ''}.`);
   if (p.look.some((x) => /^disk-(fail|warn|err)/.test(x)) && !found.some((i) => /^disk-(fail|warn|err)/.test(i.id)) && rig.disks.length) fine.push(`${rig.disks.length > 1 ? 'Your drives report' : 'Your drive reports'} no fault.`);
   if (p.look.includes('hw-errors') && rig.events && rig.events.hardware === 0) fine.push('Windows logged no hardware errors this month.');
   if (p.look.includes('ram-low') && !c.has('ram-low') && !c.has('ram-full') && rig.ram.totalGB) fine.push(`${rig.ram.totalGB} GB of memory is enough.`);
-  const list = p.fixes.filter((f) => !f.when || f.when(c)).map((f, n) => ({ title: f.title, steps: f.steps, act: f.act || [], run: f.run && repairs[f.run] ? { id: f.run, name: repairs[f.run].name, time: repairs[f.run].time, admin: !!repairs[f.run].admin, back: repairs[f.run].back || null, about: repairs[f.run].about } : null, why: !!f.net2, needsNet: !!f.net || !!(f.run && repairs[f.run] && repairs[f.run].offline === false), at: f.top && f.top(c) ? -10 + n : n }));
+  const list = p.fixes.filter((f) => !f.when || f.when(c)).map((f, n) => ({ title: f.title, steps: f.steps, act: f.act || [], run: f.run && repairs[f.run] ? { id: f.run, name: repairs[f.run].name, time: repairs[f.run].time, admin: !!repairs[f.run].admin, back: repairs[f.run].back || null, about: repairs[f.run].about } : null, why: !!f.net2, reason: null, needsNet: !!f.net || !!(f.run && repairs[f.run] && repairs[f.run].offline === false), at: f.top && f.top(c) ? -10 + n : n, top: !!(f.top && f.top(c) && f.say) && f.say(c) }));
+  const pick = p.ask && p.ask[1].find(([l]) => l === said), before = worked && worked[id];
+  for (const f of list) { if (f.top) f.reason = f.top; if (pick && f.title === pick[1]) { f.at = -50; f.reason = `You said: ${pick[0].toLowerCase()}.`; } if (before && before[f.title]) { f.at -= 20; f.reason = f.reason || 'This worked on your PC before.'; } delete f.top; }
   // Without internet, what needs it goes to the end and says so.
   for (const f of list) if (online === false && f.needsNet) f.at += 100;
   list.sort((a, b) => a.at - b.at);
   const extra = ((tips && tips[id]) || []).map((x) => ({ title: x.title, steps: x.steps, act: [], run: null, fresh: x.date }));
-  return { id, name: p.name, part: PART_OF[p.part], spare: p.part2 || null, pc: [shortName(rig.cpu.name), rig.gpu && shortName(rig.gpu.name), `${rig.ram.totalGB} GB${rig.ram.kind ? ' ' + rig.ram.kind : ''}`].filter(Boolean).join(', '), laptop: c.laptop, online, found, fine, fixes: [...extra, ...list].map(({ at, ...x }) => x) };
+  return { id, name: p.name, part: PART_OF[p.part], spare: p.part2 || null, pc: [shortName(rig.cpu.name), rig.gpu && shortName(rig.gpu.name), `${rig.ram.totalGB} GB${rig.ram.kind ? ' ' + rig.ram.kind : ''}`].filter(Boolean).join(', '), laptop: c.laptop, online, found, fine, ask: p.ask ? { text: p.ask[0], options: p.ask[1].filter(([, t]) => list.some((f) => f.title === t)).map(([l]) => l), said: pick ? pick[0] : null } : null, fixes: [...extra, ...list].map(({ at, ...x }) => x) };
 }
 // Newer advice from docs/fixes.json. It is plain text, and it can never start anything on the PC.
 function tips(j) {
@@ -47,4 +51,4 @@ function tips(j) {
   return out;
 }
 const all = (laptop) => Object.entries(PART_OF).map(([k, name]) => ({ part: name, list: LIST.filter((p) => p.part === k && (p.only !== 'laptop' || laptop)).map((p) => ({ id: p.id, name: p.name })) })).filter((g) => g.list.length);
-module.exports = { match, answer, tips, all, LIST };
+module.exports = { match, answer, tips, all, LIST, PART_OF };

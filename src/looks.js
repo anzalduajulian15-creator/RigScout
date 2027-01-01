@@ -1,13 +1,16 @@
 'use strict';
 // Your backgrounds. Pictures you pick are copied onto this PC and are never sent anywhere.
-const { SCENES, VEIL } = require('./lib/scenes');
-module.exports = function makeLooks({ prefs, savePrefs, pick, drop }) {
+const { SCENES, NIGHT, VEIL, levelOf } = require('./lib/scenes');
+const STYLE = { depth: ['flat', 'soft', 'deep'], corner: ['sharp', 'normal', 'round'], paint: ['parts', 'cpu', 'gpu', 'ram', 'disk', 'board', 'cool', 'sun', 'good', 'bad'], size: ['normal', 'large'] }, NORMAL = { depth: 'soft', corner: 'normal', paint: 'parts', size: 'normal' };
+module.exports = function makeLooks({ prefs, savePrefs, pick, drop, level = () => 1, grown = () => false }) {
   const o = () => (prefs.looks ||= {}), SLOTS = { head: 2560, page: 2560, card: 1600 };
-  const now = () => ({ head: o().head || 'mix', page: o().page || 'none', veil: o().veil || 'medium', own: Object.fromEntries(Object.keys(SLOTS).filter((s) => (o().own || {})[s]).map((s) => [s, `rigart://a/look/${s}?${o().own[s]}`])) });
-  const fits = (slot, v) => v === 'none' || v === 'mix' || !!SCENES[v] || (v === 'own' && !!(o().own || {})[slot]);
+  // A scene that is no longer allowed falls back by itself, for example when the 18+ switch is turned off.
+  const may = (v) => (SCENES[v] || (NIGHT[v] && grown())) && level() >= levelOf(v), held = (s, d) => { const v = o()[s]; return !v ? d : SCENES[v] || NIGHT[v] ? (may(v) ? v : d) : v; };
+  const now = () => ({ head: held('head', 'mix'), page: held('page', 'none'), style: { ...NORMAL, ...(o().style || {}) }, grown: grown(), level: level(), veil: o().veil || 'medium', own: Object.fromEntries(Object.keys(SLOTS).filter((s) => (o().own || {})[s]).map((s) => [s, `rigart://a/look/${s}?${o().own[s]}`])) });
+  const fits = (slot, v) => v === 'none' || v === 'mix' || !!may(v) || (v === 'own' && !!(o().own || {})[slot]);
   return {
     now,
-    set(c) { c = c || {}; for (const s of ['head', 'page']) if (c[s] !== undefined && fits(s, c[s])) o()[s] = c[s]; if (VEIL.includes(c.veil)) o().veil = c.veil; savePrefs(); return now(); },
+    set(c) { c = c || {}; for (const s of ['head', 'page']) if (c[s] !== undefined && fits(s, c[s])) o()[s] = c[s]; if (VEIL.includes(c.veil)) o().veil = c.veil; for (const [k, l] of Object.entries(STYLE)) if (l.includes(c[k])) (o().style ||= {})[k] = c[k]; savePrefs(); return now(); },
     async own(slot, clear) {
       if (!SLOTS[slot]) throw new Error('Unknown picture'); const w = (o().own ||= {});
       if (clear) { drop('look:' + slot); delete w[slot]; if (o()[slot] === 'own') o()[slot] = slot === 'head' ? 'mix' : 'none'; }

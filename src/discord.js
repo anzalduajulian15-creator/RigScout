@@ -27,7 +27,7 @@ module.exports = function makeDiscord({ fetch: ask, open, cfg, playing, enabled 
   }
   // ---- "Playing X" on your Discord profile, through the Discord app on this PC ----
   const frame = (op, o) => { const b = Buffer.from(JSON.stringify(o)), h = Buffer.alloc(8); h.writeInt32LE(op, 0); h.writeInt32LE(b.length, 4); return Buffer.concat([h, b]); };
-  function activity(g) { return g ? { details: `Playing ${g.name}`.slice(0, 128), state: 'Earning achievements in RigWingman', timestamps: { start: g.at || Date.now() }, buttons: [{ label: 'Get RigWingman', url: 'https://github.com/anzalduajulian15-creator/RigScout' }] } : null; }
+  function activity(g) { return g ? { details: `Playing ${g.name}`.slice(0, 128), state: 'Earning achievements in RigWingman', timestamps: { start: g.at || Date.now() }, buttons: [{ label: 'Get RigWingman', url: 'https://rigwingman.com' }] } : null; }
   const drop = () => { if (pipe) pipe.destroy(); pipe = null; ready = false; last = ''; };
   async function tick() {
     const on = enabled(), g = on ? playing() : null, c = on ? await cfg().catch(() => null) : null; if (!on || !c || !isId(c.client)) { if (pipe) drop(); return; }

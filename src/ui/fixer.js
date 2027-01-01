@@ -1,7 +1,7 @@
 // The fixer: say what is wrong, get fixes made for this PC, press once to run them, and say whether it helped.
 let fxText = '', fxHits = null, fxNow = null, fxAll = null, fxDone = new Set(), fxBusy = null, fxSaid = {};
 const fxPaint = () => { const b = $('#fixer'); if (!b) return; const had = b.contains(document.activeElement) && document.activeElement.matches('.fxask input') && document.activeElement.selectionStart; b.replaceChildren(...fxBody()); if (typeof had === 'number') { const i = b.querySelector('.fxask input'); i.focus(); i.setSelectionRange(had, had); } };
-async function fxOpen(id) { const r = await attempt(() => call('fixer-open', id)); if (!r) return; fxNow = r; fxDone = new Set(); fxSaid = {}; fxPaint(); const b = $('#fxres'); if (b) b.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+async function fxOpen(id, said) { const r = await attempt(() => call('fixer-open', id, said)); if (!r) return; fxNow = r; fxDone = new Set(); fxSaid = {}; fxPaint(); const b = $('#fxres'); if (b) b.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 async function fxAsk(text) { fxText = text; fxNow = null; fxHits = text.trim() ? await attempt(() => call('fixer-ask', text)) || null : null; if (fxHits && fxHits.length && (fxHits.length === 1 || fxHits[0].score > fxHits[1].score * 1.15)) return fxOpen(fxHits[0].id); return fxPaint(); }
 // Nothing runs before the person has read what it does and pressed the button.
 function fxConfirm(f, n) {
@@ -11,16 +11,17 @@ function fxConfirm(f, n) {
 function fxCard(f, n, open) {
   const said = fxSaid[n], tried = fxDone.has(n), busy = fxBusy === n, no = () => { fxDone.add(n); fxPaint(); };
   return h('details', { cls: 'issue plain fx' + (tried ? ' tried' : ''), open: open || busy || (!!said && !tried) }, h('summary', null, h('span', null, `${n + 1}. ${f.title}`), tried ? h('span', { cls: 'tag' }, 'Tried') : f.fresh ? h('span', { cls: 'tag free' }, 'New advice') : f.needsNet && fxNow.online === false ? h('span', { cls: 'tag' }, 'Needs internet') : f.run && h('span', { cls: 'tag free' }, 'One press')),
-    h('div', null, f.steps.length > 1 ? steps(f) : h('p', null, f.steps[0]), f.why && whyBlock(), busy && h('p', { role: 'status', style: 'margin-top:12px' }, `Working on it. This takes ${f.run.time.toLowerCase()}. You can use other pages.`), said && h('p', { role: 'status', cls: said.good ? 't-good' : 't-warn', style: 'margin-top:12px' }, said.text),
+    h('div', null, f.reason && h('p', { cls: 'fxwhy' }, h('b', null, 'Why this one: '), f.reason), f.steps.length > 1 ? steps(f) : h('p', null, f.steps[0]), f.why && whyBlock(), busy && h('p', { role: 'status', style: 'margin-top:12px' }, `Working on it. This takes ${f.run.time.toLowerCase()}. You can use other pages.`), said && h('p', { role: 'status', cls: said.good ? 't-good' : 't-warn', style: 'margin-top:12px' }, said.text),
       h('div', { cls: 'acts' }, f.run && h('button', { cls: 'btn', disabled: fxBusy != null, onclick: () => fxConfirm(f, n) }, busy ? 'Working' : said ? 'Do it again' : 'Fix it for me'), f.act.map((a, k) => doAct(a, !f.run && k === 0)), h('button', { cls: 'btn quiet', onclick: () => fxYes(f) }, 'That fixed it'), !tried && h('button', { cls: 'btn quiet', onclick: no }, 'Still broken'))));
 }
-function fxYes(f) { toast('Good. Glad that worked'); fxDone = new Set(); fxNow.won = f.title; fxPaint(); }
+function fxYes(f) { call('fixer-worked', fxNow.id, f.title).catch(() => {}); toast('Good. Glad that worked'); fxDone = new Set(); fxNow.won = f.title; fxPaint(); }
 function fxResult() {
   const r = fxNow; if (r.won) return h('section', { id: 'fxres', cls: 'fxres' }, h('h2', null, 'Fixed'), h('p', { cls: 'soft' }, `${r.won} did it.`), h('div', { cls: 'row', style: 'margin-top:14px' }, h('button', { cls: 'btn', onclick: () => { fxNow = null; fxHits = null; fxText = ''; fxPaint(); } }, 'Fix something else')));
   const next = r.fixes.findIndex((_, i) => !fxDone.has(i)), out = next < 0;
   return h('section', { id: 'fxres', cls: 'fxres' }, h('h2', null, r.name), h('p', { cls: 'soft' }, `For your ${r.laptop ? 'laptop' : 'PC'}: ${r.pc}.${r.online === false ? ' You are offline, so fixes that work without internet come first.' : ''}`),
     r.found.length > 0 && h('div', { style: 'margin-top:16px' }, h('h3', { style: 'margin-bottom:8px' }, 'RigWingman found a likely cause on this PC'), r.found.map((i, k) => issue(i, k === 0))), r.fine.length > 0 && h('ul', { cls: 'oklist', style: 'margin-top:14px' }, r.fine.map((t) => h('li', null, h('span', { cls: 'dot', 'aria-hidden': 'true' }), t))),
-    h('h3', { style: 'margin:18px 0 8px' }, r.found.length ? 'If that does not help, go down this list' : `${r.fixes.length} ways to fix it, best first`), r.fixes.map((f, i) => fxCard(f, i, i === next && !r.found.length)),
+    r.ask && r.ask.options.length > 1 && h('div', { cls: 'fxq', role: 'group', 'aria-label': r.ask.text }, h('h3', null, r.ask.text), h('div', { cls: 'chips fxchips' }, r.ask.options.map((o) => h('button', { 'aria-pressed': String(r.ask.said === o), onclick: () => fxOpen(r.id, o) }, o)))),
+    h('h3', { style: 'margin:18px 0 8px' }, r.found.length ? 'If that does not help, go down this list' : `${r.fixes.length} ways to fix it, best first`), r.fixes.map((f, i) => fxCard(f, i, i === next && (!r.found.length || !!(r.ask && r.ask.said)))),
     out && h('div', { cls: 'notice', style: 'margin-top:16px' }, h('h3', null, 'Nothing helped yet'), h('p', { cls: 'soft' }, r.spare ? 'The part itself may be worn out. See the one that fits your PC, or ask a person.' : 'Ask a person. They see what you already tried.')),
     h('div', { cls: 'row', style: 'margin-top:16px' }, h('button', { cls: out ? 'btn' : 'btn quiet', onclick: () => ticketBox('problem', r.name, r.fixes.filter((_, i) => fxDone.has(i)).map((f) => f.title)) }, 'Ask a person'), r.spare && h('button', { cls: 'btn quiet', onclick: () => { spareOpen = r.spare; show('upgrades'); } }, 'See the part that fits'), h('button', { cls: 'btn quiet', onclick: () => { fxNow = null; fxPaint(); } }, 'Something else is wrong')));
 }
@@ -29,7 +30,7 @@ function fxBody() {
   if (!fxAll) call('fixer-all').then((l) => { fxAll = l; fxPaint(); }).catch(() => {});
   return [h('form', { cls: 'fxask', onsubmit: (e) => { e.preventDefault(); fxAsk(i.value); } }, i, h('button', { cls: 'btn' }, 'Find the fix')), h('p', { cls: 'small soft', style: 'margin-top:8px' }, 'Say it in your own words. This runs on your PC, works without internet, and nothing you type is sent.'),
     fxNow ? fxResult() : fxHits && (fxHits.length ? h('div', { style: 'margin-top:16px' }, h('h3', { style: 'margin-bottom:10px' }, 'Which one is it?'), list(fxHits)) : h('div', { cls: 'notice', style: 'margin-top:16px' }, h('h3', null, 'RigWingman did not recognize that'), h('p', { cls: 'soft' }, 'Name the part and what it does, like "mouse double clicks", or pick from the list below.'))),
-    fxAll && h('details', { cls: 'fxall', open: !fxNow && !!fxHits && !fxHits.length }, h('summary', null, 'Show every problem it can fix'), fxAll.map((g) => h('div', { cls: 'fxgrp' }, h('h3', null, g.part), list(g.list))))];
+    fxAll && h('details', { cls: 'fxall', open: !fxNow && !!fxHits && !fxHits.length }, h('summary', null, 'Show every problem it can fix'), fxAll.map((g) => h('div', { cls: 'fxgrp' }, h('h3', null, g.part), list(g.list))))].filter(Boolean);
 }
 const fixerBlock = () => h('section', null, h('h2', { style: 'margin-bottom:10px' }, 'What is wrong?'), h('div', { id: 'fixer' }, fxBody()));
 
