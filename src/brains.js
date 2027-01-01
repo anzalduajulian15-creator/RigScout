@@ -4,13 +4,25 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), B 
 const MODELS = require('./data/brains');
 const BIG = 1024 ** 3, QUIET = 10 * 6e4;
 
-module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => {}, note = () => {}, space = async () => Infinity, memGB = 16, models = MODELS }) => {
+module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => {}, note = () => {}, space = async () => Infinity, memGB = 16, models = MODELS, patience = 45000, tries = 6, pause = 3000 }) => {
   const P = () => (prefs.brain ||= {}), fileOf = (m) => path.join(dir, m.file), partOf = (m) => fileOf(m) + '.part'; let job = null, run = null, idle = null, seq = 0, playing = false, err = null;
   const size = (f) => { try { return fs.statSync(f).size; } catch { return 0; } };
   // A file counts only if this app checked its fingerprint after the download and its size still fits.
   const have = (m) => !!m && P().checked === m.sha256 && size(fileOf(m)) === m.bytes, mine = () => models.find(have) || null, pick = () => models.find((m) => memGB >= m.needGB) || null;
   const state = () => { const m = mine(), want = m || pick(); return { has: !!m, on: !!m && P().off !== true, name: want ? want.name : null, maker: want ? want.maker : null, licence: want ? want.licence : null, gb: want ? want.bytes / 1e9 : null, fits: !!want, got: job ? job.got / want.bytes : want ? size(partOf(want)) / want.bytes : 0, busy: !!job, step: job ? job.step : null, error: err, awake: !!(run && run.ready), gpu: run ? run.gpu : P().gpu, playing }; };
   const tell = () => send('brain', state());
+
+  const BROKE = /abort|terminated|network|fetch|ERR_|ECONN|socket|silent|stopped early/i;
+  async function pull(m, part, me, at) {
+    const line = new AbortController(), end = () => line.abort(); me.stop.signal.addEventListener('abort', end); let quiet = false, clock = null; const alive = () => { clearTimeout(clock); clock = setTimeout(() => { quiet = true; line.abort(); }, patience); };
+    try {
+      alive(); note(m.url, 'Download the full Wingman brain'); const r = await fetch(m.url, { headers: at ? { Range: `bytes=${at}-` } : {}, signal: line.signal }); const host = new URL(r.url || m.url).hostname;
+      if (!/^https:/.test(r.url || m.url) || !/(^|\.)(huggingface\.co|hf\.co)$/.test(host)) throw new Error('The download came from an unexpected place, so it was stopped.'); if (!(r.status === 200 || r.status === 206)) throw new Error(`The download did not start (${r.status}). Try again later.`);
+      if (at && r.status !== 206) at = 0; me.got = at; const out = fs.openSync(part, at ? 'a' : 'w'); let told = 0;
+      try { const rd = r.body.getReader(), cut = new Promise((_, no) => line.signal.addEventListener('abort', () => no(new Error('aborted')))); cut.catch(() => {}); for (;;) { const { done, value } = await Promise.race([rd.read(), cut]); if (done) break; alive(); if (me.got + value.length > m.bytes) { me.stop.abort(); throw new Error('The file is larger than it should be, so it was stopped.'); } fs.writeSync(out, value); me.got += value.length; if (Date.now() - told > 400) { told = Date.now(); tell(); } } } finally { fs.closeSync(out); }
+      if (me.got !== m.bytes) throw new Error('The download stopped early. Press the button to go on where it left off.');
+    } catch (e) { throw quiet ? new Error('The line went silent.') : e; } finally { clearTimeout(clock); me.stop.signal.removeEventListener('abort', end); }
+  }
 
   async function get() {
     if (job) return state(); const m = pick(); if (!m) throw new Error('This PC has too little memory for the full brain. Wingman still works with its checked answers.'); if (have(m)) return state();
@@ -19,17 +31,14 @@ module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => 
     err = null; const me = job = { got: at, step: 'download', stop: new AbortController() }; tell();
     (async () => {
       try {
-        if (at < m.bytes) {
-          note(m.url, 'Download the full Wingman brain'); const r = await fetch(m.url, { headers: at ? { Range: `bytes=${at}-` } : {}, signal: me.stop.signal }); const host = new URL(r.url || m.url).hostname;
-          if (!/^https:/.test(r.url || m.url) || !/(^|\.)(huggingface\.co|hf\.co)$/.test(host)) throw new Error('The download came from an unexpected place, so it was stopped.'); if (!(r.status === 200 || r.status === 206)) throw new Error(`The download did not start (${r.status}). Try again later.`);
-          if (at && r.status !== 206) { at = 0; me.got = 0; } const out = fs.openSync(part, at ? 'a' : 'w'); let told = 0;
-          try { const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; if (me.got + value.length > m.bytes) { me.stop.abort(); throw new Error('The file is larger than it should be, so it was stopped.'); } fs.writeSync(out, value); me.got += value.length; if (Date.now() - told > 400) { told = Date.now(); tell(); } } } finally { fs.closeSync(out); }
-          if (me.got !== m.bytes) throw new Error('The download stopped early. Press the button to go on where it left off.');
+        // A silent or broken line is dialed again by itself and goes on where it stopped. Only a person's Stop, or a wrong file, ends it at once.
+        for (let bad = 0; (at = size(part)) < m.bytes;) {
+          const from = at; try { await pull(m, part, me, at); } catch (e) { if (me.stop.signal.aborted || !BROKE.test(e.message)) throw e; if (size(part) > from + 1e7) bad = 0; if (++bad > tries) throw e; await new Promise((r) => setTimeout(r, pause * bad)); if (me.stop.signal.aborted) throw e; }
         }
         me.step = 'check'; tell(); const h = crypto.createHash('sha256'); for await (const c of fs.createReadStream(part, { highWaterMark: 1 << 22 })) { if (me.stop.signal.aborted) throw new Error('Stopped.'); h.update(c); }
         if (h.digest('hex') !== m.sha256) { fs.rmSync(part, { force: true }); throw new Error('The file did not match its fingerprint, so it was deleted. Please try again.'); }
         fs.renameSync(part, fileOf(m)); P().checked = m.sha256; delete P().off; savePrefs();
-      } catch (e) { err = me.stop.signal.aborted && !/larger|unexpected/.test(e.message) ? null : /abort|terminated|network|fetch|ERR_|ECONN|socket/i.test(e.message) ? 'The connection broke. Press the button to go on where it left off.' : e.message; }
+      } catch (e) { err = me.stop.signal.aborted && !/larger|unexpected/.test(e.message) ? null : /abort|terminated|network|fetch|ERR_|ECONN|socket|silent/i.test(e.message) ? 'The connection broke. Press the button to go on where it left off.' : e.message; }
       job = null; tell(); if (!err && mine() && !playing) wake().catch(() => {});
     })(); return state();
   }

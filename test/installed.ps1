@@ -36,7 +36,7 @@ Check ($p.ExitCode -eq 0) "installed app opens every page (exit $($p.ExitCode), 
 @($r.pages.PSObject.Properties | ForEach-Object { $_.Name }) -join ', '
 
 # The full brain: get the real model, check it, start it in its own process, and ask it something.
-Remove-Item "$env:APPDATA\RigScout\self-test.json"; $p = Start-Process -PassThru $exe -ArgumentList '--self-test', '--brain'; if (-not $p.WaitForExit(900000)) { Stop-Process -Id $p.Id -Force; throw 'FAILED: the full brain took more than 15 minutes' }
+Remove-Item "$env:APPDATA\RigScout\self-test.json"; $p = Start-Process -PassThru $exe -ArgumentList '--self-test', '--brain'; if (-not $p.WaitForExit(1500000)) { Stop-Process -Id $p.Id -Force; Get-ChildItem "$env:LOCALAPPDATA\RigWingman\brain" -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.Length)" }; throw 'FAILED: the full brain took more than 25 minutes' }
 $r = Get-Content -Raw -Encoding UTF8 "$env:APPDATA\RigScout\self-test.json" | ConvertFrom-Json; $b = $r.brain; $b | ConvertTo-Json -Depth 5
 Check ($p.ExitCode -eq 0 -and $b.said.Count -eq 2) "the full brain runs in the installed app (errors: $($r.errors -join '; '))"
 Check ($b.said[0].ai -and $b.said[0].a.Length -gt 40) 'it writes an answer of its own'

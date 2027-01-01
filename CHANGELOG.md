@@ -2,7 +2,7 @@
 
 ## 9.0.0
 - **Ask Wingman:** talk to RigWingman about your PC in your own words. It knows your parts, remembers what you were talking about, compares cards, tells you what a game will run like, and walks you through a fix one step at a time. It knows 583 checked answers, runs on your PC and works offline. It can read answers aloud.
-- **The full brain:** one press gives Wingman a complete AI, Google's open Gemma 4 model, so it can answer almost anything in its own words. It is a free download of 3 to 5 GB, depending on your PC. It runs only on your PC, uses your graphics card, sleeps while you play, and sends nothing. Checked answers still come first. What the AI writes is marked, and you can report a bad answer.
+- **The full brain:** one press gives Wingman a complete AI, Google's open Gemma 4 model, so it can answer almost anything in its own words. It is a free download of 3 to 5 GB, depending on your PC, and it picks up by itself if your internet drops. It runs only on your PC, uses your graphics card, sleeps while you play, and sends nothing. Checked answers still come first. What the AI writes is marked, and you can report a bad answer.
 - **Updates by itself:** RigWingman fetches a new version while you are not playing, checks it, and installs it when you close the app. One switch turns this off.
 - **Update everything from RigWingman:** itself, Windows, drivers and your programs. You no longer need the website for a new version. Each download is checked against its fingerprint before it runs.
 - **Camera and microphone check:** sees every camera, microphone and sound part, and tells you if one is off, blocked by Windows, broken or has an old driver.
