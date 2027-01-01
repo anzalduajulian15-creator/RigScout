@@ -27,7 +27,7 @@ window.addEventListener('gamepadconnected', padWatch); window.addEventListener('
 window.addEventListener('keydown', (e) => { if (e.key === 'F11') { e.preventDefault(); bigScreen(); } });
 
 // ---- Tell us what broke ----
-let lastSlip = ''; const slip = (m) => { m = String(m || '').slice(0, 300); if (!m || m === lastSlip) return; lastSlip = m; toast('Something went wrong here. "Tell us what broke" sends us the details.'); };
+let lastSlip = ''; const slip = (m) => { m = String(m || '').slice(0, 300); if (!m || m === lastSlip) return; lastSlip = m; };
 window.addEventListener('error', (e) => slip(`${e.message} (${String(e.filename || '').split('/').pop()}:${e.lineno})`)); window.addEventListener('unhandledrejection', (e) => slip(e.reason && e.reason.message));
 function feedback() {
   const t = h('textarea', { rows: 5, maxlength: 1500, placeholder: 'What did you do, and what happened?', 'aria-label': 'What happened', style: 'width:100%;margin-top:12px' }), box = h('input', { type: 'checkbox', checked: true, id: 'fbp' });
