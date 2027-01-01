@@ -11,7 +11,7 @@ const GUARD = {
   'Cross-Origin-Resource-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), browsing-topics=()',
 };
-const CSP = "default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://raw.githubusercontent.com " + DB + '; frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://clips.twitch.tv; upgrade-insecure-requests';
+const CSP = "default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; media-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://raw.githubusercontent.com " + DB + '; frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://clips.twitch.tv; upgrade-insecure-requests';
 export default {
   async fetch(request) {
     const url = new URL(request.url);
