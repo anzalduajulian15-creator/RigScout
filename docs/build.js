@@ -11,3 +11,6 @@ fs.writeFileSync(path.join(__dirname, 'privacy.html'), read('docs/site/privacy-s
 
 // The account pages use the same avatars and profile scenes as the app.
 for (const d of ['avatars', 'scenes']) fs.cpSync(path.join(root, 'src/ui', d), path.join(__dirname, 'site', d), { recursive: true });
+
+// Top games: the app and the website read the same list.
+fs.copyFileSync(path.join(root, 'src/data/charts.json'), path.join(__dirname, 'charts.json'));

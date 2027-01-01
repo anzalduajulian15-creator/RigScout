@@ -60,5 +60,5 @@ module.exports = function makeJourney({ prefs, savePrefs, load, save, send, noti
   };
   // Is this emote, avatar or keyboard yours to use?
   const mayUse = (kind, id, sup) => { const x = W[kind].find((y) => y.id === id), e = earned(); return !!x && W.isOpen(x, W.levelOf(xpOf(e)), (a) => e[a], sup); };
-  return { check, look, view, set, find, describe, mayUse, names: owned, rate, sets: () => sets };
+  return { level: () => W.levelOf(xpOf(earned())), check, look, view, set, find, describe, mayUse, names: owned, rate, sets: () => sets };
 };

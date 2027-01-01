@@ -17,6 +17,9 @@
 - Shared videos play in YouTube's and Twitch's own players, under their terms. Friend streams use Cloudflare's public STUN service to find a direct path. Keyboard lights use the open HID LampArray standard.
 - Game pictures: read from Steam's files on your PC or loaded from Steam. None are included with RigWingman. They belong to their publishers.
 - VPN: Cloudflare WARP is a separate program by Cloudflare, installed by you under its own terms. Xbox Gamerscore: xbl.io, an independent service not run by Microsoft.
+- Top games: Steam's public list of most played games, and the lists published by [PlayStation Blog](https://blog.playstation.com), Xbox and Nintendo. RigWingman shows only the order and the names, with a link to the source.
+- Mods: searched and downloaded from [Modrinth](https://modrinth.com) through its public service. Every mod belongs to its author and has its own license. None are included with RigWingman. Minecraft belongs to Mojang and Microsoft, and RigWingman is NOT AN OFFICIAL MINECRAFT PRODUCT. It is not approved by or associated with Mojang or Microsoft.
+- Fan control uses LibreHardwareMonitorLib, listed above.
 - Game requirements and prices: Steam store. Deals: Tom's Hardware and Slickdeals public RSS feeds.
 
 RigWingman isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. No Riot art or logos are used.

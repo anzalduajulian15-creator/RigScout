@@ -1,0 +1,259 @@
+{
+ "playstation": {
+  "lists": [
+   {
+    "name": "PS5",
+    "games": [
+     {
+      "n": "Grand Theft Auto VI",
+      "m": 1
+     },
+     {
+      "n": "Call of Duty: Modern Warfare 4",
+      "m": 1
+     },
+     {
+      "n": "EA Sports FC 27"
+     },
+     {
+      "n": "NBA 2K27"
+     },
+     {
+      "n": "Madden NFL 27"
+     },
+     {
+      "n": "PEAK"
+     },
+     {
+      "n": "BeamNG.drive"
+     },
+     {
+      "n": "Phantom Blade Zero",
+      "m": 1
+     },
+     {
+      "n": "007 First Light"
+     },
+     {
+      "n": "Grand Theft Auto V",
+      "m": 1
+     },
+     {
+      "n": "College Football 27"
+     },
+     {
+      "n": "Minecraft"
+     },
+     {
+      "n": "Godzilla: Destroy All Monsters Melee Remastered"
+     },
+     {
+      "n": "Marvel’s Wolverine",
+      "m": 1
+     },
+     {
+      "n": "RV There Yet?"
+     },
+     {
+      "n": "Call of Duty: Black Ops II",
+      "m": 1
+     },
+     {
+      "n": "It Takes Two"
+     },
+     {
+      "n": "NHL 27"
+     },
+     {
+      "n": "Shrek"
+     },
+     {
+      "n": "Cyberpunk 2077",
+      "m": 1
+     }
+    ]
+   },
+   {
+    "name": "Free to play",
+    "games": [
+     {
+      "n": "Call of Duty: Warzone",
+      "m": 1
+     },
+     {
+      "n": "Fortnite"
+     },
+     {
+      "n": "Roblox"
+     },
+     {
+      "n": "Rocket League"
+     },
+     {
+      "n": "Minecraft"
+     },
+     {
+      "n": "Rainbow Six Siege",
+      "m": 1
+     },
+     {
+      "n": "Marvel Rivals"
+     },
+     {
+      "n": "Apex Legends"
+     },
+     {
+      "n": "Asphalt Legends"
+     },
+     {
+      "n": "War Thunder"
+     }
+    ]
+   }
+  ],
+  "what": "Most downloaded in the US and Canada",
+  "when": "November 2026",
+  "from": "PlayStation Blog",
+  "link": "https://blog.playstation.com/2026/12/07/playstation-store-november-2026s-top-downloads/"
+ },
+ "xbox": {
+  "lists": [
+   {
+    "name": "Xbox",
+    "games": [
+     {
+      "n": "Grand Theft Auto VI",
+      "m": 1
+     },
+     {
+      "n": "Fortnite"
+     },
+     {
+      "n": "Madden NFL 27"
+     },
+     {
+      "n": "Roblox"
+     },
+     {
+      "n": "Grand Theft Auto V",
+      "m": 1
+     },
+     {
+      "n": "Minecraft"
+     },
+     {
+      "n": "College Football 27"
+     },
+     {
+      "n": "Marvel’s Iron Man"
+     },
+     {
+      "n": "Call of Duty: Modern Warfare 4",
+      "m": 1
+     },
+     {
+      "n": "Call of Duty: Black Ops II",
+      "m": 1
+     },
+     {
+      "n": "Call of Duty: Warzone",
+      "m": 1
+     },
+     {
+      "n": "Schedule I",
+      "m": 1
+     },
+     {
+      "n": "NBA 2K27"
+     },
+     {
+      "n": "Grand Theft Auto IV",
+      "m": 1
+     },
+     {
+      "n": "Rainbow Six Siege",
+      "m": 1
+     },
+     {
+      "n": "PEAK"
+     },
+     {
+      "n": "EA Sports FC 27"
+     },
+     {
+      "n": "theHunter: Call of the Wild",
+      "m": 1
+     },
+     {
+      "n": "Rocket League"
+     }
+    ]
+   }
+  ],
+  "what": "Most played in the US",
+  "when": "1 January 2027",
+  "from": "Xbox",
+  "link": "https://www.xbox.com/en-US/games/browse?orderby=MostPlayed+desc"
+ },
+ "nintendo": {
+  "lists": [
+   {
+    "name": "Switch 2 and Switch",
+    "games": [
+     {
+      "n": "Hogwarts Legacy"
+     },
+     {
+      "n": "The Witcher 3: Wild Hunt Remastered",
+      "m": 1
+     },
+     {
+      "n": "Minecraft Dungeons II"
+     },
+     {
+      "n": "Minecraft"
+     },
+     {
+      "n": "Assassin’s Creed: The Ezio Collection",
+      "m": 1
+     },
+     {
+      "n": "Fire Emblem: Fortune’s Weave"
+     },
+     {
+      "n": "Pokémon FireRed"
+     },
+     {
+      "n": "LEGO Marvel Super Heroes"
+     },
+     {
+      "n": "Middle-earth: Shadow of Mordor",
+      "m": 1
+     },
+     {
+      "n": "Castlevania Dominus Collection"
+     },
+     {
+      "n": "LEGO Harry Potter Collection"
+     },
+     {
+      "n": "Mario + Rabbids Sparks of Hope"
+     },
+     {
+      "n": "Gang Beasts"
+     },
+     {
+      "n": "Castlevania Advance Collection"
+     },
+     {
+      "n": "Stardew Valley"
+     }
+    ]
+   }
+  ],
+  "what": "Best sellers, in the order Nintendo lists them",
+  "when": "1 January 2027",
+  "from": "Nintendo",
+  "link": "https://www.nintendo.com/us/store/games/best-sellers/"
+ }
+}

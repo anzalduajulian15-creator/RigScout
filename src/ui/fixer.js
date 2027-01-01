@@ -30,7 +30,7 @@ function fxBody() {
   if (!fxAll) call('fixer-all').then((l) => { fxAll = l; fxPaint(); }).catch(() => {});
   return [h('form', { cls: 'fxask', onsubmit: (e) => { e.preventDefault(); fxAsk(i.value); } }, i, h('button', { cls: 'btn' }, 'Find the fix')), h('p', { cls: 'small soft', style: 'margin-top:8px' }, 'Say it in your own words. This runs on your PC, works without internet, and nothing you type is sent.'),
     fxNow ? fxResult() : fxHits && (fxHits.length ? h('div', { style: 'margin-top:16px' }, h('h3', { style: 'margin-bottom:10px' }, 'Which one is it?'), list(fxHits)) : h('div', { cls: 'notice', style: 'margin-top:16px' }, h('h3', null, 'RigWingman did not recognize that'), h('p', { cls: 'soft' }, 'Name the part and what it does, like "mouse double clicks", or pick from the list below.'))),
-    fxAll && h('details', { cls: 'fxall', open: !fxNow && !!fxHits && !fxHits.length }, h('summary', null, 'Show every problem it can fix'), fxAll.map((g) => h('div', { cls: 'fxgrp' }, h('h3', null, g.part), list(g.list))))];
+    fxAll && h('details', { cls: 'fxall', open: !fxNow && !!fxHits && !fxHits.length }, h('summary', null, 'Show every problem it can fix'), fxAll.map((g) => h('div', { cls: 'fxgrp' }, h('h3', null, g.part), list(g.list))))].filter(Boolean);
 }
 const fixerBlock = () => h('section', null, h('h2', { style: 'margin-bottom:10px' }, 'What is wrong?'), h('div', { id: 'fixer' }, fxBody()));
 

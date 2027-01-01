@@ -1,6 +1,6 @@
 # RigWingman community: rules and privacy
 
-Last changed 31 December 2026. Joining is optional. Everything else in RigWingman works without an account.
+Last changed 1 January 2027. Joining is optional. Everything else in RigWingman works without an account.
 
 ## The rules
 - **You must be 13 or older.** Accounts that turn out to belong to younger children are removed.
@@ -26,7 +26,7 @@ The server reads what people write in public: channel posts, video titles, names
 **It cannot read private messages.** They are locked on your PC. If someone sends you something wrong there, press **Report**.
 
 ## Ask for something to be removed
-Anyone can ask, with or without an account: press **Ask for something to be removed** on the community page, or use the [removal page](https://anzalduajulian15-creator.github.io/RigScout/remove.html). Private pictures shared without consent are removed within 48 hours, together with copies we know of. For copyright, tell us what the work is, where it is, and how to reach you. If we remove your post by mistake, you can answer through the same page. Anything that endangers a child is removed and reported to the [CyberTipline](https://report.cybertip.org).
+Anyone can ask, with or without an account: press **Ask for something to be removed** on the community page, or use the [removal page](https://rigwingman.com/remove.html). Private pictures shared without consent are removed within 48 hours, together with copies we know of. For copyright, tell us what the work is, where it is, and how to reach you. If we remove your post by mistake, you can answer through the same page. Anything that endangers a child is removed and reported to the [CyberTipline](https://report.cybertip.org).
 
 ## Videos and streams
 Videos stay on YouTube or Twitch. RigWingman keeps only the link, the title and who shared it. When you press play, YouTube or Twitch sees your internet address, and their own terms and privacy rules apply ([YouTube](https://www.youtube.com/t/terms), [Google privacy](https://policies.google.com/privacy), [Twitch](https://www.twitch.tv/p/legal/terms-of-service/)).
@@ -66,6 +66,10 @@ The service runs on [Supabase](https://supabase.com/privacy) in the United State
 You can use the same account at rigwingman.com. Your sign-in is kept in that browser tab, or in the browser if you ask to stay signed in. To read private messages there, you type your recovery code. It is used in the tab only, is never sent, and is forgotten when you close the page. The browser remembers your friends' public keys, so it can warn you if one changes. There are no trackers.
 
 What you type into Fix it in the app stays on your PC.
+
+## Mods and top games
+
+When you search for a mod, update one or add one, the app asks [Modrinth](https://modrinth.com/legal/privacy). Modrinth sees your internet address, the words you searched for and, when you check for updates, fingerprints of your mod files. Nothing is sent until you press a button. Top games reads public lists from Steam and from this project, and does not say who you are. The dark backgrounds, your colors and your fan settings stay on your PC.
 
 ## Your choices
 You can ask for a copy, a correction or deletion wherever you live, and it is free. If something looks wrong, you can also complain to your local privacy office. The legal ground for keeping account data is running the community you joined, and keeping it safe. On your Profile page you can download everything stored about you, sign out everywhere, or delete your account. Deleting removes your profile, posts, messages, friends and achievements from the server right away. Backups kept by the hosting company, if any, expire on their own schedule.

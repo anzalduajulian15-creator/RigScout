@@ -27,6 +27,8 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
       return true;
     },
     cancel() { if (!scan) return false; stopped = true; return DEMO ? true : run('guard.ps1', ['-Action', 'cancel']).then(() => true); },
+    // Checks one file before it is used. Another antivirus may be in charge, so a scan that cannot run does not count as a threat.
+    async file(p) { let r; try { r = await run('guard.ps1', ['-Action', 'scan', ...pack({ kind: 'file', path: p })], 180000); } catch { return false; } if ([].concat(r.threats || []).length) throw new Error('Microsoft Defender found a threat in this file, so nothing was added.'); return true; },
     update: () => (DEMO ? pause(600) : run('guard.ps1', ['-Action', 'update'], 600000)).then(() => true), remove: () => run('guard.ps1', ['-Action', 'remove'], 600000).then(() => true),
   };
 

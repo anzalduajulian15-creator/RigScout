@@ -1,7 +1,7 @@
 {
   "name": "rigscout",
   "productName": "RigWingman",
-  "version": "8.0.0",
+  "version": "8.1.0",
   "description": "PC health, temps, bottlenecks, game checks and upgrade deals in plain English",
   "main": "src/main.js",
   "author": "anzalduajulian15-creator",

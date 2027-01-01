@@ -1,0 +1,13 @@
+'use strict';
+// Top games on the platform you play on most.
+let chartAt = null, chartNow = null, chartWait = false; const PLAT = { steam: ['Steam', '#66c0f4'], playstation: ['PlayStation', '#4f8dff'], xbox: ['Xbox', '#5bd13a'], nintendo: ['Nintendo Switch', '#ff5d5d'] };
+async function needChart(at) { chartWait = true; try { chartNow = await call('charts', at || null); chartAt = chartNow.at; } catch (e) { chartNow = { at: at || 'steam', lists: [], note: e.message }; } chartWait = false; if (S.page === 'charts') render(); }
+function chartsPage() {
+  if (!chartNow && !chartWait) needChart(chartAt); const c = chartNow, at = c ? c.at : chartAt || 'steam';
+  const tabs2 = h('div', { cls: 'plats', role: 'group', 'aria-label': 'Platform' }, Object.entries(PLAT).map(([k, [n, col]]) => h('button', { 'aria-pressed': String(at === k), style: `--c:${col}`, onclick: () => { chartNow = null; chartAt = k; render(); } }, n, c && c.fav === k && h('span', { cls: 'small' }, 'Yours'))));
+  const card = (g, i) => h('button', { cls: 'rank' + (i < 3 ? ' big' : '') + (g.pic ? ' pic' : ''), style: `--p:var(--${paint(g.name)});${g.pic ? `--art:url("${g.pic}")` : ''}`, onclick: () => go(g.link), 'aria-label': `Number ${i + 1}, ${g.name}. Opens the store page` }, h('b', { cls: 'num' }, String(i + 1)), h('span', { cls: 'rname' }, g.name), h('span', { cls: 'small' }, g.players ? `${g.players.toLocaleString('en-US')} players` : 'See it in the store'));
+  return [head('Top games', c ? `${c.what || ''}${c.when && c.at !== 'steam' ? `, ${c.when}` : ''}` : 'Loading the newest list', c && c.fav !== at && h('button', { cls: 'btn quiet', onclick: () => attempt(() => call('charts-mine', at), `Top games now opens on ${PLAT[at][0]}`).then(() => needChart(at)) }, `I mostly play on ${PLAT[at][0]}`)), tabs2,
+    c && c.note && h('div', { cls: 'notice', style: 'margin-top:18px' }, c.note), !c && h('div', { cls: 'ranks', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6].map(() => h('div', { cls: 'rank wait' }))),
+    c && c.lists.map((l) => h('section', null, c.lists.length > 1 && h('h2', null, l.name), h('div', { cls: 'ranks' }, l.games.map(card)), l.over > 0 && h('p', { cls: 'soft small', style: 'margin-top:12px' }, `${l.over} game${l.over > 1 ? 's' : ''} rated 17 and older ${l.over > 1 ? 'are' : 'is'} hidden. `, !c.minor && h('button', { cls: 'link small', onclick: () => ageBox(() => needChart(at)) }, 'I am 18 or older')))),
+    c && c.link && h('p', { cls: 'soft small', style: 'margin-top:20px' }, `The list comes from ${c.from}. `, h('button', { cls: 'link small', onclick: () => go(c.link) }, 'See it there'), '. RigWingman is not connected to any of these companies, and nobody pays to be listed.')].filter(Boolean);
+}
