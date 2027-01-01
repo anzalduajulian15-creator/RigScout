@@ -518,3 +518,6 @@ ft('Wingman says so when it does not know, and never helps with harm', async () 
 ft('every answer Wingman holds is complete, and every button goes somewhere', () => {
   const pages = new Set(/const PAGES = \[(.*)\];/.exec(fs2.readFileSync(path2.join(__dirname, '../src/ui/app.js'), 'utf8'))[1].match(/\['(\w+)'/g).map((x) => x.slice(2, -1))); for (const [id, k] of Object.entries(TK.KNOW)) { fa.ok(k.a.length > 60 && k.a.length < 480 && /[.!?"]$/.test(k.a), id); fa.ok(k.q.length > 1, id); if (k.page) fa.ok(pages.has(k.page[0]) && k.page[1], id); }
 });
+ft('Wingman finds the right answer to questions it was not written for', async () => {
+  const l = JSON.parse(fs2.readFileSync(path2.join(__dirname, 'talk.json'), 'utf8')); let right = 0; const miss = []; for (const [id, q] of l) { const w = wing9(), r = await w.reply(q), n = w.now(), got = n.fix ? n.fix.id : id[0] === '?' && r.parts.some((x) => x.k === 'p' && TK.KNOW[id.slice(1)].a.startsWith(x.text.slice(0, 40))) ? id : ''; if (got === id) right++; else miss.push(q); } fa.ok(right >= l.length * .78, `${right} of ${l.length}. Missed: ${miss.join('; ')}`);
+});
