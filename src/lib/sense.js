@@ -1,15 +1,10 @@
 // Which problem does a sentence describe? Compares its meaning with the phrases in says.js and problems.js.
-const fs = require('fs'), path = require('path'), FX = require('./fixer'), LIST = require('../data/problems'), SAYS = require('../data/says'), WANTS = require('../data/wants'), M = require('./meaning');
+const fs = require('fs'), path = require('path'), FX = require('./fixer'), LIST = require('../data/problems'), SAYS = require('../data/says'), WANTS = require('../data/wants'), M = require('./meaning'), { phrasesOf } = require('./meaning-core'), { order } = require('./rank');
 const phrases = () => [...LIST.flatMap((p) => [p.name, ...p.say.split('|'), ...(SAYS[p.id] || [])].map((t) => [p.id, t])), ...SAYS[''].map((t) => ['', t]), ...Object.entries(WANTS).flatMap(([id, l]) => l.map((t) => ['>' + id, t])), ...require('./talk').phrases()];
 const stamp = () => require('crypto').createHash('sha256').update(JSON.stringify(phrases())).digest('hex').slice(0, 16);
-function open() { const b = fs.readFileSync(path.join(__dirname, '../data/says.bin')), n = b.readUInt32LE(0), h = JSON.parse(b.toString('utf8', 4, 4 + n)); return { model: M.load(), ids: h.ids, v: new Int8Array(b.buffer, b.byteOffset + 4 + n, b.length - 4 - n), stamp: h.stamp }; }
+function open() { return { model: M.load(), ...phrasesOf(fs.readFileSync(path.join(__dirname, '../data/says.bin'))) }; }
 // [[problem, 0 to 1], ...], best first. '' stands for "not about a PC".
 const rank = (s, text) => order(s, M.embed(s.model, text));
-// Ids that start with ~ are sentences out of the answers. Only Ask Wingman looks at those, because they are about the answer and not the question.
-function order(s, q, deep) {
-  const best = {}, said = {}; for (let i = 0; i < s.ids.length; i++) { const inside = s.ids[i][0] === '~'; if (inside && !deep) continue; let d = 0, n = 0; for (let j = 0; j < M.D; j++) { const y = s.v[i * M.D + j]; d += q[j] * y; n += y * y; } if (inside) { const id = s.ids[i].slice(1); said[id] = Math.max(said[id] || 0, d / Math.sqrt(n)); } else (best[s.ids[i]] ||= []).push(d / Math.sqrt(n)); }
-  return Object.entries(best).map(([id, a]) => { a.sort((x, y) => y - x); return [id, Math.max(a[0] * .7 + (a[1] ?? a[0]) * .3, (said[id] || 0) * .97)]; }).sort((a, b) => b[1] - a[1]);
-}
 // The same answer as FX.match, found by meaning and nudged by matching words. An empty list means it does not know.
 function choose(ranked, text, laptop) {
   const w = FX.match(text, laptop), plus = (id) => .05 * Math.min(1.5, (w.find((x) => x.id === id) || { score: 0 }).score), l = ranked.filter(([id]) => !/^[>?!]/.test(id)).map(([id, v]) => [id, v + plus(id)]).sort((a, b) => b[1] - a[1]);

@@ -516,6 +516,15 @@ on('library-remove', (k) => lib.drop(K(k)));
 on('library-forget', () => lib.forget());
 on('card-save', (p) => lib.profile(p || {}));
 on('c-videos', (hub, before) => talk.videos(hub, before)); on('c-video-post', (x) => talk.videoPost(x || {})); on('c-video-like', (id, yes) => talk.videoLike(id, yes)); on('c-video-drop', (id) => talk.videoDrop(id)); on('c-video-report', (id, why) => talk.videoReport(id, why)); on('c-dress', (x) => talk.dress(x || {}));
+// Wingman reads reports and public posts on the moderator's own PC and puts the worst on top. Every decision stays with the moderator.
+let sorting = null; on('c-sort-stop', () => { if (sorting) sorting.stop = true; if (!DEMO) brain().hush(); return true; });
+on('c-sort', async () => {
+  if (sorting) throw new Error('Wingman is still reading. Press Stop first.'); if (!DEMO && !brain().ready()) throw new Error('Wingman needs the full brain for this. Turn it on in Ask Wingman, and close your game.'); const my = sorting = { stop: false };
+  try {
+    const [reports, posts] = await Promise.all([DEMO ? [] : talk.modList(), talk.modPosts()]), told = new Set(reports.map((r) => r.message_id).filter(Boolean)), list = [...reports.filter((r) => r.quote).slice(0, 60).map((r) => ({ from: 'report', id: r.id, person: r.target, handle: r.handle, text: r.quote, times: +r.times, why: r.reason })), ...posts.filter((m) => !told.has(m.id)).map((m) => ({ from: 'post', id: m.id, person: m.author, handle: (m.by || {}).handle || 'player', text: m.body, channel: m.channel }))];
+    const asks = DEMO ? async (q) => (/free frames/i.test(q.split('-----')[1]) ? 'spam' : 'ok') : (q, o) => brain().ask(q, o); const done = await require('./lib/sort').sort(list, asks, (n, all) => send('c-sorting', { n, all }), () => my.stop); return { list: done, all: list.length };
+  } finally { sorting = null; }
+});
 on('c-removal', (x) => talk.askRemoval(x || {})); on('c-removal-status', (t) => talk.removalStatus(t)); on('c-mod-removals', () => talk.modRemovals()); on('c-mod-removed', (id, how) => talk.modRemoved(id, how));
 on('video-play', (site, vid, title) => player.play(site, vid, title)); on('stream-host', () => stream.host()); on('stream-watch', (id) => stream.watch(String(id))); on('stream-no', (id) => stream.dismiss(String(id))); on('age-adult', (y, m) => ages.adultOn(y, m));
 on('look-get', () => looks.now()); on('look-set', (c) => looks.set(c)); on('look-own', (slot, clear) => looks.own(String(slot), !!clear));

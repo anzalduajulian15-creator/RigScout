@@ -19,6 +19,8 @@
 - **Controllers:** RigWingman names the maker and model, tells you what it can do, and has ready-made setups.
 - **Mod packs:** share your mod list with a friend as a short code. Every mod is still checked and scanned.
 - **Looks:** 28 new backgrounds, 70 new avatars in seven groups, and a designer to draw your own background.
+- **Ask Wingman on the website:** the same 537 checked answers, in your browser. What you type is not sent to us.
+- **Help for moderators:** Wingman can read open reports and this week's public posts on the moderator's own PC and put the worst on top. A person makes every decision, and private messages stay locked.
 - **On the website:** Learn to code, Linux, Tor, and What fits my PC. It also works as an app on Android and iPhone.
 - **Search by meaning:** press Ctrl+K and say what you want, such as "back up my minecraft world". It works offline.
 - **Harder to attack:** the AI model is checked again at every start, every sentence it writes is checked before you see it, and uninstalling can no longer be tricked into deleting other files.

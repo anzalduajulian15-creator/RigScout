@@ -4,7 +4,7 @@
 // it cannot start anything (buttons do that, after the person presses them), and nothing said here is kept or sent.
 const S = require('./sense'), M = require('./match'), F = require('./fits'), P = require('./plan'), A = require('./analyze'), FX = require('./fixer'), B = require('./brain'), { score } = require('./score'), { wattsFor } = require('./parts');
 const KNOW = require('../data/know'), GAMES = require('../data/games'), MARKET = require('../data/market'), { GPUS } = require('../data/gpus');
-const low = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019`]/g, "'").replace(/\s+/g, ' ').trim(), slug = (t) => low(t).replace(/['\u2122\u00ae]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const R = require('./rank'), { low, slug } = R;
 const money = (n) => '$' + Math.round(n).toLocaleString('en-US'), short = (n) => String(n || '').replace(/\(R\)|\(TM\)|NVIDIA |AMD |Intel |GeForce |Radeon |\d+-Core Processor|Processor|CPU|@.*$/gi, ' ').replace(/ {2,}/g, ' ').trim(), cap = (t) => t[0].toUpperCase() + t.slice(1);
 const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
 
@@ -43,13 +43,7 @@ const ASK = {
 };
 const sentences = (t) => t.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]+["']?\s*/g) || [t];
 const phrases = () => [...Object.entries(KNOW).flatMap(([id, k]) => sentences(k.a).map((x) => x.trim()).filter((x) => x.split(' ').length > 4).map((t) => ['~?' + id, t])), ...FX.LIST.flatMap((x) => x.fixes.map((f) => ['~' + x.id, f.title])), ...Object.entries(KNOW).flatMap(([id, k]) => k.q.map((t) => ['?' + id, t])), ...Object.entries(ASK).flatMap(([id, l]) => l.split(';').map((t) => ['!' + id, t]))];
-// Rare words count for more. "encoder" says more than "card".
-const stems = (t) => [...new Set(slug(t).split(' ').filter((w) => w.length > 1).map((w) => (w.length > 4 ? w.replace(/(ing|ers?|ed|es|s)$/, '') : w)))];
-let WORDS = null; function byWords(ranked, text) {
-  if (!WORDS) { const d = Object.fromEntries([...Object.entries(KNOW).map(([id, k]) => ['?' + id, stems(k.q.join(' ') + ' ' + k.a)]), ...FX.LIST.map((x) => [x.id, stems([x.name, x.say, ...x.fixes.map((f) => f.title)].join(' '))])].map(([id, l]) => [id, new Set(l)])), n = {}; for (const s of Object.values(d)) for (const w of s) n[w] = (n[w] || 0) + 1; WORDS = { d, n, all: Object.keys(d).length }; }
-  const w = stems(text).map((x) => [x, WORDS.n[x] ? Math.log(1 + WORDS.all / WORDS.n[x]) : 3]), sum = w.reduce((a, [, v]) => a + v, 0) || 1;
-  return ranked.map(([id, v]) => [id, WORDS.d[id] ? v + .1 * w.reduce((a, [x, k]) => a + (WORDS.d[id].has(x) ? k : 0), 0) / sum : v]).sort((a, b) => b[1] - a[1]);
-}
+let WORDS = null; const byWords = (ranked, text) => R.byWords(WORDS ||= R.wordsOf([...Object.entries(KNOW).map(([id, k]) => ['?' + id, k.q.join(' ') + ' ' + k.a]), ...FX.LIST.map((x) => [x.id, [x.name, x.say, ...x.fixes.map((f) => f.title)].join(' ')])]), ranked, text);
 let vocab = null; const odd = (t) => { vocab ||= new Set([...phrases().map((x) => x[1]), ...FX.LIST.flatMap((x) => [x.name, x.say.replace(/\|/g, ' ')]), ...Object.values(KNOW).map((k) => k.a)].flatMap((x) => slug(x).split(' '))); return !slug(t).split(' ').some((w) => w.length > 2 && vocab.has(w)) && !/^(hi|hey|yo|ty|ok|gg)\b/.test(t); };
 // "Can someone please help me?" says nothing about what is wrong, so Wingman asks.
 const EMPTY = new Set('a an the is are was there any anyone anybody someone somebody something anything way ways anyway to fix fixed solve this that it these those help helping need needed please pls plz me my i im we you guys can could would will do does did how what whats why wrong with in on of for and or but so very really just some pc computer laptop desktop system machine setup problem problems issue issues weird strange story question questions somewhat complex seemingly impossible urgent sos hi hey hello idea ideas happened happening have has had got get be been know thing things right now again going normal'.split(' '));
@@ -209,4 +203,4 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
   }
   return { reply, deep, hello: () => DO.hi(), clear() { now = {}; past = []; }, now: () => now };
 };
-Object.assign(module.exports, { phrases, things, KNOW, ASK });
+Object.assign(module.exports, { phrases, things, KNOW, ASK, CARE, SECRET, EMPTY, vague });

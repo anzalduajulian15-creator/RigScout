@@ -7,3 +7,6 @@ for (const b of document.querySelectorAll('[data-scene]')) b.addEventListener('c
 // Words typed here go to the fixer page behind a #, which browsers never send to a server.
 const ask = (q) => { location.href = 'fix.html#' + encodeURIComponent(q.trim().slice(0, 120)); };
 document.getElementById('ask').addEventListener('submit', (e) => { e.preventDefault(); ask(document.getElementById('askq').value); }); for (const b of document.querySelectorAll('#asks button')) b.addEventListener('click', () => ask(b.textContent));
+// A question for Wingman opens its page. It travels behind a #, which browsers never send to a server.
+const wing = (q) => { q = q.trim().slice(0, 300); location.href = 'ask.html' + (q ? '#' + encodeURIComponent(q) : ''); };
+document.getElementById('wing').addEventListener('submit', (e) => { e.preventDefault(); wing(document.getElementById('wingq').value); }); for (const b of document.querySelectorAll('#wings button')) b.addEventListener('click', () => wing(b.textContent));

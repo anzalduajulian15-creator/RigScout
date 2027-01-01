@@ -23,7 +23,7 @@ export default {
     const part = /^bytes=\d{0,12}-\d{0,12}$/.exec(request.headers.get('Range') || ''), got = await fetch(FROM + url.pathname, { method: request.method, headers: part && url.pathname.endsWith('.mp4') ? { Range: part[0] } : {}, redirect: 'manual', cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '300-599': 0 } } });
     if (got.status >= 300 && got.status < 400) { const to = new URL(got.headers.get('Location') || '/', FROM); const path = to.href.startsWith(FROM) ? to.href.slice(FROM.length) : '/'; return new Response(null, { status: 302, headers: { ...GUARD, Location: path || '/' } }); }
     const out = new Headers(GUARD); for (const h of ['Content-Type', 'ETag', 'Last-Modified', 'Content-Range', 'Accept-Ranges']) if (got.headers.get(h)) out.set(h, got.headers.get(h));
-    out.set('Cache-Control', /\.(woff2|webp|png|svg|mp4)$/.test(url.pathname) ? 'public, max-age=86400' : 'public, max-age=120');
+    out.set('Cache-Control', /\.(woff2|webp|png|svg|mp4|bin)$/.test(url.pathname) ? 'public, max-age=86400' : 'public, max-age=120');
     if ((got.headers.get('Content-Type') || '').includes('text/html')) out.set('Content-Security-Policy', CSP);
     // A picture or any other file opened on its own may not run or load anything.
     else if (!/javascript/.test(got.headers.get('Content-Type') || '')) out.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; frame-ancestors 'none'; sandbox");

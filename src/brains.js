@@ -60,7 +60,7 @@ module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => 
   }
   // A new graphics driver may work where the old one failed, so the card gets another chance after a week.
   if (P().gpu === 'none' && Date.now() - (P().gpuAt || 0) > 7 * 864e5) delete P().gpu;
-  async function ask(text, { short = false, bit = () => {}, max } = {}) { const r = await wake(), id = ++seq; clearTimeout(idle); try { return await new Promise((ok, no) => { r.wait.set(id, { ok, no, bit }); r.p.postMessage({ t: 'ask', id, text, short, max }); }); } finally { clearTimeout(idle); idle = setTimeout(sleep, QUIET); if (idle.unref) idle.unref(); } }
+  async function ask(text, { short = false, bit = () => {}, max, pick } = {}) { const r = await wake(), id = ++seq; clearTimeout(idle); try { return await new Promise((ok, no) => { r.wait.set(id, { ok, no, bit }); r.p.postMessage({ t: 'ask', id, text, short, max, pick }); }); } finally { clearTimeout(idle); idle = setTimeout(sleep, QUIET); if (idle.unref) idle.unref(); } }
   const hush = () => { if (run) run.p.postMessage({ t: 'stop' }); };
   // While a game runs, the graphics card belongs to the game.
   const game = (on) => { playing = !!on; if (playing) sleep(); tell(); };
