@@ -438,8 +438,9 @@ const brain = () => (brains ||= require('./brains')({ dir: brainDir(), prefs, sa
 const sample = { has: false, on: false, name: 'Gemma 4 E4B', maker: 'Google', licence: 'Apache 2.0', gb: 5.15, fits: true, got: 0, busy: false, step: null, error: null, awake: false, gpu: null, playing: false };
 on('ask-new', () => { wingman().clear(); if (!DEMO && brain().ready()) brain().wake().catch(() => {}); return wingman().hello(); });
 on('ask-say', async (t) => {
-  if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); const w = wingman(); let r = null;
-  if (!DEMO && brain().ready()) { try { r = await w.deep(t, (x, o) => brain().ask(x, o), (text) => send('ask-bit', text), () => brain().hush()); } catch (e) { console.error('brain:', e.message); } }
+  if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); const w = wingman(), far = require('./lib/abroad'), up = !DEMO && brain().ready(), say = (x, o) => brain().ask(x, o), halt = () => brain().hush(); let r = null;
+  if (!up) { r = far.alone(t); if (r) return r; }
+  if (up) { try { r = await far.talk(t, { ask: say, answer: (en) => w.deep(en, say, () => {}, halt) }) || await w.deep(t, say, (text) => send('ask-bit', text), halt); } catch (e) { console.error('brain:', e.message); } }
   r ||= await w.reply(t); if (r.won) worked9(...r.won); return r;
 });
 // Only a press on "Look it up" gets here. The question goes out as a few search words; nothing about this PC goes with it.
