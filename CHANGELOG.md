@@ -1,7 +1,7 @@
 # Changes
 
 ## 9.0.0
-- **Ask Wingman:** talk to RigWingman about your PC in your own words. It knows your parts, remembers what you were talking about, compares cards, tells you what a game will run like, and walks you through a fix one step at a time. It knows 571 checked answers, runs on your PC and works offline. It can read answers aloud.
+- **Ask Wingman:** talk to RigWingman about your PC in your own words. It knows your parts, remembers what you were talking about, compares cards, tells you what a game will run like, and walks you through a fix one step at a time. It knows 583 checked answers, runs on your PC and works offline. It can read answers aloud.
 - **The full brain:** one press gives Wingman a complete AI, Google's open Gemma 4 model, so it can answer almost anything in its own words. It is a free download of 3 to 5 GB, depending on your PC. It runs only on your PC, uses your graphics card, sleeps while you play, and sends nothing. Checked answers still come first. What the AI writes is marked, and you can report a bad answer.
 - **Updates by itself:** RigWingman fetches a new version while you are not playing, checks it, and installs it when you close the app. One switch turns this off.
 - **Update everything from RigWingman:** itself, Windows, drivers and your programs. You no longer need the website for a new version. Each download is checked against its fingerprint before it runs.
@@ -19,7 +19,7 @@
 - **Controllers:** RigWingman names the maker and model, tells you what it can do, and has ready-made setups.
 - **Mod packs:** share your mod list with a friend as a short code. Every mod is still checked and scanned.
 - **Looks:** 28 new backgrounds, 70 new avatars in seven groups, and a designer to draw your own background.
-- **Ask Wingman on the website:** the same 571 checked answers, in your browser. What you type is not sent to us.
+- **Ask Wingman on the website:** the same 583 checked answers, in your browser. What you type is not sent to us.
 - **Help for moderators:** Wingman can read open reports and this week's public posts on the moderator's own PC and put the worst on top. A person makes every decision, and private messages stay locked.
 - **On the website:** Learn to code, Linux, Tor, and What fits my PC. It also works as an app on Android and iPhone.
 - **Search by meaning:** press Ctrl+K and say what you want, such as "back up my minecraft world". It works offline.
