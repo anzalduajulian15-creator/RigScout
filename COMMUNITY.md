@@ -67,6 +67,10 @@ You can use the same account at rigwingman.com. Your sign-in is kept in that bro
 
 What you type into Fix it in the app stays on your PC.
 
+## Ask Wingman
+
+What you write to Wingman never leaves your PC. A small language model inside RigWingman works out what you mean, and the answers come from your scan and from text that ships with the app. The talk is not saved, and it is gone when you close RigWingman. If Wingman reads answers aloud, it uses only the voices installed in Windows.
+
 ## Trophies, coins, saves and updates
 
 Your trophies for single games, your coins, your prizes, the backgrounds you design, your PlayStation and Nintendo pages and your lessons are kept on your PC. Copies of your game saves go only to the folder you choose. If that folder belongs to OneDrive, Google Drive or Dropbox, that company stores them under its own terms. RigWingman looks for a new version on GitHub, which sees your internet address. Updates for Windows and drivers come from Microsoft, and updates for programs come through winget from the company that makes each one. Nothing is installed until you press the button.

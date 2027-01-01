@@ -412,7 +412,12 @@ async function fixTips() { if (tipList && Date.now() - tipsAt < 6 * 36e5) return
 on('fixer-all', () => FX.all(!!(rig && rig.system.laptop)));
 on('fixer-ask', (t) => require('./lib/sense').find(t, !!(rig && rig.system.laptop)));
 on('find-say', (t) => require('./lib/sense').go(t));
-on('fixer-worked', (id, title) => { const p = FX.LIST.find((x) => x.id === id), f = p && p.fixes.find((x) => x.title === title); if (f) { const w = ((prefs.worked ||= {})[p.id] ||= {}); w[f.title] = Math.min(99, (w[f.title] || 0) + 1); savePrefs(); } return true; });
+// Ask Wingman. It sees the scan and the calculators, and can only answer. Games hidden by the age setting stay hidden.
+let wing = null; const wingman = () => (wing ||= require('./lib/talk')({ pc: () => rig, live: () => live, own: () => prefs.own || {}, games: () => [...myGames(), ...(prefs.extra || []).map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || g), ...steamLibrary().map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || { name: g.name, appid: g.appid })], age: (g) => ages.see(ages.known(g.appid), g.name), worked: () => prefs.worked, repairs: repair.LIST, online: () => DEMO || require('electron').net.isOnline(), tips: () => tipList }));
+on('ask-new', () => { wingman().clear(); return wingman().hello(); });
+on('ask-say', async (t) => { if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); const r = await wingman().reply(t); if (r.won) worked9(...r.won); return r; });
+const worked9 = (id, title) => { const p = FX.LIST.find((x) => x.id === id), f = p && p.fixes.find((x) => x.title === title); if (f) { const w = ((prefs.worked ||= {})[p.id] ||= {}); w[f.title] = Math.min(99, (w[f.title] || 0) + 1); savePrefs(); } return true; };
+on('fixer-worked', worked9);
 on('fixer-open', async (id, said) => { const online2 = require('electron').net.isOnline(); const extra = await Promise.race([fixTips().catch(() => null), new Promise((ok) => setTimeout(ok, online2 ? 1500 : 0, tipList))]); return FX.answer(String(id), { rig, live, health: A.health(rig, live), online: DEMO ? true : online2, tips: extra, repairs: repair.LIST, said: said ? String(said).slice(0, 60) : null, worked: prefs.worked }); });
 on('diagnose', (id, res) => { const r = resOf(res); return S.diagnose(String(id), rig, live, A.health(rig, live), A.balance(rig, r)); });
 

@@ -1,6 +1,7 @@
 # Changes
 
 ## 9.0.0
+- **Ask Wingman:** talk to RigWingman about your PC in your own words. It knows your parts, remembers what you were talking about, compares cards, tells you what a game will run like, and walks you through a fix one step at a time. It runs on your PC, works offline, and says so when it does not know. It can read answers aloud.
 - **Update everything from RigWingman:** itself, Windows, drivers and your programs. You no longer need the website for a new version. Each download is checked against its fingerprint before it runs.
 - **Camera and microphone check:** sees every camera, microphone and sound part, and tells you if one is off, blocked by Windows, broken or has an old driver.
 - **Every part that fits:** graphics cards, processors, memory, storage and power supplies that work with your PC, by brand, price, speed or value. It also tries every pair and shows the ones worth your money.
