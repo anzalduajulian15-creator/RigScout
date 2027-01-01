@@ -61,7 +61,7 @@ function health(s, live, hidden = []) {
   }
   for (const v of s.volumes) {
     const pct = v.freeGB / v.sizeGB;
-    if (v.system && (pct < 0.1 || v.freeGB < 20)) add('disk-full', 'warn', 'disk', `Drive ${v.id} is ${v.freeGB < 30 ? 'almost full' : 'getting full'} (${v.freeGB} GB left)`, 'Windows needs free space for updates and temporary files. A full drive slows the whole PC down.', 'Open Settings > System > Storage, run Temporary files, and uninstall games you have finished.', 'Free');
+    if (v.system && (pct < 0.1 || v.freeGB < 20)) add(v.freeGB < 30 ? 'disk-full' : 'disk-low', v.freeGB < 30 ? 'warn' : 'info', 'disk', `Drive ${v.id} is ${v.freeGB < 30 ? 'almost full' : 'getting full'} (${v.freeGB} GB left)`, 'Windows needs free space for updates and temporary files. A full drive slows the whole PC down.', 'Open Settings > System > Storage, run Temporary files, and uninstall games you have finished.', 'Free');
   }
   if (s.bootDisk && /hdd/i.test(s.bootDisk.media)) add('boot-hdd', 'warn', 'disk', 'Windows runs from a hard drive', 'A spinning hard drive is the biggest cause of slow startups and long loading screens.', 'Move Windows to an SSD. It is the most noticeable upgrade this PC can get.');
   const st = s.ram.sticks;

@@ -36,4 +36,14 @@ function combos(s, res = '1080p', budget = 0, sort = 'value', own = {}) {
   // Leave out a set when another gives the same or more for the same or less.
   const best = out.filter((a) => !out.some((b) => b !== a && b.usd <= a.usd && b.gain >= a.gain && (b.usd < a.usd || b.gain > a.gain))).map(worth); return { list: best.sort(SORT[sort] || SORT.value), all: out.map(worth).sort(SORT[sort] || SORT.value).slice(0, 200), tried, now: Math.round(now) };
 }
-module.exports = { every, combos, SORT, facts, BRAND };
+// A whole new PC for a sum of money: the fastest card and processor left over after everything else is paid. Board, case and the like are round figures.
+const REST = { AM5: { board: 130, kind: 'DDR5' }, AM4: { board: 85, kind: 'DDR4' }, LGA1851: { board: 150, kind: 'DDR5' } }, WATT = { 550: 65, 600: 75, 650: 85, 750: 100, 850: 125, 1000: 170 };
+function whole(budget, res = '1080p') {
+  let best = null; const ssd = M.SSD[0];
+  for (const c of M.CPU) { const base = REST[c.socket], cm = c.usd && base && matchCpu(c.name); if (!cm) continue;
+    for (const [gb, usd] of M.RAM[base.kind]) { if (!usd || gb > 32) continue;
+      for (const g of M.GPU) { if (!g.usd || !GPUS[g.key]) continue; const w = [550, 600, 650, 750, 850, 1000].find((x) => x >= g.psu) || 1000, other = base.board + 75 + 30 + WATT[w], sum = c.usd + usd + g.usd + ssd[2] + other; if (sum > budget) continue;
+        const fps = systemFps(GPUS[g.key], cm, res), rank = fps * (gb >= 32 && budget >= 1500 ? 1.08 : 1) * (c.socket === 'AM5' ? 1.1 : 1) * (res !== '1080p' && GPUS[g.key].vram <= 8 ? .9 : 1); if (!best || rank > best.rank) best = { rank, fps: Math.round(fps), usd: sum, res, psu: w, parts: [[c.name, c.usd], [g.name, g.usd], [`${gb} GB ${base.kind} in two sticks`, usd], [ssd[0], ssd[2]], [`${c.socket} motherboard, case, cooler and ${w} W power supply`, other]] }; } } }
+  return best;
+}
+module.exports = { whole, every, combos, SORT, facts, BRAND };

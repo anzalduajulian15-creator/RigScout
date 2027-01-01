@@ -436,6 +436,7 @@ module.exports = {
   'disk-worn': f('This month', 'Easy', ['Keep a backup of your files from now on.', 'Plan to replace the drive before it reaches 100%.'], [['shop', '1TB NVMe SSD', 'Find a new drive']]),
   'disk-errors': f('15 min', 'Some care', ['Back up your files first.', 'Shut down and unplug the PC. On a desktop, unplug the drive\u2019s cable and push it back in firmly.', 'Open Event Viewer, then Windows Logs, System, to see which drive is named.', 'If errors return within a week, replace that drive.'], [['screen', 'events', 'Open Event Viewer'], ['screen', 'defrag', 'Check your drives']]),
   'disk-full': f('10 min', 'Easy', ['Clear old temporary files on the Tune-up page.', 'Open Installed apps, sort by size, and uninstall games you have finished.', 'Open Storage and turn on Storage Sense so this looks after itself.'], [['page', 'tune', 'Clear temporary files'], ['screen', 'apps', 'Open Installed apps'], ['screen', 'storage', 'Open Storage']]),
+  'disk-low': f('10 min', 'Easy', ['Clear old temporary files on the Tune-up page.', 'Open Installed apps, sort by size, and uninstall games you have finished.', 'Open Storage and turn on Storage Sense so this looks after itself.'], [['page', 'tune', 'Clear temporary files'], ['screen', 'apps', 'Open Installed apps'], ['screen', 'storage', 'Open Storage']]),
   'boot-hdd': f('1 to 2 hours', 'Some care', ['Check your motherboard manual for an M.2 slot. If there is none, buy a 2.5-inch SATA SSD.', 'Install the SSD with the PC unplugged.', 'Either install Windows fresh on the SSD, or copy the old drive with the free tool from the SSD\u2019s maker.', 'In the BIOS, set the SSD as the first boot drive.', 'Keep the old drive for storage.'], [['shop', '1TB NVMe SSD', 'Find an SSD']]),
   'ram-low': f('20 min', 'Easy', ['Look on My parts for your memory type and how many slots are free.', 'Buy a matching two-stick kit. Two sticks run faster than one.', 'With the PC unplugged, press the sticks in until both clips click.'], [['page', 'parts', 'See my memory'], ['page', 'planner', 'Try more memory']]),
   'ram-single': f('20 min', 'Easy', ['Find your stick\u2019s part number on My parts.', 'Buy the same stick again, or a new two-stick kit.', 'Put the pair in the second and fourth slots, counting away from the processor.'], [['page', 'parts', 'See my memory']]),
@@ -565,7 +566,7 @@ function health(s, live, hidden = []) {
   }
   for (const v of s.volumes) {
     const pct = v.freeGB / v.sizeGB;
-    if (v.system && (pct < 0.1 || v.freeGB < 20)) add('disk-full', 'warn', 'disk', `Drive ${v.id} is ${v.freeGB < 30 ? 'almost full' : 'getting full'} (${v.freeGB} GB left)`, 'Windows needs free space for updates and temporary files. A full drive slows the whole PC down.', 'Open Settings > System > Storage, run Temporary files, and uninstall games you have finished.', 'Free');
+    if (v.system && (pct < 0.1 || v.freeGB < 20)) add(v.freeGB < 30 ? 'disk-full' : 'disk-low', v.freeGB < 30 ? 'warn' : 'info', 'disk', `Drive ${v.id} is ${v.freeGB < 30 ? 'almost full' : 'getting full'} (${v.freeGB} GB left)`, 'Windows needs free space for updates and temporary files. A full drive slows the whole PC down.', 'Open Settings > System > Storage, run Temporary files, and uninstall games you have finished.', 'Free');
   }
   if (s.bootDisk && /hdd/i.test(s.bootDisk.media)) add('boot-hdd', 'warn', 'disk', 'Windows runs from a hard drive', 'A spinning hard drive is the biggest cause of slow startups and long loading screens.', 'Move Windows to an SSD. It is the most noticeable upgrade this PC can get.');
   const st = s.ram.sticks;
@@ -828,7 +829,17 @@ function combos(s, res = '1080p', budget = 0, sort = 'value', own = {}) {
   // Leave out a set when another gives the same or more for the same or less.
   const best = out.filter((a) => !out.some((b) => b !== a && b.usd <= a.usd && b.gain >= a.gain && (b.usd < a.usd || b.gain > a.gain))).map(worth); return { list: best.sort(SORT[sort] || SORT.value), all: out.map(worth).sort(SORT[sort] || SORT.value).slice(0, 200), tried, now: Math.round(now) };
 }
-module.exports = { every, combos, SORT, facts, BRAND };
+// A whole new PC for a sum of money: the fastest card and processor left over after everything else is paid. Board, case and the like are round figures.
+const REST = { AM5: { board: 130, kind: 'DDR5' }, AM4: { board: 85, kind: 'DDR4' }, LGA1851: { board: 150, kind: 'DDR5' } }, WATT = { 550: 65, 600: 75, 650: 85, 750: 100, 850: 125, 1000: 170 };
+function whole(budget, res = '1080p') {
+  let best = null; const ssd = M.SSD[0];
+  for (const c of M.CPU) { const base = REST[c.socket], cm = c.usd && base && matchCpu(c.name); if (!cm) continue;
+    for (const [gb, usd] of M.RAM[base.kind]) { if (!usd || gb > 32) continue;
+      for (const g of M.GPU) { if (!g.usd || !GPUS[g.key]) continue; const w = [550, 600, 650, 750, 850, 1000].find((x) => x >= g.psu) || 1000, other = base.board + 75 + 30 + WATT[w], sum = c.usd + usd + g.usd + ssd[2] + other; if (sum > budget) continue;
+        const fps = systemFps(GPUS[g.key], cm, res), rank = fps * (gb >= 32 && budget >= 1500 ? 1.08 : 1) * (c.socket === 'AM5' ? 1.1 : 1) * (res !== '1080p' && GPUS[g.key].vram <= 8 ? .9 : 1); if (!best || rank > best.rank) best = { rank, fps: Math.round(fps), usd: sum, res, psu: w, parts: [[c.name, c.usd], [g.name, g.usd], [`${gb} GB ${base.kind} in two sticks`, usd], [ssd[0], ssd[2]], [`${c.socket} motherboard, case, cooler and ${w} W power supply`, other]] }; } } }
+  return best;
+}
+module.exports = { whole, every, combos, SORT, facts, BRAND };
 
 };
 const F = need('fits'), P = need('plan'); return { every: F.every, combos: F.combos, SORT: F.SORT, gpus: P.gpuList(), cpus: P.CPU_NAMES, rig: (gpu, cpu, ram) => P.withParts({ cpu: {}, gpu: null, ram: {}, volumes: [], system: {} }, { gpu, cpu, ram }) };

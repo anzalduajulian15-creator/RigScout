@@ -590,3 +590,8 @@ ft('Wingman on the website answers like the app, sends nothing, and refuses a ch
   fa.deepEqual([...new Set(w.asked.map((u) => new URL(u).pathname))], ['/site/meaning.bin', '/site/says.bin']); const bad = await made(true).say('hi'); fa.equal(bad.t, 'failed'); fa.match(bad.why, /did not match/);
   const page = fs2.readFileSync(path2.join(dir, 'ask-page.js'), 'utf8'); fa.ok(!/innerHTML|insertAdjacent|outerHTML|document\.write|eval\(/.test(page)); for (const f of ['meaning.bin', 'says.bin']) fa.ok(fs2.readFileSync(path2.join(dir, f)).equals(fs2.readFileSync(path2.join(__dirname, '../src/data', f))), f + ' is the same as in the app');
 });
+
+ft('a budget for a new PC gives a whole list that stays inside it, and 74 GB free is not a full drive', async () => {
+  const F = require('../src/lib/fits'); for (const usd of [1100, 1500, 2000, 3000]) { const b = F.whole(usd, '1440p'); fa.ok(b.usd <= usd); fa.equal(b.parts.length, 5); fa.equal(b.parts.reduce((a, [, v]) => a + v, 0), b.usd); } fa.equal(F.whole(400), null);
+  const src = fs2.readFileSync(path2.join(__dirname, '../src/lib/analyze.js'), 'utf8'); fa.match(src, /freeGB < 30 \? 'disk-full' : 'disk-low'/);
+});
