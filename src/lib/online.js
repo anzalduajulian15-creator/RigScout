@@ -64,6 +64,6 @@ function samePart(title, name) {
 }
 function shopLinks(name) {
   const q = encodeURIComponent(name);
-  return [['Newegg', `https://www.newegg.com/p/pl?d=${q}`], ['Best Buy', `https://www.bestbuy.com/site/searchpage.jsp?st=${q}`], ['Amazon', `https://www.amazon.com/s?k=${q}`], ['PCPartPicker', `https://pcpartpicker.com/search/?q=${q}`], ['Compare all', `https://anzalduajulian15-creator.github.io/RigScout/parts.html?q=${q}`]].map(([store, url]) => ({ store, url }));
+  return [['Newegg', `https://www.newegg.com/p/pl?d=${q}`], ['Best Buy', `https://www.bestbuy.com/site/searchpage.jsp?st=${q}`], ['Amazon', `https://www.amazon.com/s?k=${q}`], ['PCPartPicker', `https://pcpartpicker.com/search/?q=${q}`], ['Compare all', `https://rigwingman.com/parts.html?q=${q}`]].map(([store, url]) => ({ store, url }));
 }
 module.exports = { salePrice, parseReq, gameFromSteam, parseFeed, samePart, shopLinks };

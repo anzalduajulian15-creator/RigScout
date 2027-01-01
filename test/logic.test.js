@@ -429,3 +429,11 @@ ft('locked and 18+ backgrounds stay locked, and never reach a profile', () => {
   for (const [dir, set] of [['scenes', SC.SCENES], ['night', SC.NIGHT]]) for (const id of Object.keys(set)) { fa.match(id, /^[a-z]{3,10}$/); fa.ok(fs2.existsSync(path2.join(__dirname, '../src/ui', dir, id + '.svg')), id); } fa.ok(!Object.keys(SC.NIGHT).some((id) => SC.SCENES[id])); fa.ok(Object.keys(SC.SCENES).filter((id) => SC.levelOf(id) === 1).length >= 20);
   fa.equal(L.set({ head: 'nebula' }).head, 'mix'); lv = 50; fa.equal(L.set({ head: 'nebula' }).head, 'nebula'); fa.equal(L.set({ page: 'casino' }).page, 'none'); old = true; fa.equal(L.set({ page: 'casino' }).page, 'casino'); old = false; fa.equal(L.now().page, 'none'); fa.equal(L.set({ depth: 'evil', corner: 'round' }).style.corner, 'round'); fa.equal(L.now().style.depth, 'soft'); fa.match(fs2.readFileSync(path2.join(__dirname, '../src/community.js'), 'utf8'), /SC\.SCENES\[x\.banner\] \? x\.banner : 'skyline'/);
 });
+
+ft('every page of the website links to files that exist, and runs only its own code', () => {
+  const dir = path2.join(__dirname, '../docs'), pages = fs2.readdirSync(dir).filter((f) => f.endsWith('.html')); fa.ok(pages.length >= 9);
+  for (const p of pages) { const s = fs2.readFileSync(path2.join(dir, p), 'utf8'); fa.match(s, /Content-Security-Policy" content="default-src 'none'/, p); fa.ok(!/<script(?![^>]*\ssrc="site\/)|\son\w+="/.test(s), p); fa.ok(!/github\.io/.test(s), p);
+    for (const [, u] of s.matchAll(/(?:href|src)="([^"#?:]+?)(?:[#?][^"]*)?"/g)) fa.ok(fs2.existsSync(path2.join(dir, u)), `${p}: ${u}`); }
+  const X = new Function(fs2.readFileSync(path2.join(dir, 'site/fix.js'), 'utf8').split("\n(() => { 'use strict';\nconst $")[0] + '\nreturn FIX;')(); fa.equal(X.match('no sound')[0].id, FX3.match('no sound')[0].id); for (const p of X.LIST) for (const lap of [true, false]) if (p.only !== 'laptop' || lap) fa.ok(X.forSite(p, lap).length, p.id);
+});
+const FX3 = require('../src/lib/fixer');

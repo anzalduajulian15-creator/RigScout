@@ -5,7 +5,7 @@ const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O 
 const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { everyPart } = require('./lib/parts'), T = require('./lib/tuner'), { check: driverCheck } = require('./lib/driver'), { explain: explainCrashes } = require('./lib/crashes'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');
 // The app was called RigScout before 7.1. Its settings, sign-in and pictures stay in the same folder, so nobody loses anything.
 app.setPath('userData', path.join(app.getPath('appData'), 'RigScout'));
-const REPO = 'anzalduajulian15-creator/RigScout', SITE = 'anzalduajulian15-creator.github.io/RigScout';
+const REPO = 'anzalduajulian15-creator/RigScout', SITE = 'rigwingman.com';
 
 const { linkAllowed, readCapped, supportLink } = require('./lib/guard'), S = require('./lib/symptoms');
 // Every request goes through here, so the Security page can list who RigWingman talked to.
@@ -440,7 +440,7 @@ const tidy = (t) => String(t || '').replace(/\((R|TM|C)\)|[®™]/gi, '').replac
 on('share', async (res) => {
   const z = score(rig); if (!z) throw new Error('RigWingman needs to know your graphics card and processor first. Pick them in Settings.');
   const r = resOf(res), all = GAMES.map((g) => A.gameVerdict(g.appid && steamCache[g.appid] ? steamCache[g.appid].game : g, rig, r).level), can = all.filter((x) => !['no', 'unknown'].includes(x)).length, n = Math.min(4, rig.ram.sticks.length || 2);
-  const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: `github.com/${REPO}`, parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
+  const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: 'rigwingman.com', parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
   return shoot('share.html', data);
 });
 for (const [ch, fn] of Object.entries({ list: 'list', look: 'look', watch: 'watch', poke: 'poke', tracking: 'tracking', clear: 'clearLog', fix: 'fix', input: 'input', setinput: 'setInput', pads: 'pads', 'pad-save': 'padSave', 'pad-del': 'padDel', 'pad-apply': 'padApply', 'pad-use': 'padUse', 'pad-stop': 'padStop', 'desk-save': 'deskSave', 'desk-del': 'deskDel', 'desk-apply': 'deskApply', mic: 'mic', why: 'why', 'why-fix': 'whyFix', code: 'code' })) on('gear-' + ch, (...a) => gear[fn](...a));
@@ -467,7 +467,7 @@ on('card-picture', (clear) => lib.picture(!!clear));
 on('card-score', (s) => lib.score(s || {}));
 on('card-score-remove', (i) => lib.dropScore(i));
 on('card-xbox', (key) => lib.xbox(key));
-on('card-share', (res) => shoot('card.html', { ...lib.cardData(resOf(res)), url: `github.com/${REPO}` }));
+on('card-share', (res) => shoot('card.html', { ...lib.cardData(resOf(res)), url: 'rigwingman.com' }));
 
 // ---- VPN ----
 on('vpn-get', () => vpn.get());
@@ -512,7 +512,7 @@ on('c-export', async () => { const d = await talk.exportMe(); return saveAs('My 
 on('journey', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); journey.check(); if (process.env.RIGSCOUT_TEST !== '1') journey.look().catch(() => {}); } return journey.view({ ...((await Promise.resolve(talk.stats()).catch(() => null)) || {}), supporter: talk.supporter() }); });
 on('journey-set', (key, name) => journey.set(String(key), name));
 on('journey-find', (q) => journey.find(q));
-on('journey-share', async (id) => { const v = journey.view(null), a = [...v.list, ...v.best, ...v.recent].find((x) => x.id === id && x.at); if (!a) throw new Error('Earn it first, then show it off.'); const c = talk.status(), me = c.me; return shoot('award.html', { name: a.name, text: a.text, tier: a.tier, xp: a.xp, game: a.game || null, world: a.world, who: me ? me.name : lib.cardData('1080p').name, avatar: me ? me.avatar : 'a01', level: v.level, rank: v.rank, url: `github.com/${REPO}` }); });
+on('journey-share', async (id) => { const v = journey.view(null), a = [...v.list, ...v.best, ...v.recent].find((x) => x.id === id && x.at); if (!a) throw new Error('Earn it first, then show it off.'); const c = talk.status(), me = c.me; return shoot('award.html', { name: a.name, text: a.text, tier: a.tier, xp: a.xp, game: a.game || null, world: a.world, who: me ? me.name : lib.cardData('1080p').name, avatar: me ? me.avatar : 'a01', level: v.level, rank: v.rank, url: 'rigwingman.com' }); });
 // ---- Discord ----
 on('discord', async () => { const c = (await online()).discord; return { ready: !!(c && c.client), invite: !!(c && c.invite), server: DEMO ? require('./lib/demo').discordServer : c && process.env.RIGSCOUT_TEST !== '1' ? await disc.server().catch(() => null) : null }; });
 on('discord-link', async () => { if (DEMO) throw new Error('This is a sample PC, so nothing is linked.'); const t = await disc.pass(); try { return await talk.linkDiscord(t); } finally { disc.forget(t); } });

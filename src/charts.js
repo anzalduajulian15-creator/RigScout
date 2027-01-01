@@ -32,4 +32,4 @@ module.exports = function makeCharts({ get, load, save, prefs, savePrefs, ages, 
     pick(p) { if (AT.includes(p)) prefs.platform = p; else delete prefs.platform; savePrefs(); return true; },
   };
 };
-Object.assign(module.exports, { tidy, favourite, AT });
+Object.assign(module.exports, { tidy, favourite, AT, SEARCH });

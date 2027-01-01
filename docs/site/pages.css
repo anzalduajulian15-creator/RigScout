@@ -1,0 +1,33 @@
+/* The look every page of rigwingman.com shares. The account pages have their own file, account.css. */
+@font-face { font-family: Oxanium; src: url(oxanium.woff2); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Barlow; src: url(barlow-400.woff2); font-weight: 400; font-display: swap; }
+@font-face { font-family: Barlow; src: url(barlow-600.woff2); font-weight: 600; font-display: swap; }
+:root { color-scheme: dark; --base: #1b1547; --deep: #130e36; --lift: #2a2266; --line: #493e9c; --ink: #f7f4ff; --soft: #c8c2f1; --on: #150f3b; --pink: #ff85b5; --cyan: #4fe0ff; --violet: #b7a0ff; --orange: #ffa257; --lime: #a3f06b; --sun: #ffe14d; --blue: #86b6ff; --red: #ff7b7b;
+  --sh: 0 1px 2px rgba(6, 3, 26, .5), 0 14px 34px -14px rgba(6, 3, 26, .8); --edge: inset 0 1px 0 rgba(255, 255, 255, .09); --face: linear-gradient(180deg, #2c246b, #221b58); }
+* { box-sizing: border-box; } html { scroll-behavior: smooth; } body { margin: 0; background: var(--base); color: var(--ink); font: 400 18.5px/1.55 Barlow, system-ui, sans-serif; }
+h1, h2, h3 { font-family: Oxanium, sans-serif; line-height: 1.08; margin: 0; text-wrap: balance; } h1 { font-size: clamp(36px, 5vw, 60px); font-weight: 800; letter-spacing: -.02em; } h2 { font-size: clamp(27px, 3vw, 40px); font-weight: 750; letter-spacing: -.01em; } h3 { font-size: 21px; font-weight: 700; line-height: 1.2; }
+p { margin: 0; max-width: 64ch; } a { color: inherit; } img { max-width: 100%; } :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; } button, input, select, textarea { font: inherit; } button { cursor: pointer; } [hidden] { display: none !important; }
+.w { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+
+/* Header and footer */
+.bar { position: relative; z-index: 3; background: var(--deep); } .bar .w { display: flex; align-items: center; gap: 10px 28px; min-height: 66px; flex-wrap: wrap; } .logo { display: flex; align-items: center; gap: 11px; font: 800 23px Oxanium, sans-serif; text-decoration: none; margin-right: auto; } .logo img { width: 36px; height: 36px; }
+.bar nav { display: flex; flex-wrap: wrap; align-items: center; } .bar nav a { text-decoration: none; font-weight: 600; font-size: 17px; padding: 8px 13px; border-radius: 8px; } .bar nav a:hover { background: var(--lift); } .bar nav a[aria-current] { background: var(--lift); box-shadow: inset 0 -3px 0 var(--c, var(--cyan)); } .bar nav .in { background: var(--cyan); color: var(--on); margin-left: 8px; } .bar nav .in:hover { background: #fff; }
+.foot { background: var(--deep); padding: 34px 0 44px; color: var(--soft); font-size: 16px; } .foot .w { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 28px 40px; } .foot b { display: block; color: var(--ink); font: 700 17px Oxanium, sans-serif; margin-bottom: 8px; } .foot a { display: block; width: fit-content; padding: 4px 0; text-decoration: none; } .foot a:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); } .foot p { max-width: 40ch; }
+
+/* The color band at the top of a page, with one of the app's scenes fading in from the right */
+.top { position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 92%, #fff), var(--c)); color: var(--on); padding: 44px 0 46px; overflow: hidden; isolation: isolate; } .top::after { content: ''; position: absolute; z-index: -1; right: 0; top: 0; width: 50%; height: 100%; background: 50% 60% / cover; -webkit-mask: linear-gradient(90deg, transparent 8%, #000 72%); mask: linear-gradient(90deg, transparent 8%, #000 72%); } .top p { margin-top: 14px; font-size: 20px; max-width: 42ch; } .top .w > * { max-width: 640px; }
+.top.tools::after { height: 62%; -webkit-mask: linear-gradient(90deg, transparent, #000 70%), linear-gradient(#000 55%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 70%), linear-gradient(#000 55%, transparent); mask-composite: intersect; } .top.tools .w > form { max-width: none; }
+
+.get, .btn { display: inline-block; border: 0; text-decoration: none; border-radius: 9px; font: 750 20px Oxanium, sans-serif; padding: 15px 27px; background: linear-gradient(180deg, #ffec85, var(--sun)); color: var(--on); box-shadow: inset 0 -3px 0 rgba(21, 15, 59, .22), 0 10px 24px -12px rgba(6, 3, 26, .9); } .get:hover, .btn:hover { background: #fff; } .btn { font-size: 18px; padding: 11px 20px; }
+.panel { background: var(--face); border-radius: 14px; padding: 24px 28px; box-shadow: var(--edge), var(--sh); }
+.chips { display: flex; flex-wrap: wrap; gap: 9px; } .chips button { background: var(--lift); color: var(--ink); border: 2px solid var(--line); border-radius: 99px; padding: 7px 15px; font-weight: 600; font-size: 16.500px; } .chips button:hover { border-color: var(--ink); }
+.soft { color: var(--soft); } .small { font-size: 16px; }
+@media (max-width: 900px) { .foot .w { grid-template-columns: 1fr 1fr; } .top::after { width: 80%; opacity: .5; } }
+@media (max-width: 640px) { body { font-size: 18px; } .w { padding: 0 18px; } .bar .w { padding-top: 10px; padding-bottom: 10px; } .bar nav { margin: 0 -10px; } .bar nav a { padding: 7px 10px; font-size: 16px; } .foot .w { grid-template-columns: 1fr; } .top::after { width: 100%; opacity: .28; } .panel { padding: 20px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; } }
+@media (forced-colors: active) { .get, .btn, .panel { border: 1px solid; } }
+
+/* Reading pages */
+.page a:not(.get, .btn) { color: var(--cyan); } .page h2 { font-size: 27px; margin: 46px 0 14px; } .page > h2:first-child { margin-top: 40px; } .page > h3 { margin: 26px 0 6px; } .page p + p { margin-top: 12px; } .page li { margin: 6px 0; max-width: 68ch; } .page { padding-bottom: 64px; } .note { padding-bottom: 46px; margin-top: -24px; }
+.top.arcade::after { background-image: url(scenes/arcade.svg); } .top.arena::after { background-image: url(scenes/arena.svg); } .top.aurora::after { background-image: url(scenes/aurora.svg); } .top.circuit::after { background-image: url(scenes/circuit.svg); } .top.snow::after { background-image: url(scenes/snow.svg); } .top.storm::after { background-image: url(scenes/storm.svg); } .top.tide::after { background-image: url(scenes/tide.svg); }
+@media (max-width: 640px) { .bar nav a:nth-child(4), .bar nav a:nth-child(5) { display: none; } }
