@@ -1,5 +1,11 @@
 # Changes
 
+## 8.1.0
+- **Say it your way.** The fixer now understands what you mean, not only the words you use. "My friends say I'm silent" finds the microphone. It runs on your PC, works without internet and sends nothing.
+- **It asks when it is unsure,** tells you why it picked a fix, and remembers what worked on your PC.
+- **It says so when it does not know,** instead of guessing.
+- **Terms of Use:** new members read and accept them when they make a profile.
+
 ## 8.0.0
 - **Tell it what is wrong, and it fixes it.** Type "no sound" or "my wifi is gone" in your own words. RigWingman looks at your PC and gives you several fixes in the right order. It covers 41 problems, and it all works without internet.
 - **One press repairs:** seven new ones, for stuck Windows updates, Bluetooth, printers, search, the taskbar, the Microsoft Store and devices. It tells you what it will do and asks once.

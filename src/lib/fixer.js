@@ -51,4 +51,4 @@ function tips(j) {
   return out;
 }
 const all = (laptop) => Object.entries(PART_OF).map(([k, name]) => ({ part: name, list: LIST.filter((p) => p.part === k && (p.only !== 'laptop' || laptop)).map((p) => ({ id: p.id, name: p.name })) })).filter((g) => g.list.length);
-module.exports = { match, answer, tips, all, LIST };
+module.exports = { match, answer, tips, all, LIST, PART_OF };
