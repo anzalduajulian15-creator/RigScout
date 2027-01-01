@@ -13,7 +13,7 @@ let L = null, model = null, seq = null, rules = '', made = new Map(), grammars =
 
 async function load({ file, kind, gpu, system, threads }) {
   L = await import('node-llama-cpp'); const llama = await L.getLlama({ gpu: gpu || false, build: 'never', skipDownload: true, progressLogs: false, logLevel: L.LlamaLogLevel.error, maxThreads: threads || 0 });
-  const context = await (model = await llama.loadModel({ modelPath: file, gpuLayers: gpu ? 'auto' : 0 })).createContext({ contextSize: { min: 2048, max: 6144 }, sequences: 1 }); seq = context.getSequence();
+  const context = await (model = await llama.loadModel({ modelPath: file, gpuLayers: gpu ? 'auto' : 0 })).createContext({ contextSize: { min: 2048, max: 4096 }, sequences: 1 }); seq = context.getSequence();
   rules = system; gemma = kind === 'gemma'; chat('quick');
   engine = llama; tell({ t: 'ready', gpu: llama.gpu || null, layers: model.gpuLayers });
 }
