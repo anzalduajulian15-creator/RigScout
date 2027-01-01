@@ -67,9 +67,19 @@ You can use the same account at rigwingman.com. Your sign-in is kept in that bro
 
 What you type into Fix it in the app stays on your PC.
 
+## Ask Wingman
+
+What you write to Wingman never leaves your PC. A small language model inside RigWingman works out what you mean, and the answers come from your scan and from text that ships with the app. The talk is not saved, and it is gone when you close RigWingman. If Wingman reads answers aloud, it uses only the voices installed in Windows.
+
+## Trophies, coins, saves and updates
+
+Your trophies for single games, your coins, your prizes, the backgrounds you design, your PlayStation and Nintendo pages and your lessons are kept on your PC. Copies of your game saves go only to the folder you choose. If that folder belongs to OneDrive, Google Drive or Dropbox, that company stores them under its own terms. RigWingman looks for a new version on GitHub, which sees your internet address. Updates for Windows and drivers come from Microsoft, and updates for programs come through winget from the company that makes each one. Nothing is installed until you press the button.
+
+If you add rigwingman.com to your phone, it keeps a copy of the public pages so that they work offline. Your account, sign-in and messages are never part of that copy. Lessons and the parts finder run in your browser and send nothing.
+
 ## Mods and top games
 
-When you search for a mod, update one or add one, the app asks [Modrinth](https://modrinth.com/legal/privacy). Modrinth sees your internet address, the words you searched for and, when you check for updates, fingerprints of your mod files. Nothing is sent until you press a button. Top games reads public lists from Steam and from this project, and does not say who you are. The dark backgrounds, your colors and your fan settings stay on your PC.
+When you search for a mod, update one or add one, the app asks [Modrinth](https://modrinth.com/legal/privacy). Modrinth sees your internet address, the words you searched for and, when you check for updates, fingerprints of your mod files. A mod pack you share is a short code that lists mods by their Modrinth number, the pack's name and the game version. Nothing is sent until you press a button. Top games reads public lists from Steam and from this project, and does not say who you are. The dark backgrounds, your colors and your fan settings stay on your PC.
 
 ## Your choices
 You can ask for a copy, a correction or deletion wherever you live, and it is free. If something looks wrong, you can also complain to your local privacy office. The legal ground for keeping account data is running the community you joined, and keeping it safe. On your Profile page you can download everything stored about you, sign out everywhere, or delete your account. Deleting removes your profile, posts, messages, friends and achievements from the server right away. Backups kept by the hosting company, if any, expire on their own schedule.

@@ -172,3 +172,17 @@ $d = RunScript 'display.ps1' @('-Action', 'list'); $d; $dj = $d | ConvertFrom-Js
 $no = RunScript 'display.ps1' @('-Action', 'set', '-W', '1234', '-H', '567') | ConvertFrom-Json; Check (-not $no.done -and $no.now[0] -eq $dj.now[0]) 'a size the screen lacks is refused'
 $other = @($dj.sizes | Where-Object { $_ -ne ('{0}x{1}' -f $dj.now[0], $dj.now[1]) })[0]
 if ($other) { $wh = $other -split 'x'; $up = RunScript 'display.ps1' @('-Action', 'set', '-W', $wh[0], '-H', $wh[1]) | ConvertFrom-Json; "changed to $($up.now -join ' ') code $($up.code)"; $back = RunScript 'display.ps1' @('-Action', 'reset') | ConvertFrom-Json; "back to $($back.now -join ' ')"; Check ($back.now[0] -eq $dj.now[0] -and $back.now[1] -eq $dj.now[1]) 'the screen goes back to how it was'; if ($up.done) { Check ($up.now[0] -eq [int]$wh[0]) 'the screen size changes' } else { 'note  this machine does not let a program change its screen' } }
+
+# Updates: lists are read from Windows itself, and nothing is installed.
+$up = RunScript 'update.ps1' @('-Action', 'list'); $up.Substring(0, [math]::Min(600, $up.Length)); $uj = $up | ConvertFrom-Json; Check ($null -ne $uj.updates -or $uj.error) 'Windows Update answers, or says why not'
+$ap = RunScript 'update.ps1' @('-Action', 'apps'); $ap.Substring(0, [math]::Min(600, $ap.Length)); Check ($null -ne ($ap | ConvertFrom-Json)) 'the app list is read, or winget is reported missing'
+$me = RunScript 'update.ps1' @('-Action', 'media'); $me.Substring(0, [math]::Min(900, $me.Length)); Check ($null -ne ($me | ConvertFrom-Json).camera) 'cameras, microphones and their permissions are read'
+$bad = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $none = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"ids":["11111111-2222-3333-4444-555555555555"]}')); RunScript 'update.ps1' @('-Action', 'install', '-Data', $none) 2>$null | Out-Null; "install unknown: $LASTEXITCODE"; Check ($LASTEXITCODE -ne 10) 'an update Windows does not offer is refused'
+$evil = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"id":"x; calc"}')); RunScript 'update.ps1' @('-Action', 'app', '-Data', $evil) 2>$null | Out-Null; "app with a bad name: $LASTEXITCODE"; Check ($LASTEXITCODE -ne 10) 'a program name with a command in it is refused'; $ErrorActionPreference = $bad
+
+# RigWingman's own update: the file is locked while it is checked, a changed one never starts, and a good one does.
+$exe = 'C:\RigScoutTest\Starts.exe'; Remove-Item $exe, 'C:\RigScoutTest\started.txt' -ErrorAction SilentlyContinue; Add-Type -OutputAssembly $exe -OutputType ConsoleApplication -TypeDefinition 'public class St { public static void Main(string[] a) { System.IO.File.WriteAllText(@"C:\RigScoutTest\started.txt", string.Join(" ", a)); } }'
+$sum = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower(); foreach ($case in @(@(('0' * 64), 98, $false), @($sum, 0, $true))) {
+  $cmd = node "$PSScriptRoot\swap.js" $case[0]; powershell -NoProfile -NonInteractive -Command $cmd | Out-Null; $c = $LASTEXITCODE; Start-Sleep 3; "update start: $c, $(Test-Path 'C:\RigScoutTest\started.txt')"; Check ($c -eq $case[1] -and (Test-Path 'C:\RigScoutTest\started.txt') -eq $case[2]) 'an update starts only when its fingerprint is right' }
+
+exit 0

@@ -77,8 +77,7 @@ function creature(name) {
   if (!w) return g + `<g filter="url(#ink)">${art}</g>`;
   return g + `<g transform="scale(.25) translate(0 -8)">${WEAR[w[0]](w[1], w[2], '#fff')}${PLUS[name] ? X[PLUS[name]]() : ''}</g><g filter="url(#ink)"><g transform="translate(50 43) scale(.76) translate(-50 -54)">${art}${shades}</g></g>`;
 }
-const names = require('../src/data/awards').AVATARS, out = path.join(__dirname, '..', 'src', 'ui', 'avatars'); fs.mkdirSync(out, { recursive: true });
-for (const f of fs.readdirSync(out)) fs.unlinkSync(path.join(out, f));
+const names = require('../src/data/awards').AVATARS.slice(0, 106), out = path.join(__dirname, '..', 'src', 'ui', 'avatars'); fs.mkdirSync(out, { recursive: true });
 // Every drawing is clipped to its square, so nothing spills over the edge.
 for (const a of names) { if (CAST[a.name]) { fs.writeFileSync(path.join(out, a.id + '.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">${portrait(CAST[a.name])}</svg>\n`); continue; } if (!A[a.name]) throw new Error('No drawing for ' + a.name); fs.writeFileSync(path.join(out, a.id + '.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${creature(a.name)}</svg>\n`.replace(/(\.\d*?[1-9])0+(?=[^\d])/g, '$1')); }
 for (const n of [...Object.keys(CAST), ...Object.keys(A)]) if (!names.some((a) => a.name === n)) throw new Error(n + ' is drawn but not on the list');

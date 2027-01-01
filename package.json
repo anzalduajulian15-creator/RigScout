@@ -1,7 +1,7 @@
 {
   "name": "rigscout",
   "productName": "RigWingman",
-  "version": "8.1.0",
+  "version": "9.0.0",
   "description": "PC health, temps, bottlenecks, game checks and upgrade deals in plain English",
   "main": "src/main.js",
   "author": "anzalduajulian15-creator",
@@ -20,7 +20,14 @@
       "src/**/*",
       "package.json",
       "LICENSE.txt",
-      "THIRD-PARTY.md"
+      "THIRD-PARTY.md",
+      "!node_modules/node-llama-cpp/templates/**",
+      "!node_modules/@node-llama-cpp/win-x64-cuda*/**",
+      "!node_modules/@node-llama-cpp/win-arm64/**",
+      "!node_modules/@node-llama-cpp/linux-*/**",
+      "!node_modules/@node-llama-cpp/mac-*/**",
+      "!node_modules/node-llama-cpp/llama/{addon,cmake,grammars}/**",
+      "!node_modules/node-llama-cpp/llama/{gitRelease.bundle,CMakeLists.txt,.clang-format}"
     ],
     "extraResources": [
       {
@@ -41,7 +48,9 @@
       "allowToChangeInstallationDirectory": true,
       "artifactName": "RigWingman-Setup.exe",
       "license": "LICENSE.txt",
-      "allowElevation": true
+      "allowElevation": true,
+      "differentialPackage": false,
+      "include": "build/installer.nsh"
     },
     "copyright": "Copyright (c) 2026 Julian Anzaldua",
     "electronFuses": {
@@ -62,7 +71,11 @@
         "en-US"
       ],
       "artifactName": "RigWingman-Store.appx"
-    }
+    },
+    "compression": "maximum",
+    "asarUnpack": [
+      "node_modules/@node-llama-cpp/**"
+    ]
   },
   "devDependencies": {
     "electron": "^45.8.3",
@@ -74,6 +87,10 @@
     "url": "git+https://github.com/anzalduajulian15-creator/RigScout.git"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.121.0"
+    "@supabase/supabase-js": "2.121.0",
+    "node-llama-cpp": "3.22.5"
+  },
+  "overrides": {
+    "tar": "8.2.4"
   }
 }

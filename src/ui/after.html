@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'">
+<style>
+@font-face { font-family: Oxanium; src: url(fonts/oxanium.woff2); font-weight: 200 800; } @font-face { font-family: Barlow; src: url(fonts/barlow-500.woff2); font-weight: 500; } @font-face { font-family: Barlow; src: url(fonts/barlow-600.woff2); font-weight: 600; }
+* { box-sizing: border-box; } body { margin: 0; width: 1200px; height: 675px; overflow: hidden; background: #1b1547; color: #f7f4ff; font: 500 23px/1.35 Barlow, sans-serif; position: relative; }
+.half { position: absolute; top: 0; bottom: 0; padding: 118px 48px 0; } #a { left: 0; width: 640px; background: #130e36; color: #c3bcf0; } #b { right: 0; width: 660px; padding-left: 120px; background: #ffe14d; color: #150f3b; clip-path: polygon(90px 0, 100% 0, 100% 100%, 0 100%); }
+h1 { position: absolute; left: 48px; top: 36px; margin: 0; font: 800 40px/1 Oxanium; z-index: 2; color: #fff; } .half h2 { margin: 0; font: 700 24px/1 Oxanium; } .pts { font: 800 128px/.95 Oxanium; margin: 6px 0 14px; } #a .pts { color: #b7a0ff; }
+.p { font-weight: 600; font-size: 25px; padding: 5px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 470px; } .p.new::before { content: 'New'; font-size: 17px; background: #150f3b; color: #ffe14d; border-radius: 5px; padding: 2px 9px; margin-right: 12px; vertical-align: 3px; }
+.fps { margin-top: 20px; } .fps div { display: grid; grid-template-columns: 78px 1fr 92px; gap: 12px; align-items: center; margin-top: 9px; font-size: 20px; font-weight: 600; max-width: 490px; } .fps i { height: 20px; border-radius: 4px; background: #493e9c; } #b .fps i { background: #150f3b; } .fps b { text-align: right; }
+#foot { position: absolute; right: 44px; bottom: 26px; color: #150f3b; font: 700 21px Oxanium; z-index: 2; } #up { position: absolute; right: 44px; top: 36px; font: 800 40px/1 Oxanium; color: #150f3b; z-index: 2; } #note { position: absolute; left: 48px; bottom: 26px; font-size: 16px; color: #8f84e0; }
+</style></head>
+<body><h1 id="title"></h1><div id="up"></div><div class="half" id="a"></div><div class="half" id="b"></div><div id="note">Frame rates are estimates for demanding games.</div><div id="foot"></div><script src="after.js"></script></body></html>

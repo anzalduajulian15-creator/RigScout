@@ -1,0 +1,9 @@
+const pw=require('/home/claude/rigscout-repo/node_modules/playwright-core');(async()=>{const app=await pw._electron.launch({executablePath:require('/home/claude/rigscout-repo/node_modules/electron'),args:['--no-sandbox','--force-device-scale-factor=1.5','/home/claude/rigscout-repo','--demo']});const p=await app.firstWindow();await p.waitForTimeout(7000);
+await p.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());});
+const shot=async(n)=>{await p.evaluate(()=>{document.activeElement.blur();const t=document.querySelector('#toast');t&&(t.style.display='none')});await p.waitForTimeout(250);await p.screenshot({path:`/tmp/film/s/${n}.png`});console.log(n)};
+const go=async(g,js,w=900,n)=>{await p.evaluate(g=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());show(g)},g);await p.waitForTimeout(1400);if(js){await p.evaluate(js);await p.waitForTimeout(w);}await shot(n||g);};
+await p.addStyleTag({content:'main::-webkit-scrollbar{display:none}main{scrollbar-width:none}'}).catch(()=>{});
+await go('fix',"fxAsk(\"my friends say i'm silent\")",4500,'fix2');await p.evaluate(()=>{const e=document.querySelector('#fxres')||document.querySelector('.fx');document.querySelector('main').scrollTop+=e.getBoundingClientRect().top-90});await shot('fix3');
+await go('code',"lrnAt='star';lrnSrc.star=Learn.LESSONS.find(l=>l.id==='star').answer;render();[...document.querySelectorAll('#main button,main button')].find(b=>b.textContent==='Run').click();document.querySelector('main').scrollTop=180",900,'code2');
+await go('linux',"for(const c of ['pwd','ls','cd games','ls','cat tips.txt']){const i=document.querySelector('.term input');i.value=c;i.form.requestSubmit()};document.querySelector('.term').scrollIntoView({block:'center'})",900,'linux2');
+await app.close();process.exit(0)})().catch(e=>{console.log('FAIL',e.message);process.exit(1)})
