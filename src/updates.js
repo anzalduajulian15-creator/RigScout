@@ -23,6 +23,7 @@ function media(r) {
   const gate = (x, what) => { const o = x || {}, n = arr(o.now).map((t) => str(t, 60)).filter(Boolean); return { blocked: o.allowed === false ? `Windows blocks the ${what} for every app.` : o.desktop === false ? `Windows blocks the ${what} for desktop apps, such as Discord and OBS.` : null, using: [...new Set(n)].slice(0, 5) }; }, rank = { fault: 0, off: 1, ok: 2, away: 3 };
   return { list: l.filter((d) => d.kind !== 'Sound part' || d.state !== 'away').sort((a, b) => rank[a.state] - rank[b.state] || a.kind.localeCompare(b.kind)), camera: gate(r && r.camera, 'camera'), microphone: gate(r && r.microphone, 'microphone') };
 }
+const swap = (file, hash, how = "-Verb RunAs") => `$ErrorActionPreference='Stop'; try { $f = [IO.File]::Open(${file}, 'Open', 'Read', 'Read') } catch { exit 97 }; try { $h = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($f)).Replace('-', '').ToLower(); if ($h -ne '${hash}') { $f.Close(); exit 98 }; Start-Process -FilePath ${file} -ArgumentList '/S','--updated','--force-run' ${how} } catch { exit 99 } finally { $f.Close() }; exit 0`;
 module.exports = function makeUpdates({ app, PS, psArgs, DEMO, REPO, get, grab, send, store, quit }) {
   let found = null, apps = null, cams = null, busy = null, own = null; const demo = DEMO ? require('./lib/demo').updates : null;
   const run = (action, data, ms) => new Promise((ok, no) => { if (process.platform !== 'win32') return no(new Error('Only available on Windows.')); execFile(PS, psArgs('update.ps1', '-Action', action, ...(data ? ['-Data', Buffer.from(JSON.stringify(data)).toString('base64')] : [])), { windowsHide: true, maxBuffer: 16e6, timeout: ms }, (e, out) => ok({ code: e ? (typeof e.code === 'number' ? e.code : 20) : 0, out: String(out || '').trim() })); });
@@ -47,12 +48,13 @@ module.exports = function makeUpdates({ app, PS, psArgs, DEMO, REPO, get, grab, 
       if (!own || !own.get) throw new Error('There is nothing to download.'); if (own.file) return api.own(); if (busy) throw new Error('Something else is still running.'); busy = { what: 'own', at: Date.now() }; tell(); const dir = path.join(app.getPath('userData'), 'update'), to = path.join(dir, `RigWingman-${own.version}.exe`);
       try { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); let last = 0; const sum = await grab(own.get.from, to + '.part', own.size, (n) => { own.got = n; if (Date.now() - last > 400) { last = Date.now(); send('update-got', { got: n, size: own.size }); } }); if (sum !== own.get.hash) throw new Error('The download was damaged or changed on the way, so it was thrown away. Try again.'); fs.renameSync(to + '.part', to); own.file = to; } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); own.got = 0; throw e; } finally { busy = null; tell(); } return api.own();
     },
-    // Checks the file once more, starts it and closes RigWingman. Windows asks for approval, and the installer opens RigWingman again.
+    // Locks the file so that nothing can change it, checks it once more, starts it and closes RigWingman. The lock is held until Windows has started it,
+    // so another program cannot swap the file while Windows asks for approval. The installer opens RigWingman again.
     async install2() {
-      if (!own || !own.file) throw new Error('Download it first.'); const h = crypto.createHash('sha256'); await new Promise((ok, no) => fs.createReadStream(own.file).on('data', (d) => h.update(d)).on('end', ok).on('error', no)); if (h.digest('hex') !== own.get.hash) { fs.rmSync(own.file, { force: true }); own.file = null; throw new Error('The downloaded file was changed, so it was deleted. Download it again.'); }
-      await new Promise((ok, no) => { const q = (s) => `'${String(s).replace(/'/g, "''")}'`; execFile(PS, ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; try { Start-Process -FilePath ${q(own.file)} -ArgumentList '/S','--updated','--force-run' -Verb RunAs } catch { exit 99 }`], { windowsHide: true, timeout: 120000 }, (e) => (e ? no(new Error('Windows did not get your approval, so nothing changed.')) : ok())); }); setTimeout(quit, 400); return true;
+      if (!own || !own.file) throw new Error('Download it first.'); const q = (x) => `'${String(x).replace(/'/g, "''")}'`, c = await new Promise((ok) => execFile(PS, ['-NoProfile', '-NonInteractive', '-Command', swap(q(own.file), own.get.hash)], { windowsHide: true, timeout: 180000 }, (e) => ok(e ? e.code : 0)));
+      if (c === 98) { fs.rmSync(own.file, { force: true }); own.file = null; throw new Error('The downloaded file was changed, so it was deleted. Download it again.'); } if (c !== 0) throw new Error('Windows did not get your approval, so nothing changed.'); setTimeout(quit, 400); return true;
     },
   };
   return api;
 };
-Object.assign(module.exports, { table, shape, media, newer, ver });
+Object.assign(module.exports, { table, shape, media, newer, ver, swap });
