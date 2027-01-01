@@ -37,7 +37,7 @@ module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => 
   function sleep() { clearTimeout(idle); const r = run; run = null; if (r) { for (const x of r.wait.values()) x.no(new Error('The brain went to sleep.')); r.wait.clear(); try { r.p.kill(); } catch { /* already gone */ } tell(); } }
   // Windows keeps a file busy for a moment after the process that read it has ended, so this tries for a while.
   async function remove() {
-    stopGet(); sleep(); delete P().checked; savePrefs(); for (const m of models) for (const f of [fileOf(m), partOf(m)]) for (let n = 0; ; n++) { try { fs.rmSync(f, { force: true }); break; } catch (e) { if (n > 40) throw new Error('Windows still has the file open. Restart RigWingman and remove it again.'); await new Promise((r) => setTimeout(r, 250)); } }
+    stopGet(); sleep(); sure = false; delete P().checked; savePrefs(); for (const m of models) for (const f of [fileOf(m), partOf(m)]) for (let n = 0; ; n++) { try { fs.rmSync(f, { force: true }); break; } catch (e) { if (n > 40) throw new Error('Windows still has the file open. Restart RigWingman and remove it again.'); await new Promise((r) => setTimeout(r, 250)); } }
     tell(); return state();
   }
   const turn = (on) => { if (on) delete P().off; else { P().off = true; sleep(); } savePrefs(); tell(); return state(); };
@@ -51,10 +51,12 @@ module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => 
       p.postMessage({ t: 'load', file: fileOf(m), kind: m.kind, gpu, system: B.RULES });
     });
   }
+  // The file lies in a folder that other programs can write to, so its fingerprint is checked again the first time it is used after each start.
+  let sure = false; const print = async (f) => { const h = crypto.createHash('sha256'); for await (const c of fs.createReadStream(f, { highWaterMark: 1 << 22 })) h.update(c); return h.digest('hex'); };
   let waking = null;
   function wake() {
     if (run && run.ready) return Promise.resolve(run); if (waking) return waking; const m = mine(); if (!m || P().off || playing) return Promise.reject(new Error('The brain is not ready.'));
-    waking = (async () => { try { let r = null; if (P().gpu !== 'none') { try { r = await start(m, 'vulkan'); } catch { P().gpu = 'none'; P().gpuAt = Date.now(); savePrefs(); } } if (!r) r = await start(m, null); run = r; tell(); return r; } finally { waking = null; } })(); return waking;
+    waking = (async () => { try { let r = null; if (!sure) { if (await print(fileOf(m)) !== m.sha256) { fs.rmSync(fileOf(m), { force: true }); delete P().checked; savePrefs(); err = 'The brain file was changed by something else, so it was deleted. Please get it again, and scan your PC.'; tell(); throw new Error(err); } sure = true; } if (P().gpu !== 'none') { try { r = await start(m, 'vulkan'); } catch { P().gpu = 'none'; P().gpuAt = Date.now(); savePrefs(); } } if (!r) r = await start(m, null); run = r; tell(); return r; } finally { waking = null; } })(); return waking;
   }
   // A new graphics driver may work where the old one failed, so the card gets another chance after a week.
   if (P().gpu === 'none' && Date.now() - (P().gpuAt || 0) > 7 * 864e5) delete P().gpu;

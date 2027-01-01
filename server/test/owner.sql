@@ -1,0 +1,10 @@
+-- Run after help.sql in the same session. Plays a stranger, a member, a moderator and the owner.
+reset role; delete from app.staff; insert into app.staff (email, owner) values ('u9@example.com', true), ('u8@example.com', false); update public.profiles set is_mod = (id in (select id from n where k in ('u8', 'u9'))); set role authenticated;
+select pg_temp.be('u9'); select pg_temp.is(public.am_owner(), true, 'the owner is known'); select pg_temp.is((public.owner_look() ->> 'members')::int, 12, 'members are counted');
+select pg_temp.is(public.owner_look()::text ~* '@example|box|dm_key|key_backup', false, 'no addresses, messages or keys');
+select pg_temp.be('u8'); select pg_temp.is(public.am_owner(), false, 'a moderator is not the owner'); select pg_temp.no($$select public.owner_look()$$, 'NOT_ALLOWED');
+select pg_temp.be('u1'); select pg_temp.is(public.am_owner(), false, 'a member is not the owner'); select pg_temp.no($$select public.owner_look()$$, 'NOT_ALLOWED');
+select pg_temp.no($$select app.boss()$$, 'permission denied'); select pg_temp.no($$update app.staff set owner = true$$, 'permission denied'); select pg_temp.no($$insert into app.staff values ('u1@example.com', true)$$, 'permission denied'); select pg_temp.no($$update public.profiles set is_mod = true$$, 'permission denied');
+reset role; update app.private set banned_until = now() + interval '1 hour' where user_id = (select id from n where k = 'u9'); set role authenticated; select pg_temp.be('u9'); select pg_temp.is(public.am_owner(), false, 'a paused account loses it'); reset role; update app.private set banned_until = null;
+update auth.users set email = 'moved@example.com' where id = (select id from n where k = 'u9'); set role authenticated; select pg_temp.is(public.am_owner(), false, 'another address loses it'); reset role; update auth.users set email = 'u9@example.com' where id = (select id from n where k = 'u9');
+set role anon; select pg_temp.no($$select public.owner_look()$$, 'permission denied'); select pg_temp.no($$select public.am_owner()$$, 'permission denied'); reset role; select 'PASSED owner';

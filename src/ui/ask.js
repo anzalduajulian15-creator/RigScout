@@ -25,7 +25,7 @@ async function askSay(text) {
   let r; try { r = await call('ask-say', text); } catch (e) { r = { parts: [{ k: 'p', text: e.message }] }; } askBusy = false; askLive = ''; askLog.push({ who: 'him', r }); if (askLog.length > 80) askLog.splice(0, askLog.length - 80); askDraw(); askSpeak(r); const j = $('#askin'); if (j) j.focus({ preventScroll: true });
 }
 // The words of the full brain appear as it writes them.
-window.rig.on('ask-bit', (b) => { if (!askBusy) return; const fresh = !askLive; askLive = (askLive + b).replace(/\*\*/g, '').slice(0, 4000); const e = $('#asklive'); if (e && !fresh) { e.textContent = askLive; e.scrollIntoView({ block: 'nearest' }); } else askDraw(); });
+window.rig.on('ask-bit', (b) => { if (!askBusy) return; const fresh = !askLive; askLive = String(b).slice(0, 4000); const e = $('#asklive'); if (e && !fresh) { e.textContent = askLive; e.scrollIntoView({ block: 'nearest' }); } else askDraw(); });
 function askReport(r) {
   const text = `I asked: ${r.q}\n\nWingman wrote: ${r.parts.filter((x) => x.k === 'p').map((x) => x.text).join(' ')}`.slice(0, 1700);
   if (typeof cs !== 'undefined' && cs && cs.state === 'in') { const d = ticketBox('safety', 'A wrong or bad answer from Wingman'), b = d && d.querySelector && d.querySelector('textarea'); if (b) b.value = text + '\n\nWhat is wrong with it: '; return d; }

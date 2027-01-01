@@ -198,12 +198,12 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
   const elsewhere = (text) => { const e = things(text, []), r = pc(), own9 = (k) => r.gpu && r.gpu.match && r.gpu.match.key === k; return e.gpu.some((g) => !own9(g.key)) || e.cpu.some((c) => slug(c) !== slug(short(r.cpu.name))) || (!laptop() && /\b(laptop|notebook|macbook|mac|legion|ideapad|zephyrus|prebuilt)\b/i.test(text)) || /\b(friend'?s|brother'?s|sister'?s|kid'?s|new|old|ipad|iphone|phone|android|tablet|switch|ps[45]|xbox) ?(pc|computer|build|phone)?\b/i.test(text); };
   // With the full brain on, every answer that is not certain is checked by it first, and it writes one of its own if none fits.
   let past = [];
-  async function deep(text, ask, bit) {
+  async function deep(text, ask, bit, halt) {
     const was = { ...now }, ready = await reply(text), told = (a) => { past = [...past, [String(text).slice(0, 200), B.clip(a, 260)]].slice(-2); }; const ranked = byWords(await S.ranked(String(text).slice(0, 400)), text).filter(([id]) => id[0] !== '>'), [a1, a2] = ranked;
     if (now.id && a1[0] === '?' + now.id && a1[1] >= .86 && a1[1] - a2[1] >= .07) ready.sure = true; // as good as word for word
     if (ready.sure) { told(B.plain(ready)); return ready; }
-    const r = await B.think({ text, ready, about: now.id ? KNOW[now.id].q[0] : now.fix ? now.fix.name : null, ranked, pc: elsewhere(text) ? 'Not important here. The question is about other hardware or another device.' : B.facts(pc(), live(), short), before: past.map(([a, b]) => `They asked: ${a}\nYou said: ${b}`).join('\n'), ask, bit, math: now.did && !/^(hi|thx|bye|joke|how|play)$/.test(now.did) });
-    if (r.ready) { told(B.plain(ready)); return ready; } told(r.text); now = { ...was, last: null, fix: null, wait: null };
+    const r = await B.think({ text, ready, about: now.id ? KNOW[now.id].q[0] : now.fix ? now.fix.name : null, ranked, pc: elsewhere(text) ? 'Not important here. The question is about other hardware or another device.' : B.facts(pc(), live(), short), before: past.map(([a, b]) => `They asked: ${a}\nYou said: ${b}`).join('\n'), ask, bit, halt, math: now.did && !/^(hi|thx|bye|joke|how|play)$/.test(now.did) });
+    if (r.threw && !B.fits(ready, ranked)) { now = { ...was, last: null, fix: null, wait: null }; return chips(say(p('I cannot help with that one. Ask me about your PC, a game or something that is not working.')), 'Is anything wrong with my PC?', 'What can you do?'); } if (r.ready) { told(B.plain(ready)); return ready; } told(r.text); now = { ...was, last: null, fix: null, wait: null };
     const near = ranked.filter(([id, v]) => id && !/^[!~]/.test(id) && v > .66).slice(0, 3), page = near.map(([id]) => id[0] === '?' && KNOW[id.slice(1)].page).find(Boolean), fx = near.find(([id]) => id[0] !== '?');
     return chips({ ...say(...r.text.split(/\n+/).filter(Boolean).map(p), page && btn(open(...page))), ai: true, q: String(text).slice(0, 400) }, fx && name(fx[0]));
   }

@@ -3,6 +3,7 @@
 ## 9.0.0
 - **Ask Wingman:** talk to RigWingman about your PC in your own words. It knows your parts, remembers what you were talking about, compares cards, tells you what a game will run like, and walks you through a fix one step at a time. It knows 537 checked answers, runs on your PC and works offline. It can read answers aloud.
 - **The full brain:** one press gives Wingman a complete AI, Google's open Gemma 4 model, so it can answer almost anything in its own words. It is a free download of 3 to 5 GB, depending on your PC. It runs only on your PC, uses your graphics card, sleeps while you play, and sends nothing. Checked answers still come first. What the AI writes is marked, and you can report a bad answer.
+- **Updates by itself:** RigWingman fetches a new version while you are not playing, checks it, and installs it when you close the app. One switch turns this off.
 - **Update everything from RigWingman:** itself, Windows, drivers and your programs. You no longer need the website for a new version. Each download is checked against its fingerprint before it runs.
 - **Camera and microphone check:** sees every camera, microphone and sound part, and tells you if one is off, blocked by Windows, broken or has an old driver.
 - **Every part that fits:** graphics cards, processors, memory, storage and power supplies that work with your PC, by brand, price, speed or value. It also tries every pair and shows the ones worth your money.
@@ -20,6 +21,7 @@
 - **Looks:** 28 new backgrounds, 70 new avatars in seven groups, and a designer to draw your own background.
 - **On the website:** Learn to code, Linux, Tor, and What fits my PC. It also works as an app on Android and iPhone.
 - **Search by meaning:** press Ctrl+K and say what you want, such as "back up my minecraft world". It works offline.
+- **Harder to attack:** the AI model is checked again at every start, every sentence it writes is checked before you see it, and uninstalling can no longer be tricked into deleting other files.
 - **Smaller download,** and RigWingman's own updates are locked while they are checked.
 - **Fixed:** Copy picture on share cards did nothing in 8.0 and 8.1.
 

@@ -52,10 +52,21 @@ const facts = (r, live, short) => { const g = r.gpu, c = r.cpu, m = r.ram, s = (
   r.system.laptop ? 'A laptop.' : 'A desktop PC.', g ? `Graphics card ${short(g.name)}${g.vramGB ? ` with ${g.vramGB} GB` : ''}.` : '', `Processor ${short(c.name)}, ${c.cores} cores.`, `${m.totalGB} GB ${m.kind || ''} memory${s && s.running ? ` at ${s.running} MT/s${slow ? `, but rated for ${slow.rated}, so XMP or EXPO is off` : ''}` : ''}.`, r.disks.length ? `Drives: ${r.disks.slice(0, 4).map((d) => `${d.sizeGB >= 900 ? (d.sizeGB / 1000).toFixed(0) + ' TB' : Math.round(d.sizeGB) + ' GB'} ${d.type || ''}`.trim()).join(', ')}.` : '', r.volumes.length ? `Free space: ${r.volumes.slice(0, 3).map((v) => `${v.id} ${Math.round(v.freeGB)} of ${Math.round(v.sizeGB)} GB`).join(', ')}.` : '',
   r.board.model ? `Motherboard ${r.board.model}.` : '', r.system.os ? `${String(r.system.os).replace(/^Microsoft /, '')}.` : '', r.nativeRes ? `Screen ${r.nativeRes}.` : '', live && live.cpuTemp != null ? `Right now the processor is at ${Math.round(live.cpuTemp)} C${live.gpuTemp != null ? ` and the graphics card at ${Math.round(live.gpuTemp)} C` : ''}, which is ${live.cpuTemp >= 90 || live.gpuTemp >= 87 ? 'too hot' : 'normal and not a problem'}.` : ''].filter(Boolean).join(' '); };
 
+// What someone typed becomes one plain line, so it cannot pose as notes, rules or the model's own signs.
+const quote = (t) => String(t || '').slice(0, 400).replace(/<\/?[|]?[\w ]{0,30}[|]?>/g, ' ').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f]+/g, ' ').replace(/\s+/g, ' ').trim();
+// The brain may name only sites that our own checked answers name. Any other address is taken out.
+let sites = null; const known = (d) => { sites ||= new Set(Object.values(KNOW).flatMap((k) => (k.a.match(/\b[\w-]+(?:\.[\w-]+)+\b/g) || []).map((x) => x.toLowerCase()))); d = d.toLowerCase().replace(/^www\./, ''); return sites.has(d); };
+const clean = (t) => t.replace(/\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|gg|xyz|ru|cn|top|info|app|dev|co|me|site|online|shop|link|example|tk|biz)\b(?:\/[^\s)]*)?/gi, (m) => (known(m.split('/')[0]) ? m : '(a site I cannot vouch for)'));
 // One question with the full brain: is the ready answer right? If so it is shown as it is. If not, the brain writes one from the notes.
-async function think({ text, ready, about, ranked, pc, before, ask, bit, math }) {
-  const draft = plain(ready); if (!ready.lost && draft && (await ask(judge({ question: text, draft, about }), { short: true })).trim() === 'yes') return { ready: true };
+const flat = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' '), LINES = RULES.split('\n').map(flat).filter((x) => x.length > 45).map((x) => x.trim().slice(0, 45));
+const leaks = (t) => { const x = flat(t); return LINES.some((l) => x.includes(l)); }, bad = (t) => unsafe(t) || leaks(t);
+// Shows the answer one whole sentence at a time, and only after that sentence passed the same check as the finished answer.
+function gate(bit, halt) { let all = '', shown = 0, shut = false; return { push(b) { if (shut) return; all += b; const at = Math.max(...['. ', '! ', '? ', '\n'].map((x) => all.lastIndexOf(x))) + 1; if (at <= shown) return; if (bad(tidy(all.slice(0, at)))) { shut = true; halt(); return; } const t = clean(tidy(all.slice(0, at))); bit(t, true); shown = at; }, shut: () => shut }; }
+async function think({ text: said, ready, about, ranked, pc, before, ask, bit, math, halt = () => {} }) {
+  const text = quote(said), draft = plain(ready); if (!ready.lost && draft && (await ask(judge({ question: text, draft, about }), { short: true })).trim() === 'yes') return { ready: true };
   const n = notes(ranked); if (math && !ready.lost) n.unshift('Worked out for this PC: ' + clip(draft, 420));
-  const out = tidy(await ask(write({ pc, notes: n, question: text, before }), { bit })); return !out || unsafe(out) ? { ready: true } : { text: out };
+  const g = gate(bit || (() => {}), halt), out = clean(tidy(await ask(write({ pc, notes: n, question: text, before }), { bit: g.push }))); return !out || g.shut() || bad(out) ? { ready: true, threw: true } : { text: out };
 }
-Object.assign(module.exports, { unsafe, facts, think });
+// A thrown-away answer falls back to the ready one only if that one was close to the question.
+const fits = (ready, ranked) => !ready.lost && ranked[0] && ranked[0][1] >= .8;
+Object.assign(module.exports, { fits, unsafe, facts, think, quote, clean, leaks, gate });

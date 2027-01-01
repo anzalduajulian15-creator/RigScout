@@ -4,7 +4,10 @@ import { createRequire, syncBuiltinESMExports } from 'node:module'; import { Eve
 const cp = createRequire(import.meta.url)('node:child_process'), no = () => { throw new Error('Not allowed here'); };
 // The engine wants to try its files in a second process first. This process is that second process, so the trial is answered with yes.
 cp.fork = () => { const c = new EventEmitter(), say = (type) => setImmediate(() => c.emit('message', { type })); c.exitCode = null; c.kill = () => true; c.send = (m) => { if (m.type === 'start') say('loaded'); else if (m.type === 'test') say('done'); else if (m.type === 'exit') { c.exitCode = 0; setImmediate(() => c.emit('exit', 0)); } return true; }; say('ready'); return c; };
-for (const k of ['exec', 'execFile', 'spawn', 'spawnSync', 'execSync', 'execFileSync']) cp[k] = no; syncBuiltinESMExports(); globalThis.fetch = no;
+for (const k of ['exec', 'execFile', 'spawn', 'spawnSync', 'execSync', 'execFileSync']) cp[k] = no; 
+// No way out to the internet either. The model never asks for it, and a broken model file could not use it.
+const need = createRequire(import.meta.url); need('node:net').Socket.prototype.connect = no; need('node:net').Server.prototype.listen = no; need('node:dgram').createSocket = no; for (const m of ['http', 'https']) { need('node:' + m).request = no; need('node:' + m).get = no; } need('node:http2').connect = no; need('node:dns').lookup = no;
+syncBuiltinESMExports(); globalThis.fetch = no; globalThis.WebSocket = no;
 const port = process.parentPort || { on: (_e, f) => process.on('message', (data) => f({ data })), postMessage: (m) => process.send(m) }, tell = (m) => port.postMessage(m);
 let L = null, model = null, context = null, session = null, base = null, yesno = null, stop = null, line = Promise.resolve();
 

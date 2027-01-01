@@ -38,7 +38,8 @@ else {
 }
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
-app.on('before-quit', () => { quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (fans) fans.stop(); if (care) care.stop(); if (talk) talk.close(); if (disc) disc.stop(); if (stream) stream.stop(); if (tv) tv.stop(); if (sensorProc) sensorProc.kill(); });
+let ending = false; // Windows itself is shutting down, which is no time for an installer
+app.on('before-quit', () => { if (!quitting && !ending && updates) { try { updates.onClose(); } catch (e) { console.error(e.message); } } quitting = true; if (!DEMO) save('history.json', history); if (lib) lib.stop(); if (vpn) vpn.stop(); if (fans) fans.stop(); if (care) care.stop(); if (talk) talk.close(); if (disc) disc.stop(); if (stream) stream.stop(); if (tv) tv.stop(); if (sensorProc) sensorProc.kill(); });
 
 function start() {
   steamCache = load('steam.json', {}); prefs = load('prefs.json', {}); history = DEMO ? require('./lib/demo').history : load('history.json', []);
@@ -53,7 +54,8 @@ function start() {
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
   talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', reach: () => reach, again: () => joinIn(), onSignal: (from, m) => stream.got(from, m), mayUse: (...a) => journey.mayUse(...a), owns: (id) => !!prizes && prizes.owns(id), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
   journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', owns: (id) => !!prizes && prizes.owns(id), talk: () => talk.counts(), claim: (...a) => talk.claim(...a), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
-  updates = require('./updates')({ app, PS, psArgs, DEMO, REPO, get, grab: grabFile, send, store: !!process.windowsStore, quit: () => app.quit() });
+  updates = require('./updates')({ app, PS, psArgs, DEMO, REPO, get, grab: grabFile, send, store: !!process.windowsStore, quit: () => app.quit(), prefs, savePrefs, calm: () => !(lib && lib.now()) });
+  if (!DEMO && !SELF_TEST && process.env.RIGSCOUT_TEST !== '1') { setTimeout(() => updates.quiet(), 90000); setInterval(() => updates.quiet(), 4 * 36e5); }
   saves = require('./saves')({ prefs, savePrefs, DEMO, cloud: cloudFolders, pickFolder: async (title) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0]; }, openPath: async (p) => { const e = await shell.openPath(p); if (e) throw new Error(e); return true; },
     roots: () => ({ home: app.getPath('home'), docs: app.getPath('documents'), roaming: app.getPath('appData'), local: process.env.LOCALAPPDATA || null, low: process.env.LOCALAPPDATA ? path.join(path.dirname(process.env.LOCALAPPDATA), 'LocalLow') : null }) });
   homes = require('./homes')({ prefs, savePrefs, DEMO });
@@ -83,6 +85,7 @@ function start() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.on('will-attach-webview', (e) => e.preventDefault());
   win.once('ready-to-show', () => { if (!(process.argv.includes('--hidden') && sh.settings().tray)) win.show(); });
+  win.on('query-session-end', () => { ending = true; }); win.on('session-end', () => { ending = true; });
   win.on('close', (e) => { if (sh.settings().tray && !quitting) { e.preventDefault(); win.hide(); } });
   for (const e of ['focus', 'blur', 'show', 'hide', 'minimize', 'restore']) win.on(e, () => setTimeout(pace, 50));
   win.on('closed', () => { win = null; sh.closeOverlay(); });
@@ -384,7 +387,7 @@ on('watch', (name, max) => {
 });
 on('update', () => updates.check());
 on('updates', () => updates.view()); on('updates-look', () => updates.look()); on('updates-install', (ids) => updates.install(ids)); on('updates-apps', () => updates.lookApps()); on('updates-app', (id) => updates.updateApp(id)); on('updates-media', () => updates.media());
-on('update-get', () => updates.download()); on('update-now', () => updates.install2());
+on('update-auto', (v) => updates.setAuto(v === true)); on('update-get', () => updates.download()); on('update-now', () => updates.install2());
 on('saves', () => saves.view()); on('saves-folder', (id) => saves.folder(id == null ? null : String(id))); on('saves-auto', (yes) => saves.auto(!!yes)); on('saves-copy', (id) => saves.backup(id == null ? null : String(id))); on('saves-back', (id, when) => saves.restore(id, when)); on('saves-open', () => saves.open());
 on('prizes', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); prizes.check(); } return prizes.view(); }); on('prize-buy', (id) => prizes.buy(id)); on('quests', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); prizes.check(); } return prizes.quests(); });
 on('homes', () => homes.view()); on('home-save', (k, x) => homes.save(String(k), x));
@@ -423,7 +426,7 @@ const sample = { has: false, on: false, name: 'Gemma 4 E4B', maker: 'Google', li
 on('ask-new', () => { wingman().clear(); if (!DEMO && brain().ready()) brain().wake().catch(() => {}); return wingman().hello(); });
 on('ask-say', async (t) => {
   if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); const w = wingman(); let r = null;
-  if (!DEMO && brain().ready()) { try { r = await w.deep(t, (x, o) => brain().ask(x, o), (bit) => send('ask-bit', bit)); } catch (e) { console.error('brain:', e.message); } }
+  if (!DEMO && brain().ready()) { try { r = await w.deep(t, (x, o) => brain().ask(x, o), (text) => send('ask-bit', text), () => brain().hush()); } catch (e) { console.error('brain:', e.message); } }
   r ||= await w.reply(t); if (r.won) worked9(...r.won); return r;
 });
 on('ask-stop', () => { if (!DEMO) brain().hush(); return true; });
@@ -560,7 +563,7 @@ on('friends-remove', (k) => friends.remove(k));
 on('friends-message', (k) => friends.message(k));
 
 // ---- Community, achievements and news ----
-for (const [ch, fn] of Object.entries({ tickets: 'tickets', 'ticket-open': 'ticketOpen', 'ticket-read': 'ticketRead', 'ticket-reply': 'ticketReply', 'ticket-team': 'ticketTeam', builds: 'builds', 'build-save': 'buildSave', 'build-drop': 'buildDrop', status: 'look', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', find: 'find', ideas: 'ideas', 'my-code': 'myCode', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct', 'mod-pause': 'modPause', 'mod-history': 'modHistory', keyboard: 'keyboard', shield: 'shield', vanish: 'vanish', support: 'checkSupport', 'discord-off': 'unlinkDiscord', 'discord-show': 'showOnDiscord' })) on('c-' + ch, (...a) => talk[fn](...a));
+for (const [ch, fn] of Object.entries({ tickets: 'tickets', 'ticket-open': 'ticketOpen', 'ticket-read': 'ticketRead', 'ticket-reply': 'ticketReply', 'ticket-team': 'ticketTeam', owner: 'ownerLook', builds: 'builds', 'build-save': 'buildSave', 'build-drop': 'buildDrop', status: 'look', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', find: 'find', ideas: 'ideas', 'my-code': 'myCode', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct', 'mod-pause': 'modPause', 'mod-history': 'modHistory', keyboard: 'keyboard', shield: 'shield', vanish: 'vanish', support: 'checkSupport', 'discord-off': 'unlinkDiscord', 'discord-show': 'showOnDiscord' })) on('c-' + ch, (...a) => talk[fn](...a));
 on('c-export', async () => { const d = await talk.exportMe(); return saveAs('My RigWingman data.json', 'json', 'Data', JSON.stringify(d, null, 2)); });
 on('journey', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); journey.check(); if (process.env.RIGSCOUT_TEST !== '1') journey.look().catch(() => {}); } return journey.view({ ...((await Promise.resolve(talk.stats()).catch(() => null)) || {}), supporter: talk.supporter() }); });
 on('journey-set', (key, name) => journey.set(String(key), name));
