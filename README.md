@@ -1,6 +1,6 @@
 # RigWingman
 
-**[Visit the website](https://anzalduajulian15-creator.github.io/RigScout/)**
+**[Visit the website](https://rigwingman.com/)**
 
 A free Windows app that scans your gaming PC and explains it in plain English: what is inside, how healthy it is, what is holding it back, and what is worth buying.
 
@@ -16,6 +16,8 @@ Windows may warn about an unknown publisher because the installer is not code-si
 |---|---|
 | Overview | A realistic liquid-cooled PC showing your live readings, with the status of every part, a list of things to fix, and your bottleneck |
 | Library | Every installed game from Steam, Xbox, Epic, GOG, Ubisoft, EA, Battle.net and Riot, with its own background, a Play button, the best settings for your PC, your results and saved sessions, plus a gamer card to share |
+| Top games | The most played games on Steam, live, and the lists PlayStation, Xbox and Nintendo publish. Opens on the platform you play most |
+| Mods | Switch Minecraft mods on and off, find and update them on Modrinth, and back up your worlds. Links to the right places for other games |
 | Clips | Recordings that Windows, NVIDIA and AMD saved, in one place to watch, copy or delete |
 | Friends | Steam and Xbox friends in one list: who is online, what they are playing and on what |
 | News | Headlines for each platform, opened on the site that wrote them |
@@ -24,7 +26,8 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Community | Optional: a profile, a chat keyboard you set up yourself, 40 emotes, channels, a leaderboard, and private messages only the two of you can read. You must be 13 or older |
 | Security | Virus scans using the Microsoft Defender engine built into Windows, a check of your protection, a look at programs that start by themselves, and a list of every address RigWingman contacted |
 | Performance | Performance, Balanced and Economy modes, and a small overclock for NVIDIA cards (beta) |
-| Fix it | Step-by-step help for every problem found, plus a helper for nine common complaints, an explanation of why a game crashed, seven one-press Windows repairs, a check of whether Steam, Epic or Discord is down, and a way to ask a person |
+| Fans | Quiet, balanced, cool, one speed or your own curve for each fan (beta). Never below 30%, and full speed when a part is hot |
+| Fix it | Say what is wrong in your own words and get fixes in order, even without internet. Also step-by-step help for every problem found, plus a helper for nine common complaints, an explanation of why a game crashed, seven one-press Windows repairs, a check of whether Steam, Epic or Discord is down, and a way to ask a person |
 | Temps | Your real frame rate, average and slowest 1% in any game, live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
 | Internet | A verdict on whether your connection is good enough for gaming, what is causing lag, and your ping to game regions around the world |
 | VPN | Turn Cloudflare WARP or a VPN saved in Windows on and off, with live stats and a verdict on gaming with it on |
@@ -34,7 +37,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Deals | Recent PC part sales, plus a price watch that notifies you |
 | Tune-up | Startup apps, power plan, temporary files, and shortcuts to 14 Windows tools |
 | Speed test | Processor, graphics and drive scores to compare before and after a change |
-| Settings | Five themes, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), running in the background, and your own backgrounds |
+| Settings | Five themes, 32 backgrounds plus 12 dark ones for adults, shading, corners and text size, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), running in the background, and your own backgrounds |
 | Community | 31 communities, a question of the day, videos and shorts from YouTube and Twitch, private locked messages, profiles with 157 avatars, and streams straight to friends |
 | TV mode | Plug in a TV and RigWingman offers to fill it, sets the screen for your game and puts it back after. Works with a controller, with a keyboard on screen |
 
@@ -49,6 +52,10 @@ Windows may warn about an unknown publisher because the installer is not code-si
 ![The community home with a daily question and new videos](docs/community.png)
 
 ![Live frame rate above temperatures](docs/live.png)
+
+![Fans with a curve you draw yourself](docs/fans.png)
+
+![Minecraft mods with switches and a search](docs/mods.png)
 
 ![Every part marked keep it, free fix or worth buying](docs/parts.png)
 
