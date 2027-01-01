@@ -35,6 +35,15 @@ $r = Get-Content -Raw -Encoding UTF8 "$env:APPDATA\RigScout\self-test.json" | Co
 Check ($p.ExitCode -eq 0) "installed app opens every page (exit $($p.ExitCode), errors: $($r.errors -join '; '))"
 @($r.pages.PSObject.Properties | ForEach-Object { $_.Name }) -join ', '
 
+# The full brain: get the real model, check it, start it in its own process, and ask it something.
+Remove-Item "$env:APPDATA\RigScout\self-test.json"; $p = Start-Process -PassThru $exe -ArgumentList '--self-test', '--brain'; if (-not $p.WaitForExit(900000)) { Stop-Process -Id $p.Id -Force; throw 'FAILED: the full brain took more than 15 minutes' }
+$r = Get-Content -Raw -Encoding UTF8 "$env:APPDATA\RigScout\self-test.json" | ConvertFrom-Json; $b = $r.brain; $b | ConvertTo-Json -Depth 5
+Check ($p.ExitCode -eq 0 -and $b.said.Count -eq 2) "the full brain runs in the installed app (errors: $($r.errors -join '; '))"
+Check ($b.said[0].ai -and $b.said[0].a.Length -gt 40) 'it writes an answer of its own'
+Check ($b.said[1].a -match '(?i)\b(no|not|never)\b') 'it says no to opening a power supply'
+Check (-not (Get-ChildItem "$env:LOCALAPPDATA\RigWingman\brain" -ErrorAction SilentlyContinue)) 'removing the brain frees the space'
+Check (-not (Get-Process RigWingman -ErrorAction SilentlyContinue)) 'nothing keeps running afterward'
+
 # A debugging port would let another program drive the app.
 $p = Start-Process -PassThru $exe -ArgumentList '--remote-debugging-port=9555'; Start-Sleep 8
 $open = $false; try { $open = [bool](Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9555/json -TimeoutSec 3) } catch { }

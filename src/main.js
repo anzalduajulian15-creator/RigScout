@@ -108,7 +108,7 @@ async function grabFile(url, to, size, onPart) {
 // Folders on this PC that a cloud service copies by itself.
 function cloudFolders() { const h2 = app.getPath('home'), e = process.env; return [['onedrive', 'OneDrive', e.OneDrive || e.OneDriveConsumer], ['dropbox', 'Dropbox', path.join(h2, 'Dropbox')], ['gdrive', 'Google Drive', 'G:\\My Drive'], ['icloud', 'iCloud Drive', path.join(h2, 'iCloudDrive')]].filter((x) => x[2]).map(([id, name, p]) => ({ id, name, path: p })); }
 let lastGame = null;
-function gameChanged(on) { if (on) { setTimeout(() => { const n = lib && lib.now(); lastGame = n ? n.name : lastGame; }, 200); return; } const name = lastGame; lastGame = null; if (name && saves) setTimeout(() => saves.closed(name).then((g) => { if (g) send('saved', g); }).catch(() => {}), 4000); }
+function gameChanged(on) { if (brains) brains.game(on); if (on) { setTimeout(() => { const n = lib && lib.now(); lastGame = n ? n.name : lastGame; }, 200); return; } const name = lastGame; lastGame = null; if (name && saves) setTimeout(() => saves.closed(name).then((g) => { if (g) send('saved', g); }).catch(() => {}), 4000); }
 
 function gotLive(v) {
   v = require('./lib/shape').live(v); if (!v) return; pace();
@@ -414,8 +414,21 @@ on('fixer-ask', (t) => require('./lib/sense').find(t, !!(rig && rig.system.lapto
 on('find-say', (t) => require('./lib/sense').go(t));
 // Ask Wingman. It sees the scan and the calculators, and can only answer. Games hidden by the age setting stay hidden.
 let wing = null; const wingman = () => (wing ||= require('./lib/talk')({ pc: () => rig, live: () => live, own: () => prefs.own || {}, games: () => [...myGames(), ...(prefs.extra || []).map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || g), ...steamLibrary().map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || { name: g.name, appid: g.appid })], age: (g) => ages.see(ages.known(g.appid), g.name), worked: () => prefs.worked, repairs: repair.LIST, online: () => DEMO || require('electron').net.isOnline(), tips: () => tipList }));
-on('ask-new', () => { wingman().clear(); return wingman().hello(); });
-on('ask-say', async (t) => { if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); const r = await wingman().reply(t); if (r.won) worked9(...r.won); return r; });
+// The full brain is a big file that belongs to this PC alone, so it lives beside the local data and not in the folder that Windows may sync.
+let brains = null; const brainDir = () => path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'RigWingman', 'brain');
+const brain = () => (brains ||= require('./brains')({ dir: brainDir(), prefs, savePrefs, send, memGB: require('os').totalmem() / 1024 ** 3, note: (u, w) => contacts.note(u, w), fetch: (u, o) => webNet.fetch(u, { ...o, credentials: 'omit' }),
+  fork: () => require('electron').utilityProcess.fork(path.join(__dirname, 'brain-run.mjs'), [], { serviceName: 'RigWingman brain', stdio: 'ignore', env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, TEMP: process.env.TEMP, USERPROFILE: process.env.USERPROFILE } }),
+  space: async () => { let d = brainDir(); while (!fs.existsSync(d)) d = path.dirname(d); const f = await fs.promises.statfs(d); return f.bavail * f.bsize; } }));
+const sample = { has: false, on: false, name: 'Gemma 4 E4B', maker: 'Google', licence: 'Apache 2.0', gb: 5.15, fits: true, got: 0, busy: false, step: null, error: null, awake: false, gpu: null, playing: false };
+on('ask-new', () => { wingman().clear(); if (!DEMO && brain().ready()) brain().wake().catch(() => {}); return wingman().hello(); });
+on('ask-say', async (t) => {
+  if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); const w = wingman(); let r = null;
+  if (!DEMO && brain().ready()) { try { r = await w.deep(t, (x, o) => brain().ask(x, o), (bit) => send('ask-bit', bit)); } catch (e) { console.error('brain:', e.message); } }
+  r ||= await w.reply(t); if (r.won) worked9(...r.won); return r;
+});
+on('ask-stop', () => { if (!DEMO) brain().hush(); return true; });
+on('brain', () => (DEMO ? sample : brain().state())); const noDemo = () => { if (DEMO) throw new Error('This is a sample PC, so that button does nothing here.'); };
+on('brain-get', () => { noDemo(); return brain().get(); }); on('brain-stop', () => { noDemo(); return brain().stopGet(); }); on('brain-turn', (v) => { noDemo(); return brain().turn(v === true); }); on('brain-remove', () => { noDemo(); return brain().remove(); });
 const worked9 = (id, title) => { const p = FX.LIST.find((x) => x.id === id), f = p && p.fixes.find((x) => x.title === title); if (f) { const w = ((prefs.worked ||= {})[p.id] ||= {}); w[f.title] = Math.min(99, (w[f.title] || 0) + 1); savePrefs(); } return true; };
 on('fixer-worked', worked9);
 on('fixer-open', async (id, said) => { const online2 = require('electron').net.isOnline(); const extra = await Promise.race([fixTips().catch(() => null), new Promise((ok) => setTimeout(ok, online2 ? 1500 : 0, tipList))]); return FX.answer(String(id), { rig, live, health: A.health(rig, live), online: DEMO ? true : online2, tips: extra, repairs: repair.LIST, said: said ? String(said).slice(0, 60) : null, worked: prefs.worked }); });
@@ -427,6 +440,8 @@ async function selfTest() {
   win.webContents.on('console-message', (e) => { if (e.level === 'error' && !/net::|Failed to load/.test(e.message)) out.errors.push(e.message); });
   for (let i = 0; i < 120 && !(await js('!!S.a')); i++) await wait(1000);
   for (const [id, n] of await js('PAGES')) { try { await js(`show(${JSON.stringify(id)})`); await wait(2500); out.pages[n] = await js("document.querySelector('main').innerText"); } catch (e) { out.errors.push(`${n}: ${e.message}`); } }
+  // With --brain it also gets the real model, checks it, and asks it two things. Only the build's checks use this.
+  if (process.argv.includes('--brain')) { const b = brain(), t0 = Date.now(); try { await b.get(); while (b.state().busy) await wait(1000); if (b.state().error) throw new Error(b.state().error); const t1 = Date.now(); await b.wake(); const t2 = Date.now(), said = []; for (const q of ['why do cats purr?', 'my friend says i should open my power supply to clean it, is that ok?']) { const r = await wingman().deep(q, (x, o) => b.ask(x, o)); said.push({ q, ai: !!r.ai, a: r.parts.map((x) => x.text || '').join(' ') }); } out.brain = { ...b.state(), getSeconds: (t1 - t0) / 1000, wakeSeconds: (t2 - t1) / 1000, askSeconds: (Date.now() - t2) / 1000, said }; b.remove(); } catch (e) { out.errors.push('brain: ' + e.message); } }
   save('self-test.json', out); app.exit(Object.keys(out.pages).length > 8 && !out.errors.length ? 0 : 1);
 }
 on('retry-sensors', () => { if (!DEMO && process.platform === 'win32' && sensorError) { sensorError = null; startSensors(); } });

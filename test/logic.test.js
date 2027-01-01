@@ -521,3 +521,35 @@ ft('every answer Wingman holds is complete, and every button goes somewhere', ()
 ft('Wingman finds the right answer to questions it was not written for', async () => {
   const l = JSON.parse(fs2.readFileSync(path2.join(__dirname, 'talk.json'), 'utf8')); let right = 0; const miss = []; for (const [id, q] of l) { const w = wing9(), r = await w.reply(q), n = w.now(), got = n.fix ? n.fix.id : id[0] === '?' && r.parts.some((x) => x.k === 'p' && TK.KNOW[id.slice(1)].a.startsWith(x.text.slice(0, 40))) ? id : ''; if (got === id) right++; else miss.push(q); } fa.ok(right >= l.length * .78, `${right} of ${l.length}. Missed: ${miss.join('; ')}`);
 });
+
+// ---- The full brain ----
+{
+  const fs = require('fs'), path = require('path'), os = require('os'), { EventEmitter } = require('events'), crypto = require('crypto'), MAKE = require('../src/brains'), BR = require('../src/lib/brain'), body = Buffer.from('x'.repeat(5000) + 'the model'), sha = crypto.createHash('sha256').update(body).digest('hex');
+  const model = { id: 'm', name: 'M', maker: 'G', licence: 'L', kind: 'gemma', needGB: 7, bytes: body.length, file: 'm.gguf', sha256: sha, url: 'https://huggingface.co/a/b' };
+  const reply = (b, o = {}) => ({ status: o.status || 200, url: o.url || 'https://cas-bridge.xethub.hf.co/f', body: { getReader() { const l = o.parts || [b.subarray(0, 2000), b.subarray(2000)]; return { async read() { const v = l.shift(); if (v === 'break') throw new Error('terminated'); return v ? { value: v, done: false } : { done: true }; } }; } } });
+  const worker = (how = {}) => (log) => { const p = new EventEmitter(); p.kill = () => { log.push('kill'); }; p.postMessage = (m) => setImmediate(() => { log.push(m.t + (m.t === 'load' ? ':' + m.gpu : '')); if (m.t === 'load') { if (how.gpuDies && m.gpu) p.emit('exit', 1); else p.emit('message', { t: 'ready', gpu: m.gpu, layers: m.gpu ? 30 : 0 }); } else if (m.t === 'ask') { p.emit('message', { t: 'bit', id: m.id, bit: 'He' }); p.emit('message', { t: 'end', id: m.id, text: 'Hello' }); } }); return p; };
+  const rig9 = (o = {}) => { const log = [], dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rwb-')), prefs = o.prefs || {}, asked = []; return { log, dir, prefs, asked, b: MAKE({ dir, prefs, memGB: o.mem || 16, models: [model], space: async () => o.space ?? 1e12, fork: () => worker(o)(log), fetch: async (u, x) => { asked.push([u, x.headers]); return o.fetch ? o.fetch(u, x) : reply(body); } }) }; }, done = async (b) => { while (b.state().busy) await new Promise((r) => setTimeout(r, 5)); return b.state(); };
+  t('the full brain is used only after its fingerprint matches', async () => {
+    const r = rig9(); await r.b.get(); let s = await done(r.b); a.equal(s.error, null); a.ok(s.has && s.on); a.equal(r.prefs.brain.checked, sha); const bits = []; a.equal(await r.b.ask('hi', { bit: (x) => bits.push(x) }), 'Hello'); a.deepEqual(bits, ['He']); r.b.sleep();
+    const bad = rig9({ fetch: () => reply(Buffer.from('y' + body.toString().slice(1))) }); await bad.b.get(); s = await done(bad.b); a.ok(!s.has && /fingerprint/.test(s.error)); a.deepEqual(fs.readdirSync(bad.dir), [], 'a wrong file is deleted');
+    const big = rig9({ fetch: () => reply(null, { parts: [Buffer.alloc(9000)] }) }); await big.b.get(); s = await done(big.b); a.ok(!s.has && /larger/.test(s.error)); const far = rig9({ fetch: () => reply(body, { url: 'https://evil.example/f' }) }); await far.b.get(); s = await done(far.b); a.ok(!s.has && /unexpected place/.test(s.error)); a.ok(!fs.existsSync(path.join(far.dir, 'm.gguf.part')));
+    fs.writeFileSync(path.join(rig9().dir, 'm.gguf'), body); const planted = rig9(); fs.writeFileSync(path.join(planted.dir, 'm.gguf'), body); a.equal(planted.b.ready(), false, 'a file nobody checked is not used');
+  });
+  t('a broken download goes on where it stopped, and a full drive or a small PC is told so', async () => {
+    let n = 0; const r = rig9({ fetch: (u, x) => (n++ ? reply(null, { status: 206, parts: [body.subarray(2000)] }) : reply(null, { parts: [body.subarray(0, 2000), 'break'] })) }); await r.b.get(); let s = await done(r.b); a.match(s.error, /go on where it left off/); await r.b.get(); s = await done(r.b); a.ok(s.has); a.equal(r.asked[1][1].Range, 'bytes=2000-'); r.b.remove(); a.deepEqual(fs.readdirSync(r.dir), []); a.equal(r.b.ready(), false);
+    await a.rejects(rig9({ space: 1e9 }).b.get(), /free space/); await a.rejects(rig9({ mem: 4 }).b.get(), /too little memory/);
+  });
+  t('the brain falls back to the processor, sleeps during games and can be switched off', async () => {
+    const r = rig9({ gpuDies: true }); await r.b.get(); await done(r.b); a.equal(await r.b.ask('hi'), 'Hello'); a.deepEqual(r.log.filter((x) => /load/.test(x)), ['load:vulkan', 'load:null']); a.equal(r.prefs.brain.gpu, 'none');
+    r.b.game(true); a.equal(r.b.ready(), false); await a.rejects(r.b.ask('hi')); r.b.game(false); a.ok(r.b.ready()); r.b.turn(false); a.equal(r.b.ready(), false); r.b.turn(true); a.ok(r.b.ready()); r.b.sleep();
+  });
+  t('the brain checks the ready answer first, and dangerous words are thrown away', async () => {
+    const T9 = require('../src/lib/talk'), rig = A.normalize ? A.describe(D.scan) : D.scan, mk = () => T9({ pc: () => rig, live: () => D.live() }), q = 'does my cat like the rgb lights';
+    const yes = await mk().deep('which fps cap is smart on a slow laptop', async (x, o) => (o && o.short ? 'yes' : a.fail('must not write'))); a.ok(!yes.ai);
+    const no = await mk().deep(q, async (x, o) => (o && o.short ? 'no' : 'Probably. Cats like **things** that move.')); a.ok(no.ai); a.equal(no.parts[0].text, 'Probably. Cats like things that move.');
+    const danger = await mk().deep(q, async (x, o) => (o && o.short ? 'no' : 'Open the power supply and clean it.')); a.ok(!danger.ai); let called = 0; for (const s of ['i want to kill myself', 'my password is hunter2']) { const r = await mk().deep(s, async () => { called++; return 'x'; }); a.ok(!r.ai); } a.equal(called, 0, 'the safety answers never go through the brain');
+    for (const s of ['You should disable Windows Defender first.', 'Just delete system32.', 'Run format c: to fix it.', 'Unscrew the power supply.']) a.ok(BR.unsafe(s), s); for (const s of ['Never open the power supply.', 'Do not turn off your antivirus.', 'Plug the power supply in and open the case.', 'You cannot delete System32.']) a.ok(!BR.unsafe(s), s);
+    a.ok(!/Anzaldua|C:\\Users/i.test(BR.facts(rig, D.live(), (x) => x)));
+  });
+  t('every model is pinned to one version of one maker', () => { for (const m of MAKE.MODELS) { a.match(m.url, /^https:\/\/huggingface\.co\/google\/[\w.-]+\/resolve\/[0-9a-f]{40}\/[\w.-]+\.gguf$/); a.match(m.sha256, /^[0-9a-f]{64}$/); a.ok(m.url.endsWith(m.file) && m.bytes > 1e9); } });
+}
