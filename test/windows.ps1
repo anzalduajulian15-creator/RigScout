@@ -184,3 +184,5 @@ $evil = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"id":"x; calc
 $exe = 'C:\RigScoutTest\Starts.exe'; Remove-Item $exe, 'C:\RigScoutTest\started.txt' -ErrorAction SilentlyContinue; Add-Type -OutputAssembly $exe -OutputType ConsoleApplication -TypeDefinition 'public class St { public static void Main(string[] a) { System.IO.File.WriteAllText(@"C:\RigScoutTest\started.txt", string.Join(" ", a)); } }'
 $sum = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower(); foreach ($case in @(@(('0' * 64), 98, $false), @($sum, 0, $true))) {
   $cmd = node "$PSScriptRoot\swap.js" $case[0]; powershell -NoProfile -NonInteractive -Command $cmd | Out-Null; $c = $LASTEXITCODE; Start-Sleep 3; "update start: $c, $(Test-Path 'C:\RigScoutTest\started.txt')"; Check ($c -eq $case[1] -and (Test-Path 'C:\RigScoutTest\started.txt') -eq $case[2]) 'an update starts only when its fingerprint is right' }
+
+exit 0

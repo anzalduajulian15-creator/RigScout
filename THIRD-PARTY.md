@@ -12,6 +12,7 @@
 - Discord and Ko-fi are separate services with their own terms. RigWingman is not run or endorsed by either.
 - News: public feeds of the sites named beside each headline. RigWingman shows only the headline and a link.
 - Achievement rarity: public Steam global achievement figures.
+- The website film and its music were made for RigWingman with art/film. It shows the app's own sample PC.
 - Service names and colors identify the services. No logos are used.
 - Backgrounds were drawn for RigWingman with tools/scenes.js and tools/scenes-nine.js, animated stickers with tools/stickers.js, and the newer avatars with art/nine.js. None shows a real person or a known character. Typing sounds are made by code, not recorded.
 - Shared videos play in YouTube's and Twitch's own players, under their terms. Friend streams use Cloudflare's public STUN service to find a direct path. Keyboard lights use the open HID LampArray standard.
