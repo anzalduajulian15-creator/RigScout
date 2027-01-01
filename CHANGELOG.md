@@ -1,5 +1,13 @@
 # Changes
 
+## 8.0.0
+- **Tell it what is wrong, and it fixes it.** Type "no sound" or "my wifi is gone" in your own words. RigWingman looks at your PC and gives you several fixes in the right order. It covers 41 problems, and it all works without internet.
+- **One press repairs:** seven new ones, for stuck Windows updates, Bluetooth, printers, search, the taskbar, the Microsoft Store and devices. It tells you what it will do and asks once.
+- **Parts that fit:** open any part on Upgrades to see the exact replacement for your PC, what is faster and still fits, and what to check before you buy.
+- **Your account on the web:** sign in at rigwingman.com to talk to friends, read news, save PC builds and get help.
+- **Complaints and help:** send one from the app or the website and get an answer from a person in the same place.
+- **Safer website:** rigwingman.com refuses to run anyone else's code or to be copied into another page.
+
 ## 7.1.1
 - **The community is open.** Some PCs kept showing "The community opens soon" and never let you join. That is fixed.
 - **Clear answers when you are offline:** the community pages now say when they cannot be reached, keep trying, and open by themselves.

@@ -49,6 +49,8 @@ What you write stays yours. You allow RigWingman to store it and show it to the 
 | Channel messages | Signed-in players | 90 days |
 | Videos you share: the link, title, community and likes | Signed-in players | Until you remove them or delete your account |
 | Locked notes that connect two PCs for a stream | Only the friend they are for | 5 minutes |
+| Help tickets and complaints, and your PC's parts if you chose to send them | You and the RigWingman team | 1 year after the ticket is closed, or until you delete your account |
+| PC builds you save | Only you | Until you remove them or delete your account |
 | Removal requests, with the name and contact you gave | Moderators | 2 years after they are settled |
 | Private messages | Only you and your friend. They are locked on your PC before they are sent. The server can see who wrote to whom and when, but not the words | 180 days, or sooner if you set them to disappear |
 | Actions a moderator took, with the reason | Moderators | 2 years |
@@ -58,6 +60,12 @@ What you write stays yours. You allow RigWingman to store it and show it to the 
 Your birth month and year are checked on your PC and are not saved or sent. If you are under 18, the app asks the server to start your account with safer settings: hidden from search, and requests only from friends of friends. The server is not told or asked why. Warnings about tricks in private messages are worked out on your PC, and nobody is told about them. Your PC's parts, files, game folders and photos are never uploaded. Your own backgrounds, profile picture and gamer card photo stay on your PC. There are no ads, and nobody's data is sold. If you link Discord, Discord's own terms and privacy policy apply there, and RigWingman forgets the sign-in as soon as your username is confirmed. Payments happen on Ko-fi. RigWingman never sees your card. Supporter perks are for looks only.
 
 The service runs on [Supabase](https://supabase.com/privacy) in the United States. An email provider delivers your sign-in code. Like any online service, both see your internet address when you connect.
+
+## On the website
+
+You can use the same account at rigwingman.com. Your sign-in is kept in that browser tab, or in the browser if you ask to stay signed in. To read private messages there, you type your recovery code. It is used in the tab only, is never sent, and is forgotten when you close the page. The browser remembers your friends' public keys, so it can warn you if one changes. There are no trackers.
+
+What you type into Fix it in the app stays on your PC.
 
 ## Your choices
 You can ask for a copy, a correction or deletion wherever you live, and it is free. If something looks wrong, you can also complain to your local privacy office. The legal ground for keeping account data is running the community you joined, and keeping it safe. On your Profile page you can download everything stored about you, sign out everywhere, or delete your account. Deleting removes your profile, posts, messages, friends and achievements from the server right away. Backups kept by the hosting company, if any, expire on their own schedule.

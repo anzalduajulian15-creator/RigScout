@@ -43,7 +43,7 @@ const demo = process.argv.includes('--demo'), exe = process.argv.slice(2).find((
     if (demo && n === 'Chat') { await p.fill('.composer textarea', 'Hello <b>there</b> https://store.steampowered.com/app/620'); await p.press('.composer textarea', 'Enter'); await p.waitForTimeout(500); if (await p.$('.mbody b')) bad.push('chat text ran as code'); if (!(await p.$('.mbody .link'))) bad.push('a good link is not clickable'); await p.click('.mname >> nth=0'); await p.waitForSelector('.pcard'); await p.waitForTimeout(400); await p.screenshot({ path: path.join(out, 'player.png') }); await p.click('dialog >> text=Close'); }
     if (demo && n === 'Messages') { await p.click('.prmain >> nth=1'); await p.waitForSelector('.bub'); }
     if (n === 'Achievements') await p.waitForSelector('.aw, .awards', { timeout: 60000 }).catch(() => bad.push('achievements did not load'));
-    if (n === 'Fix it') { await p.click('.ask button >> nth=0'); await p.waitForTimeout(500); }
+    if (n === 'Fix it') { await p.fill('.fxask input', 'no sound in my headset'); await p.click('.fxask button'); await p.waitForSelector('#fxres'); await p.waitForTimeout(500); }
     if (n === 'Internet') { await p.click('text=Test my internet'); await p.waitForSelector('text=Ping by game region', { timeout: 120000 }).catch(() => bad.push('internet test did not finish')); await p.waitForTimeout(3000); }
     if (n === 'Temps') { await p.click('button:text-is("Show")'); await p.waitForTimeout(2500); }
     if (n === 'Can I run it' && !demo) await p.waitForTimeout(12000);

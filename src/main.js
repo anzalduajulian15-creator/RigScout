@@ -260,7 +260,7 @@ const on = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFram
 on('scan', async () => { rig = applyOverride(A.describe(await scan())); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
-  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0), parts: everyPart(rig, live, r, A.upgrades(rig, r, +budget || 0), prefs.own, hottest()), driver: driverCheck(rig.gpu) };
+  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0), parts: everyPart(rig, live, r, A.upgrades(rig, r, +budget || 0), prefs.own, hottest()), driver: driverCheck(rig.gpu), spares: require('./lib/spares').spares(rig, r, require('./lib/parts').wattsFor(rig.gpu && rig.gpu.match)) };
 });
 // The hottest minute of the last day says more about cooling than this moment does.
 const hottest = () => { const from = Date.now() - 864e5, x = history.filter((y) => y[0] >= from), top = (k) => { const v = x.map((y) => y[k]).filter((z) => z != null); return v.length ? Math.max(...v) : null; }; return { cpu: top(1), gpu: top(2) }; };
@@ -367,6 +367,12 @@ on('update', async () => {
 on('hide-issue', (id, hide) => { id = String(id).slice(0, 60); prefs.hidden = (prefs.hidden || []).filter((x) => x !== id); if (hide) prefs.hidden.push(id); savePrefs(); });
 on('show-hidden', () => { prefs.hidden = []; savePrefs(); });
 on('symptoms', () => S.list());
+// The fixer: plain words in, fixes for this PC out. Newer advice is read from the project when there is internet, and kept.
+const FX = require('./lib/fixer'); let tipsAt = 0, tipList = null;
+async function fixTips() { if (tipList && Date.now() - tipsAt < 6 * 36e5) return tipList; tipsAt = Date.now(); if (!DEMO && process.env.RIGSCOUT_TEST !== '1') try { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/docs/fixes.json`); tipList = FX.tips(j); save('fixes.json', j); return tipList; } catch { /* use the kept copy */ } return (tipList = FX.tips(load('fixes.json', {}))); }
+on('fixer-all', () => FX.all(!!(rig && rig.system.laptop)));
+on('fixer-ask', (t) => FX.match(String(t || '').slice(0, 400), !!(rig && rig.system.laptop)));
+on('fixer-open', async (id) => { const online2 = require('electron').net.isOnline(); const extra = await Promise.race([fixTips().catch(() => null), new Promise((ok) => setTimeout(ok, online2 ? 1500 : 0, tipList))]); return FX.answer(String(id), { rig, live, health: A.health(rig, live), online: DEMO ? true : online2, tips: extra, repairs: repair.LIST }); });
 on('diagnose', (id, res) => { const r = resOf(res); return S.diagnose(String(id), rig, live, A.health(rig, live), A.balance(rig, r)); });
 
 // Opens every page of the installed app and records what it said, for the build's own checks.
@@ -490,7 +496,7 @@ on('friends-remove', (k) => friends.remove(k));
 on('friends-message', (k) => friends.message(k));
 
 // ---- Community, achievements and news ----
-for (const [ch, fn] of Object.entries({ status: 'look', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', find: 'find', ideas: 'ideas', 'my-code': 'myCode', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct', 'mod-pause': 'modPause', 'mod-history': 'modHistory', keyboard: 'keyboard', shield: 'shield', vanish: 'vanish', support: 'checkSupport', 'discord-off': 'unlinkDiscord', 'discord-show': 'showOnDiscord' })) on('c-' + ch, (...a) => talk[fn](...a));
+for (const [ch, fn] of Object.entries({ tickets: 'tickets', 'ticket-open': 'ticketOpen', 'ticket-read': 'ticketRead', 'ticket-reply': 'ticketReply', 'ticket-team': 'ticketTeam', builds: 'builds', 'build-save': 'buildSave', 'build-drop': 'buildDrop', status: 'look', code: 'code', verify: 'verify', create: 'create', signout: 'signOut', 'signout-all': 'signOutAll', remove: 'remove', 'set-status': 'setStatus', refresh: 'refresh', ask: 'ask', find: 'find', ideas: 'ideas', 'my-code': 'myCode', accept: 'accept', unfriend: 'unfriend', block: 'block', channel: 'channel', say: 'say', unsay: 'unsay', close: 'close', report: 'report', dms: 'dms', 'dm-send': 'dmSend', 'dm-clear': 'dmClear', trust: 'trustOk', restore: 'restore', renew: 'renew', 'code-seen': 'codeSeen', profile: 'profile', edit: 'edit', privacy: 'privacy', 'privacy-now': 'privacyNow', top: 'top', 'mod-list': 'modList', 'mod-act': 'modAct', 'mod-pause': 'modPause', 'mod-history': 'modHistory', keyboard: 'keyboard', shield: 'shield', vanish: 'vanish', support: 'checkSupport', 'discord-off': 'unlinkDiscord', 'discord-show': 'showOnDiscord' })) on('c-' + ch, (...a) => talk[fn](...a));
 on('c-export', async () => { const d = await talk.exportMe(); return saveAs('My RigWingman data.json', 'json', 'Data', JSON.stringify(d, null, 2)); });
 on('journey', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); journey.check(); if (process.env.RIGSCOUT_TEST !== '1') journey.look().catch(() => {}); } return journey.view({ ...((await Promise.resolve(talk.stats()).catch(() => null)) || {}), supporter: talk.supporter() }); });
 on('journey-set', (key, name) => journey.set(String(key), name));

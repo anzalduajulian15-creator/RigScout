@@ -364,3 +364,22 @@ require('node:test').test('notes from RigWingman are plain, dated and newest fir
   a.equal(updates(own).length, Math.min(12, own.length)); a.deepEqual(updates(null), []); a.deepEqual(updates([{ date: 'soon', title: 'a', text: 'b' }, 7, null]), []);
   const r = updates([{ date: '2026-01-01', title: 'old', text: 'x' }, { date: '2026-02-01', title: '<img src=x>New', text: 'y'.repeat(900) }]); a.equal(r[0].title, 'New'); a.ok(r[0].text.length <= 400);
 });
+const { test: ft } = require('node:test'), fa = require('assert/strict'), FXR = require('../src/lib/fixer'), REP = require('../src/repair')({ send() {} }).LIST;
+ft('the fixer understands everyday complaints, spelling mistakes included', () => {
+  for (const [t, id] of Object.entries({ 'no sound in my headset': 'sound', 'lost my wi-fi': 'offline', 'computer keeps restarting': 'shutsoff', 'stutering in fortnite': 'stutter', 'the start menu doesnt open': 'taskbar', 'bluetoth wont connect': 'bluetooth', 'usb stick not recognized': 'usbdrive', 'pc freezes completly': 'frozen', 'printer wont print': 'printer', 'webcam not working': 'camera', 'my friends cant hear me': 'mic', 'windows update stuck at 30': 'update', 'blue screen of death': 'crash', 'c drive is full': 'full' })) fa.equal((FXR.match(t, true)[0] || {}).id, id, t);
+  fa.deepEqual(FXR.match('i like pizza'), []); fa.deepEqual(FXR.match('', true), []); fa.equal(FXR.match('battery drains', false).some((x) => x.id === 'battery'), false); FXR.match('x'.repeat(1e5) + ' \u202e <img>', true);
+});
+ft('every problem has several fixes, and only repairs from the fixed list', () => {
+  const A2 = require('../src/lib/analyze'), rig = A2.describe(require('../src/lib/demo').scan), health = { issues: [] }, screens = require('fs').readFileSync(require('path').join(__dirname, '../src/shell.js'), 'utf8'), pages = require('fs').readFileSync(require('path').join(__dirname, '../src/ui/app.js'), 'utf8'); fa.equal(new Set(FXR.LIST.map((p) => p.id)).size, FXR.LIST.length);
+  for (const p of FXR.LIST) for (const laptop of [false, true]) { if (p.only === 'laptop' && !laptop) continue; rig.system.laptop = laptop; const r = FXR.answer(p.id, { rig, live: null, health, online: false, tips: null, repairs: REP }); fa.ok(r.fixes.length >= 3, `${p.id} has only ${r.fixes.length} fixes`); let net = false; for (const f of r.fixes) { fa.ok(f.steps.length && f.title, p.id); if (f.needsNet) net = true; else fa.ok(!net, `${p.id}: offline fixes come first`); for (const [k, i] of f.act) fa.ok(k === 'page' ? pages.includes(`['${i}', `) : new RegExp(`\\b${i}: '|${i}: \\[|'${i}'`).test(screens), `${p.id} opens ${i}`); } }
+  for (const p of FXR.LIST) for (const f of p.fixes) if (f.run) fa.ok(REP[f.run], f.run); fa.throws(() => FXR.answer('__proto__', { rig, health }));
+});
+ft('advice from the internet is text only and cannot start anything', () => {
+  const t = FXR.tips({ sound: [{ title: '<b>New</b> fix', date: '2027-01-01', steps: ['Do this', 7, '<script>x</script>'], run: 'update', act: [['link', 'http://evil']] }], nope: [{ title: 'a', date: '2027-01-01', steps: ['b'] }], __proto__: 1 }); fa.deepEqual(Object.keys(t), ['sound']); fa.deepEqual(Object.keys(t.sound[0]).sort(), ['date', 'steps', 'title']); fa.ok(!/[<>]/.test(JSON.stringify(t))); fa.deepEqual(FXR.tips(null), {}); fa.deepEqual(FXR.tips([1]), {});
+});
+ft('spare parts fit the PC that was scanned', () => {
+  const A2 = require('../src/lib/analyze'), { spares } = require('../src/lib/spares'), pc = A2.describe(require('../src/lib/demo').scan), s = spares(pc, '1440p', 550);
+  fa.match(JSON.stringify(s.cpu), /AM4/); fa.match(s.ram.same[0].name, /CMK16GX4M2B3200C16/); fa.match(JSON.stringify(s.ram), /DDR4/); fa.ok(!/DDR5/.test(JSON.stringify(s.ram))); fa.match(s.disk.same[0].name, /NVMe/); fa.match(s.board.same[0].name, /B550/); fa.match(JSON.stringify(s.psu.check), /Never reuse/); for (const x of Object.values(s)) for (const b of [...x.same, ...x.faster]) fa.ok(b.name.length > 3 && b.note);
+  const l = structuredClone(pc); l.system = { ...l.system, laptop: true, maker: 'ASUS', model: 'ROG Zephyrus G14' }; l.ram.sticks = [{ gb: 16, type: 35 }]; const t = spares(l, '1080p', 200); fa.deepEqual(t.gpu.same, []); fa.match(t.ram.check[0], /soldered/); fa.match(t.battery.same[0].name, /Zephyrus G14 battery/); fa.ok(!t.fans);
+  const empty = A2.describe({ errors: [] }); spares(empty, '1080p', 400);
+});

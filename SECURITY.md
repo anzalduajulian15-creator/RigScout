@@ -17,7 +17,7 @@ Only the newest version gets fixes.
 | The window asking for more than it should | The window has no direct system access. It can request a fixed list of actions, and each one is checked again |
 | RigWingman itself weakening your PC | It never turns a protection off. The Security page can scan, update and remove threats, and opens Windows' own settings for the rest |
 | A swapped frame rate tool | RigWingman checks PresentMon's fingerprint each time it opens and refuses a changed file. It reads reports Windows already makes and never opens or changes a game |
-| Repairs doing more than they say | Seven fixed repairs, each a tool that ships with Windows. Windows asks for your approval when one needs it |
+| Repairs doing more than they say | Fourteen fixed repairs, each using only tools that ship with Windows. The fixer can only choose from that list, and advice read from the internet is plain text that cannot start anything. Windows asks for your approval when one needs it |
 | Not knowing where your data goes | The Security page lists every address RigWingman contacted since it opened, and why |
 | A planted game entry that starts something else | Start commands are rebuilt from checked pieces, network locations are refused, and games never inherit administrator rights from RigWingman |
 | Someone reading your screen or saved files | Your internet address is shortened before it is shown, your Steam login name is never kept, and keys are encrypted by Windows |
@@ -29,6 +29,8 @@ Only the newest version gets fixes.
 | Giving away a recovery code | Messages that contain one are refused, in channels and in private |
 | Private messages on a stream | An option turns the window black in screenshots and recordings while Messages is open. Messages can also disappear by themselves |
 | Harmful chat | Messages are plain text, only links to known gaming sites are accepted, only friends can message you, and anyone can be blocked or reported |
+| The website being copied into another page, or made to run someone else's code | rigwingman.com refuses to be framed, runs only its own scripts, and never builds a page from text. Sign-ins last an hour and are renewed with a code that works once |
+| Reading someone else's complaint | Only its owner and the team can open a ticket. Everyone else is told it does not exist |
 | A tampered download | Each release has a SHA-256 checksum and a signed record of the exact code and build it came from. Check it with `gh attestation verify RigWingman-Setup.exe --repo anzalduajulian15-creator/RigScout` |
 
 The build attacks a real installed copy with most of these on every change. See `test/installed.ps1` and `test/windows.ps1`.

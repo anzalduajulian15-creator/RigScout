@@ -8,6 +8,13 @@ const attempt = async (fn, done) => { try { const r = await fn(); if (done) toas
 
 // ---- Planner ----
 const want = { gpu: '', cpu: '', ram: 0 };
+function saveBuild() {
+  if (!cs || cs.state !== 'in') { toast('Join or sign in first'); return show('chat'); }
+  const r = S.rig, name = h('input', { type: 'text', maxlength: 40, value: want.gpu || want.cpu || +want.ram ? 'My next PC' : 'My PC' }), gpu = want.gpu ? (document.querySelector('#pg option:checked') || {}).textContent : short((r.gpu || {}).name), disk = (r.disks || [])[0];
+  const parts = { gpu, cpu: want.cpu || short(r.cpu.name), ram: `${+want.ram || r.ram.totalGB} GB ${r.ram.kind || ''}`.trim(), board: [r.board.maker, r.board.model].filter(Boolean).join(' '), disk: disk ? disk.name : '' };
+  const d = dialogOf('Save this PC', field('Name', name), h('p', { cls: 'soft', style: 'margin-top:12px' }, Object.values(parts).filter(Boolean).join(', ')), h('div', { cls: 'row', style: 'margin-top:16px' }, h('button', { cls: 'btn', onclick: async () => { if (await attempt(() => call('c-build-save', name.value, parts), 'Saved. See it on rigwingman.com under My PCs')) d.close(); } }, 'Save'), h('button', { cls: 'btn quiet', onclick: () => d.close() }, 'Cancel')));
+  return d;
+}
 function plannerPage() {
   const box = h('div', { id: 'planbox' }), form = h('div', { cls: 'fields' });
   const run = async () => {
@@ -24,7 +31,7 @@ function plannerPage() {
     const f = (id, label, now, opts, key) => h('label', { for: id }, h('span', { cls: 'small soft' }, label), sel({ id, onchange: (e) => { want[key] = e.target.value; run(); } }, [['', `Keep ${now}`], ...opts], want[key]));
     form.replaceChildren(f('pg', 'Graphics card', short((S.rig.gpu || {}).name), l.gpus.map((g) => [g.id, g.name]), 'gpu'), f('pc', 'Processor', short(S.rig.cpu.name), l.cpus.map((c) => [c, c]), 'cpu'), f('pr', 'Memory', `${S.rig.ram.totalGB} GB`, [8, 16, 32, 48, 64, 96, 128].map((n) => [String(n), `${n} GB`]), 'ram')); run();
   }).catch((e) => toast(e.message));
-  return [head('Planner', 'Try any part on this PC before you spend money on it.', resPick()), form, box];
+  return [head('Planner', 'Try any part on this PC before you spend money on it.', resPick()), form, box, h('div', { cls: 'row', style: 'margin-top:22px' }, h('button', { cls: 'btn quiet', onclick: saveBuild }, 'Save this PC to my account'), h('span', { cls: 'small soft' }, 'Only you can see it, here and on rigwingman.com.'))];
 }
 
 // ---- Tune-up ----
@@ -165,21 +172,11 @@ function ageRow(row) {
 }
 
 // ---- Fix it ----
-let sym = null; const HUES = ['cpu', 'gpu', 'disk', 'ram', 'board', 'sun'];
+const HUES = ['cpu', 'gpu', 'disk', 'ram', 'board', 'sun'];
 function fixPage() {
-  const H = S.a.health, box = h('div', { id: 'diag' }), grid = h('div', { cls: 'ask' });
-  const open = async (id, jump) => {
-    sym = id; for (const b of grid.children) b.setAttribute('aria-pressed', String(b.dataset.id === id));
-    const d = await attempt(() => call('diagnose', id, S.res)); if (!d) return;
-    box.replaceChildren(id === 'lag' ? whyBlock() : '', h('section', null, h('h2', null, d.name), d.fine.length > 0 && h('ul', { cls: 'oklist' }, d.fine.map((t) => h('li', null, h('span', { cls: 'dot', 'aria-hidden': 'true' }), t))),
-      d.found.length > 0 && [h('h3', { style: 'margin:14px 0 8px' }, 'RigWingman found a likely cause'), d.found.map((i, k) => issue(i, k === 0))],
-      h('h3', { style: 'margin:18px 0 8px' }, d.found.length ? 'If that does not help' : 'Try these, most likely first'), d.tries.map((t, k) => h('details', { cls: 'issue plain', open: !d.found.length && k === 0 }, h('summary', null, t.title), h('div', null, steps(t), h('div', { cls: 'acts' }, t.actions.map((a, n) => doAct(a, n === 0)), copySteps(t))))),
-      h('p', { cls: 'soft', style: 'margin-top:14px' }, 'Still stuck? ', h('button', { cls: 'link', onclick: () => show('parts') }, 'Save a full report'), ' and send it to someone who can help.')));
-    if (jump) box.scrollIntoView({ block: 'start' });
-  };
-  call('symptoms').then((l) => { grid.replaceChildren(...l.map((x, i) => h('button', { 'data-id': x.id, style: `--c:var(--${HUES[i % 6]})`, 'aria-pressed': String(sym === x.id), onclick: () => open(x.id, true) }, h('h3', null, x.name), h('span', { cls: 'small soft' }, x.hint)))); if (sym) open(sym); }).catch((e) => toast(e.message));
-  return [head('Fix it', H.issues.length ? `RigWingman found ${H.issues.length} thing${H.issues.length > 1 ? 's' : ''} to look at. Each one has steps.` : 'RigWingman found no problems. If something still feels wrong, start below.', h('button', { cls: 'btn quiet', onclick: () => boot() }, 'Check again')),
-    H.issues.length > 0 && h('div', null, h('h2', { style: 'margin-bottom:12px' }, 'Found on this PC'), H.issues.map((i, k) => issue(i, k === 0))), crashBlock(), h('section', null, h('h2', null, 'What feels wrong?'), grid), box, whyBlock(), codeBlock(), repairBlock()];
+  const H = S.a.health;
+  return [head('Fix it', H.issues.length ? `Tell RigWingman what is wrong. It also found ${H.issues.length} thing${H.issues.length > 1 ? 's' : ''} to look at on this PC.` : 'Tell RigWingman what is wrong. The scan itself found no problems.', h('button', { cls: 'btn quiet', onclick: () => boot() }, 'Check again')),
+    fixerBlock(), H.issues.length > 0 && h('div', { style: 'margin-top:28px' }, h('h2', { style: 'margin-bottom:12px' }, 'Found on this PC'), H.issues.map((i, k) => issue(i, k === 0 && !fxNow))), crashBlock(), whyBlock(), codeBlock(), repairBlock()];
 }
 
 // ---- Internet ----

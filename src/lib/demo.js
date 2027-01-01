@@ -75,3 +75,6 @@ const scene = (n) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="htt
 const M = { 1086940: 'strong violence or gore and some nudity or sexual content', 1091500: 'strong violence or gore and some nudity or sexual content', 1174180: 'strong violence or gore', 553850: 'strong violence or gore' };
 module.exports.age = (id) => ({ level: M[id] ? 'mature' : 'teen', label: M[id] ? 'Mature 17+' : 'Teen', why: M[id] || '', shots: [1, 2, 3, 4, 5, 6].map((n) => [scene(n), scene(n)]) });
 module.exports.shop = (store) => (store === 'all' ? SHOP : SHOP.filter((x) => x.store === store));
+
+const ago3 = (h) => new Date(Date.now() - h * 36e5).toISOString(), tk = { code: 'RW-SAMPLE01', kind: 'problem', title: 'No sound after the last update', state: 'answered', created_at: ago3(30), moved_at: ago3(2), fresh: true };
+Object.assign(module.exports.community, { tickets: [tk], ticket: { ...tk, mine: true, who: 'nightowl', pc: 'Graphics: RTX 3060\nProcessor: Ryzen 5 3600\nMemory: 16 GB DDR4', notes: [{ staff: false, body: 'My headset went quiet last night. I already tried another port.', at: ago3(30) }, { staff: true, body: 'Thanks. Open Fix it, type "no sound" and press Restart Windows sound. Tell us if it comes back.', at: ago3(2) }] }, builds: [{ id: 1, name: 'My next PC', parts: { gpu: 'RTX 5070', cpu: 'Ryzen 7 9800X3D' }, moved_at: ago3(50) }] });
