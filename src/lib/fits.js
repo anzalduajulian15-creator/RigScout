@@ -31,7 +31,7 @@ function combos(s, res = '1080p', budget = 0, sort = 'value', own = {}) {
   for (const c of cpus) for (const g of gpus) for (const r of rams) {
     if (!c && !g) continue; tried++; if (r && f.ram >= 16) continue; if (!r && f.ram && f.ram < 16 && (c || g)) { /* still shown, memory is offered beside it */ }
     const cm = c ? matchCpu(c.name) : f.cpu, gm = g ? GPUS[g.key] : f.gpu, fps = systemFps(gm, cm, res), usd = (c ? c.usd : 0) + (g ? g.usd : 0) + (r ? r[1] : 0), gain = pct(fps, now); if (gain < 5 || (budget > 0 && usd > budget)) continue;
-    const psu = wattsFor(gm); out.push({ parts: [g && { kind: 'gpu', name: g.name, usd: g.usd }, c && { kind: 'cpu', name: c.name, usd: c.usd }, r && { kind: 'ram', name: `${r[0]}GB ${f.kind} memory kit`, usd: r[1] }].filter(Boolean), usd, gain, fps: Math.round(fps), psu, short: have > 0 && have < psu });
+    const psu = wattsFor(gm); out.push({ parts: [g && { kind: 'gpu', key: g.key, name: g.name, usd: g.usd }, c && { kind: 'cpu', name: c.name, usd: c.usd }, r && { kind: 'ram', name: `${r[0]}GB ${f.kind} memory kit`, usd: r[1] }].filter(Boolean), usd, gain, fps: Math.round(fps), psu, short: have > 0 && have < psu });
   }
   // Leave out a set when another gives the same or more for the same or less.
   const best = out.filter((a) => !out.some((b) => b !== a && b.usd <= a.usd && b.gain >= a.gain && (b.usd < a.usd || b.gain > a.gain))).map(worth); return { list: best.sort(SORT[sort] || SORT.value), all: out.map(worth).sort(SORT[sort] || SORT.value).slice(0, 200), tried, now: Math.round(now) };

@@ -30,7 +30,6 @@ rx 9060 xt 16gb|Radeon RX 9060 XT 16GB|739|550
 rx 9060 xt|Radeon RX 9060 XT 8GB|679|550
 rx 7900 xtx|Radeon RX 7900 XTX||850
 rx 7900 xt|Radeon RX 7900 XT||750
-rx 7900 gre|Radeon RX 7900 GRE||700
 rx 7800 xt|Radeon RX 7800 XT||700
 rx 7700 xt|Radeon RX 7700 XT||700
 rx 7600 xt|Radeon RX 7600 XT||600

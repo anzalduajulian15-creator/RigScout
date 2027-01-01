@@ -72,7 +72,7 @@ module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, h
     const out = {};
     for (const [k, v] of Object.entries(c || {})) {
       if (CHOICES[k]) { if (CHOICES[k].includes(v)) out[k] = v; } else if (typeof DEFAULTS[k] === 'boolean') out[k] = !!v;
-      else if (typeof DEFAULTS[k] === 'number') { if (+v >= 40 && +v <= 110) out[k] = Math.round(+v); } else if (k === 'gpuAs' || k === 'cpuAs') out[k] = String(v).slice(0, 60);
+      else if (typeof DEFAULTS[k] === 'number') { if (+v >= 40 && +v <= 110) out[k] = Math.round(+v); } else if (k === 'learned') out[k] = [].concat(v).map(String).filter((x) => /^[a-z]{2,12}$/.test(x)).slice(0, 60); else if (k === 'gpuAs' || k === 'cpuAs') out[k] = String(v).slice(0, 60);
     }
     prefs.settings = { ...settings(), ...out }; savePrefs(); apply(); return settings();
   }

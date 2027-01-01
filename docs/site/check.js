@@ -163,18 +163,17 @@ add(tested, {}); add(older, { est: true }); add(integrated, { est: true, integra
 // A bare "AMD Radeon(TM) Graphics" is the small display chip inside Ryzen processors.
 GPUS['radeon graphics'] = { key: 'radeon graphics', fps: [3, 2, 1], vram: 0, est: true, integrated: true };
 
-const PRICE_DATE = 'October 2026';
-// Cards worth recommending now. usd = median street price reported by Tom's Hardware, October 2026.
+const PRICE_DATE = 'December 2026';
+// Cards worth recommending now. usd = lowest US price reported by Tom's Hardware, 21 December 2026.
 const GPU_SHOP = [
-  { key: 'arc b570', name: 'Intel Arc B570', usd: 289, psu: 500 },
-  { key: 'rtx 5050', name: 'GeForce RTX 5050', usd: 309, psu: 550 },
-  { key: 'rtx 5060', name: 'GeForce RTX 5060', usd: 369, psu: 550 },
-  { key: 'rx 9060 xt 16gb', name: 'Radeon RX 9060 XT 16GB', usd: 464, psu: 550 },
-  { key: 'rx 9070', name: 'Radeon RX 9070', usd: 634, psu: 650 },
-  { key: 'rtx 5070', name: 'GeForce RTX 5070', usd: 659, psu: 650 },
-  { key: 'rx 9070 xt', name: 'Radeon RX 9070 XT', usd: 759, psu: 750 },
-  { key: 'rtx 5070 ti', name: 'GeForce RTX 5070 Ti', usd: 1099, psu: 750 },
-  { key: 'rtx 5090', name: 'GeForce RTX 5090', usd: 4299, psu: 1000 },
+  { key: 'rtx 5050', name: 'GeForce RTX 5050', usd: 419, psu: 550 },
+  { key: 'rtx 5060', name: 'GeForce RTX 5060', usd: 461, psu: 550 },
+  { key: 'rx 9060 xt 16gb', name: 'Radeon RX 9060 XT 16GB', usd: 739, psu: 550 },
+  { key: 'rx 9070', name: 'Radeon RX 9070', usd: 869, psu: 650 },
+  { key: 'rtx 5070', name: 'GeForce RTX 5070', usd: 919, psu: 650 },
+  { key: 'rx 9070 xt', name: 'Radeon RX 9070 XT', usd: 999, psu: 750 },
+  { key: 'rtx 5070 ti', name: 'GeForce RTX 5070 Ti', usd: 1399, psu: 750 },
+  { key: 'rtx 5090', name: 'GeForce RTX 5090', usd: 6999, psu: 1000 },
 ];
 module.exports = { GPUS, GPU_SHOP, PRICE_DATE };
 
@@ -191,14 +190,14 @@ const EXACT = {
 const NEAR = { '5800x3d': 66, '5700x3d': 63, '5600x3d': 61, '5500x3d': 59, '9700x': 74, '7500f': 65, '5500': 47, '4500': 40, '12400': 54, '13400': 56, '12100': 48, '13100': 49, '14100': 50 };
 const CPU_SHOP = {
   AM4: [
-    { score: 53, name: 'Ryzen 5 5600' }, { score: 56, name: 'Ryzen 7 5700X' }, { score: 66, name: 'Ryzen 7 5800X3D' },
+    { score: 53, name: 'Ryzen 5 5600', usd: 157 }, { score: 56, name: 'Ryzen 7 5700X', usd: 194 }, { score: 66, name: 'Ryzen 7 5800X3D' },
   ],
   AM5: [
     { score: 72.6, name: 'Ryzen 5 9600X', usd: 173 }, { score: 80.6, name: 'Ryzen 5 7600X3D', usd: 240 },
-    { score: 85.6, name: 'Ryzen 7 7800X3D', usd: 330 }, { score: 97, name: 'Ryzen 7 9800X3D', usd: 415 },
+    { score: 85.6, name: 'Ryzen 7 7800X3D', usd: 389 }, { score: 97, name: 'Ryzen 7 9800X3D', usd: 410 },
   ],
   LGA1700: [
-    { score: 65.8, name: 'Core i7-12700K', usd: 325 }, { score: 72.8, name: 'Core i5-14600K', usd: 361 }, { score: 76.4, name: 'Core i7-14700K', usd: 365 },
+    { score: 65.8, name: 'Core i7-12700K', usd: null }, { score: 72.8, name: 'Core i5-14600K', usd: 239 }, { score: 76.4, name: 'Core i7-14700K', usd: 379 },
   ],
   LGA1851: [
     { score: 73.3, name: 'Core Ultra 5 250K Plus', usd: 210 }, { score: 77.5, name: 'Core Ultra 7 270K Plus', usd: 290 },

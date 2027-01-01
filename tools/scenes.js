@@ -33,4 +33,5 @@ const SC = {
 };
 const more = require('./scenes-more')({ W, H, seed, R, r, n1, times, sky, glow, rect, dot, bg, stars, ridge, wave, blur });
 const put = (dir, set) => { const to = path.join(__dirname, '..', 'src', 'ui', dir); fs.mkdirSync(to, { recursive: true }); for (const [k, f] of Object.entries(set)) { const [d, b] = f(); fs.writeFileSync(path.join(to, k + '.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs>${d}</defs>${b}</svg>`); } };
-put('scenes', { ...SC, ...more.DAY }); put('night', more.NIGHT);
+const nine = require('./scenes-nine')({ W, H, seed, R, r, n1, times, sky, glow, rect, dot, bg, stars, ridge, wave, blur });
+put('scenes', { ...SC, ...more.DAY, ...nine }); put('night', more.NIGHT);

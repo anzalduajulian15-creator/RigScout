@@ -159,17 +159,16 @@ add(tested, {}); add(older, { est: true }); add(integrated, { est: true, integra
 // A bare "AMD Radeon(TM) Graphics" is the small display chip inside Ryzen processors.
 GPUS['radeon graphics'] = { key: 'radeon graphics', fps: [3, 2, 1], vram: 0, est: true, integrated: true };
 
-const PRICE_DATE = 'October 2026';
-// Cards worth recommending now. usd = median street price reported by Tom's Hardware, October 2026.
+const PRICE_DATE = 'December 2026';
+// Cards worth recommending now. usd = lowest US price reported by Tom's Hardware, 21 December 2026.
 const GPU_SHOP = [
-  { key: 'arc b570', name: 'Intel Arc B570', usd: 289, psu: 500 },
-  { key: 'rtx 5050', name: 'GeForce RTX 5050', usd: 309, psu: 550 },
-  { key: 'rtx 5060', name: 'GeForce RTX 5060', usd: 369, psu: 550 },
-  { key: 'rx 9060 xt 16gb', name: 'Radeon RX 9060 XT 16GB', usd: 464, psu: 550 },
-  { key: 'rx 9070', name: 'Radeon RX 9070', usd: 634, psu: 650 },
-  { key: 'rtx 5070', name: 'GeForce RTX 5070', usd: 659, psu: 650 },
-  { key: 'rx 9070 xt', name: 'Radeon RX 9070 XT', usd: 759, psu: 750 },
-  { key: 'rtx 5070 ti', name: 'GeForce RTX 5070 Ti', usd: 1099, psu: 750 },
-  { key: 'rtx 5090', name: 'GeForce RTX 5090', usd: 4299, psu: 1000 },
+  { key: 'rtx 5050', name: 'GeForce RTX 5050', usd: 419, psu: 550 },
+  { key: 'rtx 5060', name: 'GeForce RTX 5060', usd: 461, psu: 550 },
+  { key: 'rx 9060 xt 16gb', name: 'Radeon RX 9060 XT 16GB', usd: 739, psu: 550 },
+  { key: 'rx 9070', name: 'Radeon RX 9070', usd: 869, psu: 650 },
+  { key: 'rtx 5070', name: 'GeForce RTX 5070', usd: 919, psu: 650 },
+  { key: 'rx 9070 xt', name: 'Radeon RX 9070 XT', usd: 999, psu: 750 },
+  { key: 'rtx 5070 ti', name: 'GeForce RTX 5070 Ti', usd: 1399, psu: 750 },
+  { key: 'rtx 5090', name: 'GeForce RTX 5090', usd: 6999, psu: 1000 },
 ];
 module.exports = { GPUS, GPU_SHOP, PRICE_DATE };

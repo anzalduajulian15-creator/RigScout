@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, net: webNet, safeStorage, Menu, clipboard, globalShortcut, dialog, protocol, session: webSession } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net: webNet, safeStorage, Menu, clipboard, ClipboardItem, globalShortcut, dialog, protocol, session: webSession } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
@@ -22,7 +22,7 @@ const load = (n, d) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8'
 const save = (n, v) => { try { const tmp = file(n) + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(v), { flag: 'w' }); fs.renameSync(tmp, file(n)); } catch (e) { console.error(e.message); } };
 const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
 let fans = null, charts = null, mods = null, lib = null, vpn = null, care = null, friends = null, talk = null, journey = null, disc = null, services = null;
-let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null, shop, ages = null, looks = null, player = null, stream = null, tv = null;
+let steamCache = {}, prefs = {}, history = [], sh = null, lastRaw = null, testing = false, frames = null, repair = null, clips = null, gear = null, shop, ages = null, looks = null, player = null, stream = null, tv = null, updates = null, saves = null, prizes = null, homes = null;
 const win0 = [];
 const extremes = new Map(), savePrefs = () => save('prefs.json', prefs);
 
@@ -49,14 +49,19 @@ function start() {
   ages = require('./ages')({ get, load, save, prefs: () => prefs, savePrefs, DEMO }); shop = require('./shop')({ ages, get, load, save, send, DEMO, notify: (...a) => sh.notify(...a), open: (u) => shell.openExternal(u), steamHere: () => !!(rig && rig.steamPath), list: async (force) => (await lib.list(rig ? resOf() : '1080p', force)).games.map((g) => ({ key: g.key, name: g.name, store: g.store })) }); win0.push(() => shop.look().catch(() => {}));
   gear = require('./gear')({ prefs, savePrefs, load, save, send, contacts, notify: (...a) => sh.notify(...a), PS, psArgs, DEMO, steamRoot: () => (rig && rig.steamPath ? path.normalize(rig.steamPath) : null) }); gear.start();
   clips = require('./clips')({ app, prefs, savePrefs, win: () => win, PS, psArgs, DEMO });
-  tv = require('./tv')({ prefs, savePrefs, win: () => win, send, notify: (...a) => sh.notify(...a), show: () => sh.showWindow(), PS, psArgs, DEMO }); lib = require('./library')({ onGame: (on) => { care.power.game(on); tv.game(on); }, beforePlay: () => tv.ready(), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  tv = require('./tv')({ prefs, savePrefs, win: () => win, send, notify: (...a) => sh.notify(...a), show: () => sh.showWindow(), PS, psArgs, DEMO }); lib = require('./library')({ onGame: (on) => { care.power.game(on); tv.game(on); gameChanged(on); }, beforePlay: () => tv.ready(), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
-  talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', reach: () => reach, again: () => joinIn(), onSignal: (from, m) => stream.got(from, m), mayUse: (...a) => journey.mayUse(...a), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
-  journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', talk: () => talk.counts(), claim: (...a) => talk.claim(...a), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
+  talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', reach: () => reach, again: () => joinIn(), onSignal: (from, m) => stream.got(from, m), mayUse: (...a) => journey.mayUse(...a), owns: (id) => !!prizes && prizes.owns(id), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
+  journey = require('./journey')({ prefs, savePrefs, load, save, send, get, DEMO, notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd', owns: (id) => !!prizes && prizes.owns(id), talk: () => talk.counts(), claim: (...a) => talk.claim(...a), facts: () => { const f = lib.facts(), n = DEMO ? [] : load('net.json', []); Object.assign(f.stats, { rigScore: rig ? (score(rig) || {}).points || 0 : 0, netTests: n.length, lowPing: n.some((x) => x.ping != null && x.ping < 15) ? 1 : 0, benches: DEMO ? 0 : load('bench.json', []).length, cleanScan: prefs.cleanScans || 0, healthy: rig && live && !A.health(rig, live, []).issues.length ? 1 : 0 }); return f; } });
+  updates = require('./updates')({ app, PS, psArgs, DEMO, REPO, get, grab: grabFile, send, store: !!process.windowsStore, quit: () => app.quit() });
+  saves = require('./saves')({ prefs, savePrefs, DEMO, cloud: cloudFolders, pickFolder: async (title) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0]; }, openPath: async (p) => { const e = await shell.openPath(p); if (e) throw new Error(e); return true; },
+    roots: () => ({ home: app.getPath('home'), docs: app.getPath('documents'), roaming: app.getPath('appData'), local: process.env.LOCALAPPDATA || null, low: process.env.LOCALAPPDATA ? path.join(path.dirname(process.env.LOCALAPPDATA), 'LocalLow') : null }) });
+  homes = require('./homes')({ prefs, savePrefs, DEMO });
+  prizes = require('./prizes')({ prefs, savePrefs, load, save, send, DEMO, journey, facts: () => lib.facts(), plays: () => lib.plays(), rarity: (k) => journey.rarity(k), notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd' });
   disc = require('./discord')({ fetch: (u, o) => net.fetch(u, { ...o, credentials: 'omit', signal: AbortSignal.timeout(15000) }), open: (u) => shell.openExternal(u), cfg: async () => (await online()).discord, playing: () => lib.now(), enabled: () => talk.showOnDiscord() && (prefs.community || {}).status !== 'offline' }); if (!DEMO) disc.start();
-  if (!DEMO) { joinIn(); setInterval(() => { if (reach === 'no') joinIn(); }, 6e4); if (process.env.RIGSCOUT_TEST !== '1') setTimeout(() => journey.look().catch(() => {}), 45000); setInterval(() => { try { journey.check(); } catch { /* next time */ } }, 5 * 6e4); }
+  if (!DEMO) { joinIn(); setInterval(() => { if (reach === 'no') joinIn(); }, 6e4); if (process.env.RIGSCOUT_TEST !== '1') setTimeout(() => journey.look().catch(() => {}), 45000); setInterval(() => { try { journey.check(); prizes.check(); } catch { /* next time */ } }, 5 * 6e4); }
   player = require('./player')({ win: () => win, contacts, DEMO }); stream = require('./stream')({ win: () => win, talk: () => talk, send, notify: (...a) => sh.notify(...a), adult: () => ages.adult(), contacts, DEMO });
-  looks = require('./looks')({ prefs, savePrefs, pick: (k, w) => lib.pickArt(k, w), drop: (k) => lib.dropArt(k), level: () => { try { return journey.level(); } catch { return 1; } }, grown: () => ages.state().on });
+  looks = require('./looks')({ prefs, savePrefs, pick: (k, w) => lib.pickArt(k, w), drop: (k) => lib.dropArt(k), level: () => { try { return journey.level(); } catch { return 1; } }, grown: () => ages.state().on, owns: (id) => !!prizes && prizes.owns(id) });
   fans = require('./fans')({ prefs, savePrefs, send, notify: (...a) => sh.notify(...a), PS, psArgs, DEMO, store: !!process.windowsStore }); if (!DEMO && process.env.RIGSCOUT_TEST !== '1') setTimeout(() => fans.resume(), 8000);
   // Which games are here, and how long each platform was played.
   const played = async () => { try { const l = await lib.list(rig ? resOf() : '1080p'), hours = {}; for (const g of l.games) if (g.store === 'xbox' || g.store === 'steam') hours[g.store] = (hours[g.store] || 0) + g.mins / 60; return { games: l.games.map((g) => g.name), hours, linked: l.card.tiles.filter((t) => !t.auto).map((t) => String(t.store).toLowerCase().replace(/^nintendo.*/, 'nintendo')) }; } catch { return { games: [], hours: {}, linked: [] }; } };
@@ -92,6 +97,18 @@ function start() {
   if (DEMO) setInterval(() => gotLive(require('./lib/demo').live()), 2000);
   else if (process.platform === 'win32') startSensors(); else sensorError = 'Live sensors need Windows.';
 }
+
+// Large files go straight to the disk in pieces, so the window never freezes. Only GitHub's own addresses are accepted, and the fingerprint comes back to be checked.
+async function grabFile(url, to, size, onPart) {
+  const r = await net.fetch(url, { credentials: 'omit' }), host = new URL(r.url || 'https://x').hostname; if (!r.ok || !(host === 'github.com' || host.endsWith('.githubusercontent.com'))) throw new Error('The download could not start. Check your internet and try again.');
+  const hash = require('crypto').createHash('sha256'), out = fs.createWriteStream(to, { flags: 'wx' }), rd = r.body.getReader(); let n = 0, bad = null; out.on('error', (e) => { bad = e; });
+  try { for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > size + 1024) { await rd.cancel(); throw new Error('The download was bigger than expected, so it was stopped.'); } hash.update(value); if (bad) throw new Error('The disk is full or could not be written.'); if (!out.write(value)) await new Promise((ok) => out.once('drain', ok).once('error', ok)); onPart(n); } } finally { await new Promise((ok) => out.end(ok)); }
+  if (n !== size) throw new Error('The download stopped half way. Try again.'); return hash.digest('hex');
+}
+// Folders on this PC that a cloud service copies by itself.
+function cloudFolders() { const h2 = app.getPath('home'), e = process.env; return [['onedrive', 'OneDrive', e.OneDrive || e.OneDriveConsumer], ['dropbox', 'Dropbox', path.join(h2, 'Dropbox')], ['gdrive', 'Google Drive', 'G:\\My Drive'], ['icloud', 'iCloud Drive', path.join(h2, 'iCloudDrive')]].filter((x) => x[2]).map(([id, name, p]) => ({ id, name, path: p })); }
+let lastGame = null;
+function gameChanged(on) { if (on) { setTimeout(() => { const n = lib && lib.now(); lastGame = n ? n.name : lastGame; }, 200); return; } const name = lastGame; lastGame = null; if (name && saves) setTimeout(() => saves.closed(name).then((g) => { if (g) send('saved', g); }).catch(() => {}), 4000); }
 
 function gotLive(v) {
   v = require('./lib/shape').live(v); if (!v) return; pace();
@@ -264,7 +281,7 @@ const myGames = () => prefs.myGames || [];
 // Only this app's own page may call these. Anything else that ever got loaded is turned away.
 const HOME = pathToFileURL(path.join(__dirname, 'ui', 'index.html')).href;
 const on = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFrame || e.senderFrame.url.split(/[?#]/)[0] !== HOME) return { error: 'Not allowed' }; try { return { ok: await fn(...a) }; } catch (e) { return { error: e.message }; } });
-on('scan', async () => { rig = applyOverride(A.describe(await scan())); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
+on('scan', async () => { rig = applyOverride(A.describe(await scan())); noteRig(); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
   const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0), parts: everyPart(rig, live, r, A.upgrades(rig, r, +budget || 0), prefs.own, hottest()), driver: driverCheck(rig.gpu), spares: require('./lib/spares').spares(rig, r, require('./lib/parts').wattsFor(rig.gpu && rig.gpu.match)) };
@@ -365,12 +382,27 @@ on('watch', (name, max) => {
   if (max !== null) { if (!(+max > 0)) throw new Error('Enter a price above zero.'); rest.push({ name, max: +max, seen: [] }); }
   prefs.watch = rest; savePrefs(); setTimeout(checkWatches, 500); return rest;
 });
-on('update', async () => {
-  if (process.windowsStore) return null; // the Microsoft Store updates its own copies
-  const x = await get(`https://api.github.com/repos/${REPO}/releases/latest`), v = (t) => String(t).replace(/^v/, '').split('.').map(Number), a = v(x.tag_name), b = v(app.getVersion());
-  const i = [0, 1, 2].find((k) => a[k] !== b[k]);
-  return i !== undefined && a[i] > b[i] ? { version: a.join('.'), url: `https://github.com/${REPO}/releases/latest` } : null;
+on('update', () => updates.check());
+on('updates', () => updates.view()); on('updates-look', () => updates.look()); on('updates-install', (ids) => updates.install(ids)); on('updates-apps', () => updates.lookApps()); on('updates-app', (id) => updates.updateApp(id)); on('updates-media', () => updates.media());
+on('update-get', () => updates.download()); on('update-now', () => updates.install2());
+on('saves', () => saves.view()); on('saves-folder', (id) => saves.folder(id == null ? null : String(id))); on('saves-auto', (yes) => saves.auto(!!yes)); on('saves-copy', (id) => saves.backup(id == null ? null : String(id))); on('saves-back', (id, when) => saves.restore(id, when)); on('saves-open', () => saves.open());
+on('prizes', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); prizes.check(); } return prizes.view(); }); on('prize-buy', (id) => prizes.buy(id)); on('quests', async () => { if (!DEMO) { await lib.list(resOf('1080p')).catch(() => {}); prizes.check(); } return prizes.quests(); });
+on('homes', () => homes.view()); on('home-save', (k, x) => homes.save(String(k), x));
+on('mods-pack', (v, n) => mods.pack(v, n)); on('mods-pack-open', (c) => mods.packOpen(c)); on('mods-pack-add', (ids) => mods.packAdd(ids));
+// Tor Browser keeps itself in one folder, wherever the person put it. RigWingman only opens it.
+const torPath = () => { const h2 = app.getPath('home'), l = [path.join(app.getPath('desktop'), 'Tor Browser'), path.join(h2, 'Desktop', 'Tor Browser'), path.join(process.env.LOCALAPPDATA || h2, 'Tor Browser'), path.join(app.getPath('downloads'), 'Tor Browser'), 'C:\\Tor Browser', 'C:\\Program Files\\Tor Browser'].map((d) => path.join(d, 'Browser', 'firefox.exe')); return l.find((p) => { try { return fs.lstatSync(p).isFile(); } catch { return false; } }) || null; };
+on('tor', () => ({ here: !DEMO && !!torPath() })); on('tor-open', async () => { const p = torPath(); if (!p) throw new Error('Tor Browser was not found. Install it from torproject.org.'); const e = await shell.openPath(p); if (e) throw new Error(e); return true; });
+// The router's page is always the home network's own gateway, and never an address outside it.
+on('router-open', () => new Promise((ok, no) => { if (DEMO) return no(new Error('This is a sample PC.')); if (process.platform !== 'win32') return no(new Error('Only available on Windows.')); execFile(PS, ['-NoProfile', '-NonInteractive', '-Command', "(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1).NextHop"], { windowsHide: true, timeout: 20000 }, (e, out) => { const a = String(out || '').trim(); if (!/^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$/.test(a)) return no(new Error('RigWingman could not find your router. Turn your VPN off and try again.')); shell.openExternal(`http://${a}/`).then(() => ok(true), no); }); }));
+// Remembers which parts were inside, so an upgrade can be celebrated. Only names and the score are kept, on this PC.
+function noteRig() { const z = rig && score(rig); if (!z || DEMO) return; const now = { gpu: tidy(rig.gpu.name), cpu: tidy(rig.cpu.name), ram: rig.ram.totalGB, points: z.points, fps: z.fps }, l = prefs.rigs || [], last = l[l.length - 1]; if (last && last.gpu === now.gpu && last.cpu === now.cpu && last.ram === now.ram) return; prefs.rigs = [...l, { at: Date.now(), ...now }].slice(-12); savePrefs(); }
+on('after-card', (c, res) => {
+  const z = score(rig); if (!z) throw new Error('RigWingman needs to know your graphics card and processor first. Pick them in Settings.'); const r = resOf(res), me = { gpu: tidy(rig.gpu.name), cpu: tidy(rig.cpu.name), ram: rig.ram.totalGB, points: z.points, fps: z.fps }; let a, b, title;
+  if (c) { const s = require('./lib/fits').combos(rig, r, 0, 'value', prefs.own || {}), x = s.all.find((y) => y.parts.length === [].concat(c.parts || []).length && y.parts.every((p) => c.parts.includes(p.name))); if (!x) throw new Error('Open the list again.'); const part = (k) => x.parts.find((p) => p.kind === k), sim = P.withParts(rig, { gpu: part('gpu') ? part('gpu').key : null, cpu: part('cpu') ? part('cpu').name : null }), z2 = score(sim) || z; a = me; b = { gpu: tidy(part('gpu') ? part('gpu').name : me.gpu), cpu: tidy(part('cpu') ? part('cpu').name : me.cpu), ram: part('ram') ? parseInt(part('ram').name, 10) : me.ram, points: z2.points, fps: { ...z2.fps, [r]: x.fps } }; title = 'What an upgrade would do'; }
+  else { const l = DEMO ? [{ gpu: 'GeForce GTX 1060 6GB', cpu: 'Ryzen 5 3600', ram: 16, points: 318, fps: { '1080p': 31, '1440p': 20, '4K': 9 } }, me] : prefs.rigs || []; if (l.length < 2) throw new Error('RigWingman has not seen an upgrade on this PC yet. It remembers your parts from now on.'); a = l[l.length - 2]; b = l[l.length - 1]; title = 'My upgrade'; }
+  return shoot('after.html', { title, res: r, a, b, url: SITE });
 });
+on('fits', (res) => ({ ...require('./lib/fits').every(rig, resOf(res), prefs.own || {}), upgraded: DEMO || (prefs.rigs || []).length > 1 })); on('fits-sets', (res, budget, sort) => require('./lib/fits').combos(rig, resOf(res), Math.max(0, +budget || 0), String(sort), prefs.own || {}));
 on('hide-issue', (id, hide) => { id = String(id).slice(0, 60); prefs.hidden = (prefs.hidden || []).filter((x) => x !== id); if (hide) prefs.hidden.push(id); savePrefs(); });
 on('show-hidden', () => { prefs.hidden = []; savePrefs(); });
 on('symptoms', () => S.list());
@@ -446,7 +478,7 @@ on('share', async (res) => {
 for (const [ch, fn] of Object.entries({ list: 'list', look: 'look', watch: 'watch', poke: 'poke', tracking: 'tracking', clear: 'clearLog', fix: 'fix', input: 'input', setinput: 'setInput', pads: 'pads', 'pad-save': 'padSave', 'pad-del': 'padDel', 'pad-apply': 'padApply', 'pad-use': 'padUse', 'pad-stop': 'padStop', 'desk-save': 'deskSave', 'desk-del': 'deskDel', 'desk-apply': 'deskApply', mic: 'mic', why: 'why', 'why-fix': 'whyFix', code: 'code' })) on('gear-' + ch, (...a) => gear[fn](...a));
 on('shop-top', (s) => shop.top(s)); on('shop-find', (s, q) => shop.find(s, q)); on('shop-open', (s, id, q) => shop.open(s, id, q)); on('shop-waiting', () => shop.waiting()); on('shop-stop', () => shop.stop());
 on('recap', async (res) => { await lib.list(resOf(res)).catch(() => {}); return shoot('recap.html', { ...lib.recapData(resOf(res)), url: SITE }); });
-on('share-copy', () => { if (!picture) throw new Error('Make the picture first.'); clipboard.writeImage(picture); return true; });
+on('share-copy', async () => { if (!picture) throw new Error('Make the picture first.'); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([picture.toPNG()], { type: 'image/png' }) })]); return true; });
 on('share-save', () => { if (!picture) throw new Error('Make the picture first.'); return saveAs('My gaming PC.png', 'png', 'Picture', picture.toPNG()); });
 
 // ---- Library ----

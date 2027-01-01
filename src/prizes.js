@@ -1,6 +1,6 @@
 // Coins and the prize shop. Trophies pay coins, rarer ones pay more, and coins buy looks. They have no cash value and cannot be bought or sent.
 // Everything here is decoration kept on this PC, so a changed file gives nobody any power over anyone else.
-const G = require('./lib/gameset'), Q = require('./lib/quests'), W = require('./data/awards');
+const G = require('./lib/gameset'), Q = require('./lib/quests'), W = require('./data/awards'), S = require('./lib/scenes');
 const PAY = { bronze: 5, silver: 15, gold: 40, platinum: 120 };
 // What a trophy is worth. If Steam says few players have it, it pays two or three times as much.
 const worth = (tier, world) => PAY[tier] * (world != null && world < 1 ? 3 : world != null && world < 5 ? 2 : 1);
@@ -28,12 +28,13 @@ module.exports = function makePrizes({ prefs, savePrefs, load, save, journey, fa
     for (const [key, s] of Object.entries(journey.sets())) { const r = rarity(key); for (const id of Object.keys(s)) { const x = G.BY.get(id); if (x) n += worth(x.tier, G.world(r, x)); } }
     for (const s of Object.values(quests)) for (const id of Object.keys(s)) n += Q.STEP.has(id) ? Q.STEP.get(id).coins : 0; for (const g of Object.values(st().goals)) n += Math.min(200, +g.coins || 0); return n;
   }
-  const spent = () => W.PRIZES.reduce((n, p) => n + (st().bought[p.id] ? p.coins : 0), 0), owns = (id) => !!st().bought[id];
+  const won = (id) => { const i = S.MONTH.indexOf(id.slice(3)); if (i < 0) return false; const g = st().goals, y = new Set(Object.keys(g).map((k) => k.slice(0, 7)).filter((m) => +m.slice(5) === i + 1)); return [...y].some((m) => goalsFor(m).every((x) => g[x.id])); };
+  const spent = () => W.PRIZES.reduce((n, p) => n + (st().bought[p.id] ? p.coins : 0), 0), owns = (id) => !!st().bought[id] || (id.startsWith('sc-') && won(id));
   const api = {
     check, owns, goalsFor,
     view() {
       const all = earned(), m = monthOf(), have = DEMO ? { games: 2, days: 4, hours: 11, long: 1, fresh: 1, stores: 2, cool: 2, weekend: 1, short: 3 } : monthStats(plays(), m), left = all - spent(), now = new Date();
-      return { coins: left, earned: all, prizes: W.PRIZES.map((p) => ({ ...p, own: owns(p.id), can: left >= p.coins })), pay: PAY, goals: goalsFor(m).map((g) => ({ ...g, have: Math.min(g.need, have[g.stat] || 0), done: !!st().goals[g.id] })), daysLeft: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate(), games: Q.LIST.length };
+      return { coins: left, earned: all, prizes: W.PRIZES.map((p) => ({ ...p, own: owns(p.id), can: left >= p.coins })), pay: PAY, goals: goalsFor(m).map((g) => ({ ...g, have: Math.min(g.need, have[g.stat] || 0), done: !!st().goals[g.id] })), month: { scene: S.MONTH[now.getMonth()], name: S.SCENES[S.MONTH[now.getMonth()]], won: won('sc-' + S.MONTH[now.getMonth()]) }, daysLeft: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate(), games: Q.LIST.length };
     },
     buy(id) { const p = W.PRIZES.find((x) => x.id === String(id)); if (!p) throw new Error('That prize is gone.'); if (owns(p.id)) throw new Error('You already have it.'); if (earned() - spent() < p.coins) throw new Error('You need more coins. Play a game with RigWingman open to earn some.'); st().bought[p.id] = Date.now(); savePrefs(); return api.view(); },
     // All 100 games, yours first.
