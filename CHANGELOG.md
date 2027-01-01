@@ -17,6 +17,8 @@
 - **Mod packs:** share your mod list with a friend as a short code. Every mod is still checked and scanned.
 - **Looks:** 28 new backgrounds, 70 new avatars in seven groups, and a designer to draw your own background.
 - **On the website:** Learn to code, Linux, Tor, and What fits my PC. It also works as an app on Android and iPhone.
+- **Search by meaning:** press Ctrl+K and say what you want, such as "back up my minecraft world". It works offline.
+- **Smaller download,** and RigWingman's own updates are locked while they are checked.
 - **Fixed:** Copy picture on share cards did nothing in 8.0 and 8.1.
 
 ## 8.1.0

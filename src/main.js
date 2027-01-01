@@ -411,6 +411,7 @@ const FX = require('./lib/fixer'); let tipsAt = 0, tipList = null;
 async function fixTips() { if (tipList && Date.now() - tipsAt < 6 * 36e5) return tipList; tipsAt = Date.now(); if (!DEMO && process.env.RIGSCOUT_TEST !== '1') try { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/docs/fixes.json`); tipList = FX.tips(j); save('fixes.json', j); return tipList; } catch { /* use the kept copy */ } return (tipList = FX.tips(load('fixes.json', {}))); }
 on('fixer-all', () => FX.all(!!(rig && rig.system.laptop)));
 on('fixer-ask', (t) => require('./lib/sense').find(t, !!(rig && rig.system.laptop)));
+on('find-say', (t) => require('./lib/sense').go(t));
 on('fixer-worked', (id, title) => { const p = FX.LIST.find((x) => x.id === id), f = p && p.fixes.find((x) => x.title === title); if (f) { const w = ((prefs.worked ||= {})[p.id] ||= {}); w[f.title] = Math.min(99, (w[f.title] || 0) + 1); savePrefs(); } return true; });
 on('fixer-open', async (id, said) => { const online2 = require('electron').net.isOnline(); const extra = await Promise.race([fixTips().catch(() => null), new Promise((ok) => setTimeout(ok, online2 ? 1500 : 0, tipList))]); return FX.answer(String(id), { rig, live, health: A.health(rig, live), online: DEMO ? true : online2, tips: extra, repairs: repair.LIST, said: said ? String(said).slice(0, 60) : null, worked: prefs.worked }); });
 on('diagnose', (id, res) => { const r = resOf(res); return S.diagnose(String(id), rig, live, A.health(rig, live), A.balance(rig, r)); });

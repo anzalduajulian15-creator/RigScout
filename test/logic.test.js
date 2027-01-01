@@ -492,3 +492,7 @@ ft('the phone version keeps public pages and never an account', () => {
   const dir = path2.join(__dirname, '../docs'), sw = fs2.readFileSync(path2.join(dir, 'sw.js'), 'utf8'), list = eval(/PAGES = (\[[^\]]+\])/.exec(sw)[1]); for (const f of list) fa.ok(f === './' || fs2.existsSync(path2.join(dir, f)), f); fa.ok(!list.some((f) => /account|play|vault|scrypt|updates/.test(f))); const m = JSON.parse(fs2.readFileSync(path2.join(dir, 'app.webmanifest'), 'utf8')); for (const i of m.icons) fa.ok(fs2.existsSync(path2.join(dir, i.src)), i.src);
   for (const f of ['learn.js', 'linux.js', 'fit.js']) new Function(fs2.readFileSync(path2.join(dir, 'site', f), 'utf8'));
 });
+ft('the search box knows where people want to go, and stays quiet when it does not', async () => {
+  const S9 = mk('lib/sense'), pages = new Set(/const PAGES = \[(.*)\];/.exec(fs2.readFileSync(path2.join(__dirname, '../src/ui/app.js'), 'utf8'))[1].match(/\['(\w+)'/g).map((x) => x.slice(2, -1))); for (const id of Object.keys(require('../src/data/wants'))) fa.ok(pages.has(id), id);
+  for (const [t9, id] of [['i dont want my elden ring save to get deleted', 'saves'], ['teach my kid to code', 'code'], ['how hot is my cpu', 'temps'], ['change my profile picture', 'me']]) fa.equal((await S9.go(t9))[0].page, id, t9); for (const t9 of ['', '???', 'what is the capital of france']) fa.deepEqual(await S9.go(t9), []); fa.ok((await S9.find('no sound', false)).every((x) => !x.id.startsWith('>')));
+});
