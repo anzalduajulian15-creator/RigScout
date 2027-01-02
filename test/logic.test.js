@@ -691,7 +691,7 @@ ft('a week with friends adds up, grows with the team and pays once', async () =>
   fa.equal((await c.look()).on, false); fa.equal(rpc.length, 0, 'nothing leaves before joining'); const r = await c.join(true); fa.equal(r.people.length, 3); fa.ok(r.done); await c.look(true); fa.equal(sent.length, 1, 'paid once'); await c.helped(); fa.deepEqual(c.stamps().map((x) => x.coins), [60, 10]); await c.join(false); fa.ok(rpc.includes('week_leave'));
 });
 
-test('a personality changes the tone and never the facts, and every character can be drawn', () => {
+t('a personality changes the tone and never the facts, and every character can be drawn', () => {
   const N = require('../src/lib/manner'), M = require('../src/lib/mates'), R = require('../src/lib/brain').RULES;
   const r = { parts: [{ k: 'step', n: 1, title: 'Update the driver', steps: ['Open it.'], acts: [] }] }, was = JSON.stringify(r);
   for (const id of Object.keys(N.MANNERS)) { const d = N.dress(r, id); assert.deepEqual(d.parts.filter((x) => !x.tone), r.parts); assert.ok(N.rule(id).includes('never changes the facts')); assert.ok(!R.includes(N.rule(id))); }
