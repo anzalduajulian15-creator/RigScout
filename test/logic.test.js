@@ -580,6 +580,11 @@ ft('Wingman finds the right answer to questions it was not written for', async (
     const r = rig9({ gpuDies: true }); await r.b.get(); await done(r.b); a.equal(await r.b.ask('hi'), 'Hello'); a.deepEqual(r.log.filter((x) => /load/.test(x)), ['load:vulkan', 'load:null']); a.equal(r.prefs.brain.gpu, 'none');
     r.b.game(true); a.equal(r.b.ready(), false); await a.rejects(r.b.ask('hi')); r.b.game(false); a.ok(r.b.ready()); r.b.turn(false); a.equal(r.b.ready(), false); r.b.turn(true); a.ok(r.b.ready()); r.b.sleep();
   });
+  t('a game gets the whole PC: a brain opened during a game stays asleep, and its download waits', async () => {
+    const r = rig9(); await r.b.get(); await done(r.b); r.b.sleep(); const late = MAKE({ dir: r.dir, prefs: r.prefs, models: [model], fork: () => worker()(r.log), fetch: async () => reply(body) }, true), n = r.log.length; a.equal(late.ready(), false); await a.rejects(late.wake()); a.equal(r.log.length, n, 'nothing was loaded'); late.game(false); a.ok(late.ready()); late.sleep();
+    let k = 0; const hush = { getReader: () => ({ read: () => new Promise(() => {}) }) }, d = rig9({ fetch: () => (++k === 1 ? { status: 200, url: model.url, body: hush } : reply(body)) }); await d.b.get(); d.b.game(true); let s = await done(d.b); a.ok(s.held && !s.has && !s.error); a.equal(k, 1); d.b.game(false); await new Promise((ok) => setTimeout(ok, 5)); s = await done(d.b); a.ok(s.has, 'it went on by itself'); a.ok(!s.held); d.b.sleep();
+    let m = 0; const stopped = rig9({ fetch: () => { m++; return { status: 200, url: model.url, body: hush }; } }); await stopped.b.get(); stopped.b.game(true); await done(stopped.b); stopped.b.stopGet(); stopped.b.game(false); await new Promise((ok) => setTimeout(ok, 20)); a.equal(m, 1, 'a download the person stopped stays stopped');
+  });
   t('the brain checks the ready answer first, and dangerous words are thrown away', async () => {
     const T9 = require('../src/lib/talk'), rig = A.normalize ? A.describe(D.scan) : D.scan, mk = () => T9({ pc: () => rig, live: () => D.live() }), q = 'does my cat like the rgb lights';
     const yes = await mk().deep('which fps cap is smart on a slow laptop', async (x, o) => (o && o.short ? 'yes' : a.fail('must not write'))); a.ok(!yes.ai);

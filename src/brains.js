@@ -4,12 +4,12 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), B 
 const MODELS = require('./data/brains');
 const BIG = 1024 ** 3, QUIET = 10 * 6e4;
 
-module.exports = ({ rules, dir, fetch, fork, send = () => {}, prefs, savePrefs = () => {}, note = () => {}, space = async () => Infinity, memGB = 16, models = MODELS, patience = 45000, think = 180000, tries = 6, pause = 3000 }) => {
-  const P = () => (prefs.brain ||= {}), fileOf = (m) => path.join(dir, m.file), partOf = (m) => fileOf(m) + '.part'; let job = null, run = null, idle = null, seq = 0, playing = false, err = null;
+module.exports = ({ rules, dir, fetch, fork, send = () => {}, prefs, savePrefs = () => {}, note = () => {}, space = async () => Infinity, memGB = 16, models = MODELS, patience = 45000, think = 180000, tries = 6, pause = 3000 }, inGame = false) => {
+  const P = () => (prefs.brain ||= {}), fileOf = (m) => path.join(dir, m.file), partOf = (m) => fileOf(m) + '.part'; let job = null, run = null, idle = null, seq = 0, playing = inGame, err = null;
   const size = (f) => { try { return fs.statSync(f).size; } catch { return 0; } };
   // A file counts only if this app checked its fingerprint after the download and its size still fits.
   const have = (m) => !!m && P().checked === m.sha256 && size(fileOf(m)) === m.bytes, mine = () => models.find(have) || null, pick = () => models.find((m) => memGB >= m.needGB) || null;
-  const state = () => { const m = mine(), want = m || pick(); return { has: !!m, on: !!m && P().off !== true, name: want ? want.name : null, maker: want ? want.maker : null, licence: want ? want.licence : null, gb: want ? want.bytes / 1e9 : null, fits: !!want, got: job ? job.got / want.bytes : want ? size(partOf(want)) / want.bytes : 0, busy: !!job, step: job ? job.step : null, error: err, awake: !!(run && run.ready), gpu: run ? run.gpu : P().gpu, playing }; };
+  const state = () => { const m = mine(), want = m || pick(); return { has: !!m, on: !!m && P().off !== true, name: want ? want.name : null, maker: want ? want.maker : null, licence: want ? want.licence : null, gb: want ? want.bytes / 1e9 : null, fits: !!want, got: job ? job.got / want.bytes : want ? size(partOf(want)) / want.bytes : 0, busy: !!job, step: job ? job.step : null, error: err, awake: !!(run && run.ready), gpu: run ? run.gpu : P().gpu, playing, held }; };
   const tell = () => send('brain', state());
 
   const BROKE = /abort|terminated|network|fetch|ERR_|ECONN|socket|silent|stopped early/i;
@@ -39,10 +39,12 @@ module.exports = ({ rules, dir, fetch, fork, send = () => {}, prefs, savePrefs =
         if (h.digest('hex') !== m.sha256) { fs.rmSync(part, { force: true }); throw new Error('The file did not match its fingerprint, so it was deleted. Please try again.'); }
         fs.renameSync(part, fileOf(m)); P().checked = m.sha256; delete P().off; savePrefs();
       } catch (e) { err = me.stop.signal.aborted && !/larger|unexpected/.test(e.message) ? null : /abort|terminated|network|fetch|ERR_|ECONN|socket|silent/i.test(e.message) ? 'The connection broke. Press the button to go on where it left off.' : e.message; }
-      job = null; tell(); if (!err && mine() && !playing) wake().catch(() => {});
+      job = null; tell(); if (!err && mine() && !playing) wake().catch(() => {}); goOn();
     })(); return state();
   }
-  const stopGet = () => { if (job) job.stop.abort(); return state(); };
+  const stopGet = () => { held = false; if (job) job.stop.abort(); return state(); };
+  // A download also waits while you play, so it cannot slow the game or its connection. It goes on by itself afterwards.
+  let held = false; const goOn = () => { if (held && !playing && !job) { held = false; get().catch(() => {}); } };
   function sleep() { clearTimeout(idle); const r = run; run = null; if (r) { for (const x of r.wait.values()) x.no(new Error('The brain went to sleep.')); r.wait.clear(); try { r.p.kill(); } catch { /* already gone */ } tell(); } }
   // Windows keeps a file busy for a moment after the process that read it has ended, so this tries for a while.
   async function remove() {
@@ -73,7 +75,7 @@ module.exports = ({ rules, dir, fetch, fork, send = () => {}, prefs, savePrefs =
   async function ask(text, { short = false, bit = () => {}, max, pick, deep, system, cool } = {}) { const r = await wake(), id = ++seq; clearTimeout(idle); let clock = null; const end = () => { if (run === r) sleep(); }, alive = () => { clearTimeout(clock); clock = setTimeout(end, think); }; try { return await new Promise((ok, no) => { alive(); r.wait.set(id, { ok, no, bit: (x) => { alive(); bit(x); } }); r.p.postMessage({ t: 'ask', id, text, short, max, pick, deep, system, cool }); }); } finally { clearTimeout(clock); clearTimeout(idle); idle = setTimeout(sleep, QUIET); if (idle.unref) idle.unref(); } }
   const hush = () => { if (run) run.p.postMessage({ t: 'stop' }); };
   // While a game runs, the graphics card belongs to the game.
-  const game = (on) => { playing = !!on; if (playing) sleep(); tell(); };
+  const game = (on) => { playing = !!on; if (playing) { sleep(); if (job && job.step === 'download') { stopGet(); held = true; } } else goOn(); tell(); };
   const ready = () => !!mine() && P().off !== true && !playing;
   return { state, get, stopGet, remove, turn, ask, wake, sleep, hush, game, ready, models };
 };

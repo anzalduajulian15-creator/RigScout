@@ -56,7 +56,7 @@ function start() {
   ages = require('./ages')({ get, load, save, prefs: () => prefs, savePrefs, DEMO }); shop = require('./shop')({ ages, get, load, save, send, DEMO, notify: (...a) => sh.notify(...a), open: (u) => shell.openExternal(u), steamHere: () => !!(rig && rig.steamPath), list: async (force) => (await lib.list(rig ? resOf() : '1080p', force)).games.map((g) => ({ key: g.key, name: g.name, store: g.store })) }); win0.push(() => shop.look().catch(() => {}));
   gear = require('./gear')({ prefs, savePrefs, load, save, send, contacts, notify: (...a) => sh.notify(...a), PS, psArgs, DEMO, steamRoot: () => (rig && rig.steamPath ? path.normalize(rig.steamPath) : null) }); gear.start();
   clips = require('./clips')({ app, prefs, savePrefs, win: () => win, PS, psArgs, DEMO });
-  tv = require('./tv')({ prefs, savePrefs, win: () => win, send, notify: (...a) => sh.notify(...a), show: () => sh.showWindow(), PS, psArgs, DEMO }); lib = require('./library')({ onGame: (on) => { care.power.game(on); tv.game(on); gameChanged(on); }, beforePlay: () => tv.ready(), frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  tv = require('./tv')({ prefs, savePrefs, win: () => win, send, notify: (...a) => sh.notify(...a), show: () => sh.showWindow(), PS, psArgs, DEMO }); lib = require('./library')({ onGame: (on) => { care.power.game(on); tv.game(on); gameChanged(on); }, beforePlay: () => { if (brains) brains.sleep(); return tv.ready(); }, frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
   talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => sh.notify(...a), open: () => !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', reach: () => reach, again: () => joinIn(), onSignal: (from, m) => stream.got(from, m), mayUse: (...a) => journey.mayUse(...a), owns: (id) => !!prizes && prizes.owns(id), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
   cloud = require('./cloud')({ line: talk.line, saves, prefs, savePrefs, send, pcName: () => String(require('os').hostname() || 'A PC').replace(/[^\w .-]/g, '').slice(0, 40) || 'A PC', DEMO, demo: DEMO ? require('./lib/demo').cloud : null }); if (!DEMO) setInterval(() => cloud.daily().catch(() => {}), 36e5);
@@ -128,7 +128,7 @@ async function grabFile(url, to, size, onPart) {
 // Folders on this PC that a cloud service copies by itself.
 function cloudFolders() { const h2 = app.getPath('home'), e = process.env; return [['onedrive', 'OneDrive', e.OneDrive || e.OneDriveConsumer], ['dropbox', 'Dropbox', path.join(h2, 'Dropbox')], ['gdrive', 'Google Drive', 'G:\\My Drive'], ['icloud', 'iCloud Drive', path.join(h2, 'iCloudDrive')]].filter((x) => x[2]).map(([id, name, p]) => ({ id, name, path: p })); }
 let lastGame = null;
-function gameChanged(on) { if (brains) brains.game(on); if (on) { setTimeout(() => { const n = lib && lib.now(); lastGame = n ? n.name : lastGame; }, 200); return; } const name = lastGame; lastGame = null; if (name && saves) setTimeout(() => saves.closed(name).then((g) => { if (g) send('saved', g); return cloud && cloud.closed(name); }).then((g) => { if (g) send('saved', g + ' in the cloud'); }).catch(() => {}), 4000); }
+let resting = false; function gameChanged(on) { resting = !!on; if (brains) brains.game(on); if (on) { setTimeout(() => { const n = lib && lib.now(); lastGame = n ? n.name : lastGame; }, 200); return; } const name = lastGame; lastGame = null; if (name && saves) setTimeout(() => saves.closed(name).then((g) => { if (g) send('saved', g); return cloud && cloud.closed(name); }).then((g) => { if (g) send('saved', g + ' in the cloud'); }).catch(() => {}), 4000); }
 
 function gotLive(v) {
   v = require('./lib/shape').live(v); if (!v) return; pace();
@@ -287,6 +287,7 @@ function applyOverride(x) {
   return x;
 }
 async function checkWatches() {
+  if (resting) return; // prices can wait until the game is closed
   if (!(prefs.watch || []).length) return;
   try {
     const f = await deals(); let changed = false;
@@ -462,7 +463,7 @@ let wing = null; const wingman = () => (wing ||= require('./lib/talk')({ pc: () 
 let brains = null; const brainDir = () => path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'RigWingman', 'brain');
 const MN = require('./lib/manner'); const brain = () => (brains ||= require('./brains')({ rules: () => MN.rule(sh.settings().manner), dir: brainDir(), prefs, savePrefs, send, memGB: require('os').totalmem() / 1024 ** 3, note: (u, w) => contacts.note(u, w), fetch: (u, o) => webNet.fetch(u, { ...o, credentials: 'omit' }),
   fork: () => require('electron').utilityProcess.fork(path.join(__dirname, 'brain-run.mjs'), [], { serviceName: 'RigWingman brain', stdio: 'ignore', env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, TEMP: process.env.TEMP, USERPROFILE: process.env.USERPROFILE } }),
-  space: async () => { let d = brainDir(); while (!fs.existsSync(d)) d = path.dirname(d); const f = await fs.promises.statfs(d); return f.bavail * f.bsize; } }));
+  space: async () => { let d = brainDir(); while (!fs.existsSync(d)) d = path.dirname(d); const f = await fs.promises.statfs(d); return f.bavail * f.bsize; } }, resting));
 const sample = { has: false, on: false, name: 'Gemma 4 E4B', maker: 'Google', licence: 'Apache 2.0', gb: 5.15, fits: true, got: 0, busy: false, step: null, error: null, awake: false, gpu: null, playing: false };
 on('ask-new', () => { wingman().clear(); if (!DEMO && brain().ready()) brain().wake().catch(() => {}); return wingman().hello(); });
 // Orders. Wingman says what he will do, and only the press on his button does it.
