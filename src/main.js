@@ -433,6 +433,9 @@ on('after-card', (c, res) => {
   else { const l = DEMO ? [{ gpu: 'GeForce GTX 1060 6GB', cpu: 'Ryzen 5 3600', ram: 16, points: 318, fps: { '1080p': 31, '1440p': 20, '4K': 9 } }, me] : prefs.rigs || []; if (l.length < 2) throw new Error('RigWingman has not seen an upgrade on this PC yet. It remembers your parts from now on.'); a = l[l.length - 2]; b = l[l.length - 1]; title = 'My upgrade'; }
   return shoot('after.html', { title, res: r, a, b, url: SITE });
 });
+// The PC builder. Only parts on our own lists can be in a build, and up to 12 builds are kept on this PC.
+const BD = () => require('./lib/builder'); on('build-start', () => ({ groups: BD().GROUPS, tips: BD().TIPS, mine: BD().mine(rig), saved: prefs.builds || [], when: BD().WHEN })); on('build-check', (b, res) => BD().check(b, resOf(res))); on('build-options', (b, kind) => BD().options(b, String(kind)));
+on('build-save', (name, b) => { name = String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) || 'My build'; b = BD().tidy(b); if (!Object.keys(b).length) throw new Error('Pick a part first.'); prefs.builds = [{ name, build: b, at: Date.now() }, ...(prefs.builds || []).filter((x) => x.name !== name)].slice(0, 12); savePrefs(); return prefs.builds; }); on('build-drop', (name) => { prefs.builds = (prefs.builds || []).filter((x) => x.name !== String(name)); savePrefs(); return prefs.builds; });
 on('fits', (res) => ({ ...require('./lib/fits').every(rig, resOf(res), prefs.own || {}), upgraded: DEMO || (prefs.rigs || []).length > 1 })); on('fits-sets', (res, budget, sort) => require('./lib/fits').combos(rig, resOf(res), Math.max(0, +budget || 0), String(sort), prefs.own || {}));
 on('hide-issue', (id, hide) => { id = String(id).slice(0, 60); prefs.hidden = (prefs.hidden || []).filter((x) => x !== id); if (hide) prefs.hidden.push(id); savePrefs(); });
 on('show-hidden', () => { prefs.hidden = []; savePrefs(); });
