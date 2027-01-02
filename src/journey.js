@@ -50,7 +50,7 @@ module.exports = function makeJourney({ prefs, savePrefs, load, save, send, noti
   async function find(q) {
     q = String(q || '').trim().slice(0, 60); if (q.length < 2) return []; const s = G.slug(q), hit = (n) => G.slug(n).includes(s), out = new Map(), put = (key, name, appid, mine) => { if (key && s && !out.has(key) && ![...out.values()].some((x) => G.slug(x.name) === G.slug(name))) out.set(key, { key, name, picture: picture(appid), mine: !!mine }); };
     for (const g of list().filter((x) => x.name && hit(x.name)).slice(0, 8)) put(g.key, g.name, g.appid, true);
-    if (!DEMO && process.env.RIGSCOUT_TEST !== '1') try { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(q)); for (const x of (r.items || []).filter((y) => y.type === 'app').slice(0, 10)) { names[x.id] = String(x.name).slice(0, 90); put('s' + x.id, names[x.id], x.id); } } catch { /* the list below still works */ }
+    if (!DEMO && process.env.RIGSCOUT_TEST !== '1') try { const r = await get('https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=' + encodeURIComponent(q)); for (const x of (r.items || []).filter((y) => y.type === 'app' && !/\b(soundtrack|ost|art ?book)\b/i.test(y.name)).slice(0, 10)) { names[x.id] = String(x.name).slice(0, 90); put('s' + x.id, names[x.id], x.id); } } catch { /* the list below still works */ }
     for (const t of TITLES.filter(hit).slice(0, 10)) put('n-' + G.slug(t), t, null); return [...out.values()].slice(0, 14);
   }
   // Turns award ids from another player into names. Unknown games stay "A game", so nobody can write their own text here.

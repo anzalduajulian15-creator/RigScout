@@ -973,3 +973,8 @@ t('nothing on an idle page moves without an end', () => {
   // Two things with the same name once stretched every friend's picture.
   const all = ['app', 'nine', 'depth', 'link', 'mate'].map((f) => fs2.readFileSync(path2.join(__dirname, `../src/ui/${f}.css`), 'utf8')); q.equal(all.filter((c) => /(^|[}\s])\.frpic \{/.test(c)).length, 1);
 });
+
+t('every answer has a name of its own, and every phrase belongs to one answer', () => {
+  const q = require('node:assert'), names = [], said = new Map(); for (const f of ['know', 'know2', 'know3', 'know4', 'know5']) for (const l of fs2.readFileSync(path2.join(__dirname, `../src/data/${f}.js`), 'utf8').split('\n')) { const m = /^(\w+) # ([^#]+) # /.exec(l); if (!m) continue; names.push(m[1]); for (const x of m[2].split(';')) { q.ok(!said.has(x.trim()), `${x} is in ${said.get(x.trim())} and ${m[1]}`); said.set(x.trim(), m[1]); } }
+  q.equal(new Set(names).size, names.length, names.filter((x, i) => names.indexOf(x) !== i).join()); q.equal(names.length, Object.keys(TK.KNOW).length);
+});

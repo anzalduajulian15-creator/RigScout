@@ -1,7 +1,7 @@
 # Changes
 
 ## 10.0.0
-- **Wingman got much better.** He knows 850 checked answers, and he says so when he is not sure. Then he gives you one safe thing to check first instead of a guess. Blue screen and error codes are looked up, never made up.
+- **Wingman got much better.** He knows 860 checked answers, and he says so when he is not sure. Then he gives you one safe thing to check first instead of a guess. Blue screen and error codes are looked up, never made up.
 - **Show him the error.** Drop in a photo or a screenshot of a blue screen or an error message. Windows reads it on your PC, and the picture is deleted right after.
 - **He does the work.** Many fixes take one press. He tells you what will change first, and **What changed** lists everything with an Undo.
 - **Six characters, four ways of talking and your PC's own voices.** Or switch the character off.
