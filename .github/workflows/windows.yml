@@ -6,6 +6,10 @@ on:
   pull_request:
 permissions:
   contents: read
+# A newer push to the same pull request replaces the run of the older one. Releases and the main branch always run to the end.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # Outside actions are pinned to exact commits, so a hijacked version tag cannot change this build.
 jobs:
   # The real lists of Steam, Modrinth and Thunderstore. It needs no Windows, so the answer is there after a minute.
