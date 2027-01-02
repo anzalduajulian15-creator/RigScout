@@ -33,7 +33,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | VPN | Turn Cloudflare WARP or a VPN saved in Windows on and off, with live stats and a verdict on gaming with it on |
 | Can I run it | 36 popular games, your installed Steam games, any game on Steam, and games you add yourself |
 | Upgrades | An answer for every part inside your PC: keep it, fix it for free, or buy, and why |
-| Ask Wingman | A conversation about your PC, offline. Answers come from your scan and from 594 checked answers. An optional AI model that runs only on your PC answers the rest, and its words are marked |
+| Ask Wingman | A conversation about your PC, offline. Answers come from your scan and from 826 checked answers. An optional AI model that runs only on your PC answers the rest, and its words are marked |
 | What fits | Every graphics card, processor, memory kit, drive and power supply that works with your PC, sorted by price, speed or value, plus every pair worth buying and a before-and-after picture |
 | Updates | RigWingman, Windows, drivers and your programs in one place, and a check of every camera and microphone |
 | Game saves | Copies of the saves of 48 games in a folder or cloud drive you choose |

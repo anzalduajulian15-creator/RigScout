@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "demo": "electron . --demo",
-    "test": "node --test test/logic.test.js test/community.test.js test/vault.test.js",
+    "test": "node --test test/logic.test.js test/community.test.js test/vault.test.js test/launch.test.js",
     "dist": "electron-builder --win nsis --x64",
     "store": "electron-builder --win appx --publish never"
   },

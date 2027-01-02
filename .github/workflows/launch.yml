@@ -1,0 +1,20 @@
+name: Launch
+# Merging the big pull request is the one button. GitHub then updates the website by itself, and this makes the waiting release the newest one,
+# which is what the download link and the update notice inside the app look at.
+on:
+  push:
+    branches: [main]
+    paths: ['launch/launch.json']
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write, attestations: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Make the waiting release the newest one
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash launch/go.sh

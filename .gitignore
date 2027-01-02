@@ -4,3 +4,4 @@ dist/
 /shots/
 
 server/private/
+launch/board.json

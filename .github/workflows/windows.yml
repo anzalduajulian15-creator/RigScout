@@ -114,5 +114,7 @@ jobs:
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "RigWingman ${GITHUB_REF_NAME#v}" --notes-file notes.md
           gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
           gh release upload "$GITHUB_REF_NAME" out/RigWingman-Setup.exe out/SHA256.txt --clobber
+          # A version named in launch/launch.json waits as a pre-release. It becomes the newest one when its pull request is merged (see launch.yml).
+          if [ "$(jq -r 'select(.hold) | .version' launch/launch.json)" = "${GITHUB_REF_NAME#v}" ]; then gh release edit "$GITHUB_REF_NAME" --prerelease; exit 0; fi
           # Only now does it become the newest version, so the download link never points to a release without an installer.
           gh release edit "$GITHUB_REF_NAME" --prerelease=false --latest
