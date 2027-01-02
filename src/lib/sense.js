@@ -14,6 +14,8 @@ function choose(ranked, text, laptop) {
 // Where in the app does someone want to go? Up to three pages or problems, best first. Nothing when it is not sure.
 function places(ranked) { const l = ranked.filter(([id, v]) => v >= .6 && !/^[?!]/.test(id)); if (!l.length || l[0][0] === '') return []; return l.filter(([id, v]) => id && v > l[0][1] - .07).slice(0, 3).map(([id]) => (id[0] === '>' ? { page: id.slice(1) } : { problem: id, name: LIST.find((p) => p.id === id).name })); }
 async function go(text) { text = String(text || '').slice(0, 200); if (!/[a-z0-9]/i.test(text)) return []; try { return places(order(load(), await M.embedSoft(mind.model, text))); } catch { return []; } }
+// How close a web page is to the question, judged by its title and its first lines. Above .755 it is about the same thing.
+const near = async (q, pages) => { const m = load().model, v = await M.embedSoft(m, q), dot = (a) => a.reduce((n, x, i) => n + x * v[i], 0), out = []; for (const x of pages) { const n = (dot(await M.embedSoft(m, x.title)) + dot(await M.embedSoft(m, x.text.slice(0, 300)))) / 2; if (n >= .755) out.push({ ...x, near: n }); } return out.sort((a, b) => b.near - a.near).slice(0, 4); };
 const ranked = async (text) => order(load(), await M.embedSoft(load().model, text), true);
 const load = () => { mind ||= open(); clearTimeout(idle); idle = setTimeout(() => { mind = null; }, 5 * 6e4); idle.unref?.(); return mind; };
 let mind = null, idle = null;
@@ -22,4 +24,4 @@ async function find(text, laptop) {
   try { const m = load(); return choose(order(m, await M.embedSoft(m.model, text)), text, laptop); }
   catch { return FX.match(text, laptop); } // if the model cannot be read, the word matcher still works
 }
-module.exports = { open, order, rank, choose, find, go, ranked, places, phrases, stamp };
+module.exports = { near, open, order, rank, choose, find, go, ranked, places, phrases, stamp };

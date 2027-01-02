@@ -208,7 +208,7 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
   }
   // Looked up online for one question, after a press. With the brain it writes the answer and names its pages. Without it the pages speak for themselves.
   async function look(text, find, ask, bit, halt) {
-    const q = String(text || '').slice(0, 400), ranked = ask ? byWords(await S.ranked(q), q).filter(([id]) => id[0] !== '>') : [], r = await B.look({ text: q, find, ask, bit, halt, ranked }), pages = r.list.map((x, i) => ({ n: x.n || i + 1, title: x.title, from: x.from, url: x.url, text: r.text ? null : x.text.slice(0, 420) }));
+    const q = String(text || '').slice(0, 400), ranked = ask ? byWords(await S.ranked(q), q).filter(([id]) => id[0] !== '>') : [], r = await B.look({ text: q, find, ask, bit, halt, ranked, near: S.near }), pages = r.list.map((x, i) => ({ n: x.n || i + 1, title: x.title, from: x.from, url: x.url, text: r.text ? null : x.text.slice(0, 420) }));
     if (!pages.length) return { ...say(p('I looked at Microsoft and Wikipedia, and nothing there answers exactly this. What I told you before is still my best answer.')), looked: r.q, web: q }; if (r.text) past = [...past, [q.slice(0, 200), B.clip(r.text, 260)]].slice(-2);
     return { ...say(...(r.text ? r.text.split(/\n+/).filter(Boolean).map(p) : [p('Here is what I found.')]), { k: 'pages', pages }), looked: r.q, ai: !!r.text, q, web: q };
   }

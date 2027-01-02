@@ -12,7 +12,7 @@ function monthStats(plays, m) {
   const mine = plays.filter((p) => monthOf(new Date(p.at)) === m), before = new Set(plays.filter((p) => monthOf(new Date(p.at)) < m).map((p) => p.id)), day = (p) => new Date(p.at).toDateString(), ends = (p) => { const d = new Date(p.at), w = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 1) % 7)); return w.toDateString(); };
   return { games: new Set(mine.map((p) => p.id)).size, days: new Set(mine.map(day)).size, hours: Math.floor(mine.reduce((n, p) => n + p.mins, 0) / 6) / 10, long: mine.filter((p) => p.mins >= 120).length, fresh: before.size ? new Set(mine.map((p) => p.id).filter((id) => !before.has(id))).size : 0, stores: new Set(mine.map((p) => String(p.id).split(':')[0])).size, cool: mine.filter((p) => p.mins >= 60 && p.gpuTemp != null && p.gpuTemp < 75).length, weekend: new Set(mine.filter((p) => [0, 6].includes(new Date(p.at).getDay())).map(ends)).size, short: mine.filter((p) => p.mins >= 5 && p.mins < 60).length };
 }
-module.exports = function makePrizes({ prefs, savePrefs, load, save, journey, facts, plays, rarity, send, notify, quiet, room = () => null, DEMO }) {
+module.exports = function makePrizes({ prefs, savePrefs, load, save, journey, facts, plays, rarity, send, notify, quiet, room = () => null, team = () => [], DEMO }) {
   const st = () => (prefs.prizes ||= { bought: {}, goals: {} }); let quests = DEMO ? require('./lib/demo').quests : load('quests.json', {});
   const nameOf = (g) => g.name || '', games = () => facts().games.filter((g) => nameOf(g));
   // Trophies with names of their own.
@@ -26,7 +26,7 @@ module.exports = function makePrizes({ prefs, savePrefs, load, save, journey, fa
   function earned() {
     let n = 0; const e = DEMO ? require('./lib/demo').earned : prefs.earned || {}; for (const a of W.list) if (e[a.id]) n += worth(a.tier);
     for (const [key, s] of Object.entries(journey.sets())) { const r = rarity(key); for (const id of Object.keys(s)) { const x = G.BY.get(id); if (x) n += worth(x.tier, G.world(r, x)); } }
-    for (const s of Object.values(quests)) for (const id of Object.keys(s)) n += Q.STEP.has(id) ? Q.STEP.get(id).coins : 0; for (const g of Object.values(st().goals)) n += Math.min(200, +g.coins || 0); return n + gifts();
+    for (const s of Object.values(quests)) for (const id of Object.keys(s)) n += Q.STEP.has(id) ? Q.STEP.get(id).coins : 0; for (const g of Object.values(st().goals)) n += Math.min(200, +g.coins || 0); return n + gifts() + team().reduce((m, x) => m + x.coins, 0);
   }
   // ---- The season ----
   const se = () => (st().season ||= {}), care = () => (st().care ||= {}), step = (n) => SE.STEPS[n - 1], gifts = () => Object.values(se()).reduce((n, l) => n + Object.keys(l).reduce((m, k) => m + ((step(k) || {}).gift || {}).coins || m, 0), 0);
@@ -36,7 +36,7 @@ module.exports = function makePrizes({ prefs, savePrefs, load, save, journey, fa
   function stamps() {
     const out = [], e = prefs.earned || {}, put = (at, pts) => out.push({ at: +at, pts }); for (const a of W.list) if (e[a.id]) put(e[a.id], worth(a.tier)); for (const s of Object.values(journey.sets())) for (const [id, at] of Object.entries(s)) { const x = G.BY.get(id); if (x) put(at, PAY[x.tier]); }
     for (const s of Object.values(quests)) for (const [id, at] of Object.entries(s)) if (Q.STEP.has(id)) put(at, Q.STEP.get(id).coins); for (const g of Object.values(st().goals)) put(g.at, 30); for (const [k, at] of Object.entries(care())) { const c = SE.CARE.find((x) => k.endsWith('.' + x[0])); if (c) put(at, c[2]); }
-    for (const d of new Set(plays().filter((p) => p.mins >= 10).map((p) => new Date(p.at).toDateString()))) put(new Date(d).getTime() + 432e5, 10); return out;
+    for (const d of new Set(plays().filter((p) => p.mins >= 10).map((p) => new Date(p.at).toDateString()))) put(new Date(d).getTime() + 432e5, 10); for (const x of team()) put(x.at, x.pts); return out;
   }
   const seasons = () => (DEMO ? [{ ...SE.seasonOf(), got: 912, top: SE.STEPS.at(-1).need, step: 7, now: true, daysLeft: 47 }] : SE.fill(stamps())).map((s) => ({ ...s, steps: SE.STEPS.map((x) => ({ ...x, open: s.step >= x.n, taken: DEMO ? x.n < 5 : !!(se()[s.id] || {})[x.n] })), title: S.SCENES[s.scene.slice(3)], art: s.scene.slice(3) }));
   const won = (id) => { const fr = W.FRAMES.find((f) => 'fr-' + f.id === id && f.season != null); if (fr) return Object.entries(se()).some(([k, l]) => +k.slice(5) === fr.season + 1 && l[8]); const q = SE.NAMES.findIndex((x) => x[2] === id); if (q >= 0) return Object.entries(se()).some(([k, l]) => +k.slice(5) === q + 1 && l[SE.STEPS.length]); const i = S.MONTH.indexOf(id.slice(3)); if (i < 0) return false; const g = st().goals, y = new Set(Object.keys(g).map((k) => k.slice(0, 7)).filter((m) => +m.slice(5) === i + 1)); return [...y].some((m) => goalsFor(m).every((x) => g[x.id])); };
