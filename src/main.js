@@ -606,6 +606,10 @@ on('power-forget', () => care.power.forget());
 on('boost-get', () => care.boost.get());
 on('boost-set', (yes) => care.boost.set(!!yes));
 on('xbox-start', () => lib.signIn());
+// Names you share with friends, place by place, and the quickest allowed way to add a friend there.
+let nms = null; const names9 = () => (nms ||= require('./names')({ line: talk.line, rows: (t, c) => talk.line.rows(t, c), DEMO, open: (u) => shell.openExternal(u), copy: async (t) => { clipboard.writeText(String(t)); }, here: () => here9, known: () => { const h = homes.view(), o = {}; if (who9.steam) o.steam = { name: who9.steam, ref: who9.ref, sure: true }; if (who9.xbox) o.xbox = { name: who9.xbox, sure: true }; if (h.playstation.who) o.playstation = { name: h.playstation.who }; if (h.nintendo.code) o.nintendo = { name: h.nintendo.code }; return o; } }));
+let here9 = [], who9 = {}; const meet9 = async () => { const l = await lib.state(false); here9 = l.stores; who9 = { steam: l.steam, xbox: l.xbox, ref: l.steamId }; };
+on('names', async () => { await meet9(); return names9().mine(); }); on('names-set', async (p, n, yes) => { await meet9(); return names9().set(String(p), n, yes === true); }); on('names-of', (id) => names9().of(id)); on('names-add', async (id, p) => { await meet9(); return names9().add(id, String(p)); });
 // Connecting launchers, playing from the cloud, and putting a Steam game back on this PC.
 let lnk = null; const links = () => (lnk ||= require('./links')({ lib, homes: () => homes.view(), open: (u) => shell.openExternal(u), run: (id) => updates.getApp(id), get, load, save, send, DEMO, admin: () => !!(rig && rig.admin), plain: require('./lib/library').plain, fine: (id, n) => ['ok', 'unrated'].includes(ages.see(ages.known(id), n)) }));
 on('links', (force) => links().view(!!force)); on('link-get', (s) => links().fetchApp(String(s))); on('link-open', (s) => links().start(String(s)));

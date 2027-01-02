@@ -57,7 +57,13 @@ const RAW = [['Creatures', [...start, ['Wolf', 3], ['Shark', 5], ['Panda', 8], [
   ['Anime', [['Tempest'], ['Yuzu'], ['Blade Monk', 8], ['Echo', 5], ['Ravage', 16], ['Sora Bloom'], ['Gearshift', 11], ['Mist Walker', 14], ['Firecracker', 3], ['Starless', 22]]],
   ['Bold', [['Madame Venom'], ['Scarlet Ace', 6], ['Duchess Noir', 12], ['Kitsune Queen', 20], ['Siren', 9], ['Hellion', 15], ['Midnight Shift'], ['Baron Vice', 4], ['Gilded Thorn', 18], ['Wicked Star', 7]]],
   ['Heroes', [['Solar Flare'], ['Night Heron'], ['Volta', 5], ['Evergreen', 8], ['Riptide', 3], ['Crimson Vow', 14], ['The Lookout', 19], ['Comet Kid'], ['Iron Lantern', 23], ['Paper Crane', 10]]],
-  ['Glamour', [['Valentina'], ['Saoirse'], ['Imani'], ['Yuki', 4], ['Priya', 6], ['Freya', 8], ['Zara'], ['Luc\u00eda', 3], ['Celeste', 13], ['Jolie', 10]]]];
+  ['Glamour', [['Valentina'], ['Saoirse'], ['Imani'], ['Yuki', 4], ['Priya', 6], ['Freya', 8], ['Zara'], ['Luc\u00eda', 3], ['Celeste', 13], ['Jolie', 10]]],
+  // New art styles, drawn by tools/avatars-ten.js, in the same order.
+  ['Crew', [['Bolt the Wingman'], ['Ace the Wingman'], ['Juno the Wingman'], ['Miso the Wingman'], ['Gus the Wingman'], ['Ember the Wingman']]],
+  ['Pixels', [['Slimebit'], ['Bit Knight', 3], ['Pixel Mage', 6], ['Cartridge'], ['Coal', 2], ['Pixel Pup'], ['Spare Battery', 4], ['Bit Skull', 9]]],
+  ['Neon', [['Neon Fox', 5], ['Open Late', 2], ['Night Drive', 7], ['Glow Cat'], ['Live Wire', 11], ['One Rose', 14]]],
+  ['Folded paper', [['Paper Fox'], ['Paper Wolf', 4], ['Paper Owl', 2], ['Paper Panda'], ['Paper Lion', 12], ['Paper Stag', 18]]],
+  ['Paper cut', [['Cut Peaks'], ['Cut Waves'], ['Cut Forest', 3], ['Cut Orbit', 10], ['Cut Dunes', 5], ['Cut City', 8]]]];
 let nth = 0; const AVATARS = RAW.flatMap(([kind, l]) => l.map(([name, level = 1, award = null, supporter = false]) => ({ id: 'a' + String(++nth).padStart(2, '0'), name, kind, level, award, supporter, file: `a${String(nth).padStart(2, '0')}.${['Portraits', 'Powers'].includes(kind) ? 'webp' : 'svg'}` })));
 // Emotes for chat, written as :name:. Free ones first, then earned, then supporters.
 const EMOTES = [['gg'], ['gl'], ['hi'], ['lol'], ['sad'], ['love'], ['fire'], ['yes'], ['no'], ['gamer'], ['wow', 3], ['cool', 5], ['angry', 7], ['think', 9], ['sleepy', 11], ['rip', 13], ['party', 15], ['coffee', 17], ['pizza', 20], ['rocket', 24], ['bomb', 28], ['shield', 32], ['sword', 36], ['potion', 40], ['gem', 48], ['crown', 70], ['dragon', 100], ['galaxy', 200], ['lag', 1, 'rig.net'], ['ping', 1, 'rig.lowping'], ['clutch', 1, 'steam.rare.1'], ['noob', 1, 'rig.sessions.1'], ['trophy', 1, 'all.steps.100'], ['perfect', 1, 'all.perfect.1'], ['ghosted', 1, 'rig.owl'], ['squad', 1, 'social.friends.5'], ['thanks', 1, null, true], ['royal', 1, null, true], ['sparkle', 1, null, true], ['heartgold', 1, null, true]].map(([id, level = 1, award = null, supporter = false]) => ({ id, level, award, supporter }));
