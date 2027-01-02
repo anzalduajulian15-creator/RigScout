@@ -14,7 +14,7 @@ const SIZES = [['all', 'Everything', 'The whole hangar. Every section is on.', [
 const offList = () => [].concat(S.set.off || []), sectOf = (page) => SECTS.find((x) => x[3].includes(page)), isOff = (page) => { const x = sectOf(page); return !!x && offList().includes(x[0]); };
 const sizeNow = () => { const o = [...offList()].sort().join(); return (SIZES.find((x) => [...x[3]].sort().join() === o) || ['own'])[0]; };
 async function offSet(l) { const r = await attempt(() => call('settings', { off: l })); if (!r) return null; S.set = r; nav(); mateDraw(); return r; }
-// Your profile belongs to the account that also locks your cloud saves, and the news page holds what is new in RigWingman, so both open at any time.
+// Your profile belongs to your account, and the news page holds what is new in RigWingman, so both open at any time.
 const shut9 = (page) => !['me', 'news'].includes(page) && isOff(page);
 function offPage(page) { const x = sectOf(page); return [head(`${x[1]} is switched off`, 'You chose to leave this part out.'), h('div', { cls: 'notice' }, h('h3', null, x[2]), h('p', { cls: 'soft' }, 'Nothing was deleted. Turn it on and everything is where you left it.'), h('div', { cls: 'row' }, h('button', { cls: 'btn', onclick: async () => { if (await offSet(offList().filter((k) => k !== x[0]))) render(); } }, 'Turn it on'), h('button', { cls: 'btn quiet', onclick: () => show('settings') }, 'See all sections')))]; }
 const sizePick = (after) => h('div', { cls: 'sizes', role: 'group', 'aria-label': 'How much of RigWingman do you want?' }, SIZES.map(([k, n, t, l]) => h('button', { 'aria-pressed': String(sizeNow() === k), onclick: async () => { if (await offSet(l)) after(); } }, h('b', null, n), h('span', { cls: 'small' }, t))));

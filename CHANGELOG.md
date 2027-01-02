@@ -1,14 +1,13 @@
 # Changes
 
 ## 10.0.0
-- **Wingman got much better.** He knows 826 checked answers, and he says so when he is not sure. Then he gives you one safe thing to check first instead of a guess. Blue screen and error codes are looked up, never made up.
+- **Wingman got much better.** He knows 824 checked answers, and he says so when he is not sure. Then he gives you one safe thing to check first instead of a guess. Blue screen and error codes are looked up, never made up.
 - **Show him the error.** Drop in a photo or a screenshot of a blue screen or an error message. Windows reads it on your PC, and the picture is deleted right after.
 - **He does the work.** Many fixes take one press. He tells you what will change first, and **What changed** lists everything with an Undo.
 - **Six characters, four ways of talking and your PC's own voices.** Or switch the character off.
 - **Look it up:** one press asks Microsoft's help search and Wikipedia, and shows you the pages.
 - **Thumbs up and down,** kept on your PC. You decide if we may see one.
-- **See your PC from anywhere.** Put it on your own profile and sign in at rigwingman.com to see if it is on, how warm it is, your games and what is downloading. From your phone you can lock it, put it to sleep, save your games or start a virus scan. Off until you switch it on, and only you can see it.
-- **Cloud saves:** your game saves on every PC of yours. They are locked on your PC before they leave it, so nobody else can open them, us included. There is a way back if you lose your password.
+- **See your PC from anywhere.** Put it on your own profile and sign in at rigwingman.com to see if it is on, how warm it is, your games and what is downloading. From your phone you can lock it, put it to sleep, copy your game saves to your folder or start a virus scan. Off until you switch it on, and only you can see it.
 - **Steam, Xbox, PlayStation and the others as full pages,** with your games, friends and achievements. The first start walks you through linking each one.
 - **Install Steam games from the app,** and a page for cloud gaming.
 - **Mods for ten co-op games** from Thunderstore, such as Lethal Company and Valheim. Every file is opened, checked and scanned first.

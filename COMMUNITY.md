@@ -53,8 +53,6 @@ What you write stays yours. You allow RigWingman to store it and show it to the 
 | PC builds you save | Only you | Until you remove them or delete your account |
 | Your PC on your profile, only if you switch it on: its name, parts, temperatures, room on the drives, the game you are playing and what needs a look. With a second switch also your games, the hours you played and what is downloading | Only you | The latest state only. Until you switch it off, or 180 days after the PC was last on |
 | What you asked that PC to do from your phone: lock, sleep, save games or scan | Only you | 2 days |
-| Game saves in the cloud, only if you switch it on. They are locked on your PC before they are sent | Only you can open them. The server sees sizes and dates, but not which game or what is inside | The five newest of each game. 7 days after you remove them or close cloud saves |
-| The names of PCs that use your cloud saves, and who you picked as a helper for a lost key | You. A helper sees that they help you | Until you remove them or close cloud saves |
 | Names you share for other places you play, such as Steam or PlayStation | Friends | Until you take them back |
 | This week with friends, only if you join: how many days, minutes and games | Friends who joined too | 3 weeks |
 | Thanks you gave for help | The person who helped | Until the message or an account is deleted |
@@ -90,7 +88,7 @@ When something in RigWingman breaks, it can offer to tell us. You see the exact 
 
 ## Trophies, coins, saves and updates
 
-Your trophies for single games, your coins, your prizes, the backgrounds you design, your PlayStation and Nintendo pages and your lessons are kept on your PC. Copies of your game saves go only to the folder you choose, unless you switch on cloud saves. If that folder belongs to OneDrive, Google Drive or Dropbox, that company stores them under its own terms. RigWingman looks for a new version on GitHub, which sees your internet address. Updates for Windows and drivers come from Microsoft, and updates for programs come through winget from the company that makes each one. Nothing is installed until you press the button.
+Your trophies for single games, your coins, your prizes, the backgrounds you design, your PlayStation and Nintendo pages and your lessons are kept on your PC. Copies of your game saves go only to the folder you choose. If that folder belongs to OneDrive, Google Drive or Dropbox, that company stores them under its own terms. RigWingman looks for a new version on GitHub, which sees your internet address. Updates for Windows and drivers come from Microsoft, and updates for programs come through winget from the company that makes each one. Nothing is installed until you press the button.
 
 If you add rigwingman.com to your phone, it keeps a copy of the public pages so that they work offline. Your account, sign-in and messages are never part of that copy. Lessons and the parts finder run in your browser and send nothing.
 
