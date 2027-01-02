@@ -535,7 +535,7 @@ for (const [ch, fn] of Object.entries({ list: 'list', look: 'look', watch: 'watc
 on('gear-why-fix', async (id) => { const r = await gear.whyFix(id); if (r.good) made(NETDID[id] || 'Repaired the internet connection', id === 'dns' ? { back: { way: 'dns', was: 'auto', to: 'set' } } : { note: 'This put a Windows setting back to normal, so there is nothing to undo.' }); return r; });
 const NETDID = { dns: 'Uses 1.1.1.1 and 8.8.8.8 to find websites', proxy: 'Turned off a proxy that blocked the internet', clock: 'Set the clock to update by itself', adapter: 'Turned the network adapter on', wifi: 'Turned Wi-Fi on', renew: 'Got a new address from the router', services: 'Started the Windows network services' };
 on('shop-top', (s) => shop.top(s)); on('shop-find', (s, q) => shop.find(s, q)); on('shop-open', (s, id, q) => shop.open(s, id, q)); on('shop-waiting', () => shop.waiting()); on('shop-stop', () => shop.stop());
-on('recap', async (res) => { await lib.list(resOf(res)).catch(() => {}); return shoot('recap.html', { ...lib.recapData(resOf(res)), url: SITE }); });
+on('recap', async (res) => { const whole = res === true; await lib.list(resOf(res)).catch(() => {}); return shoot('recap.html', { ...lib.recapData(resOf(res), whole), url: SITE }); });
 on('share-copy', async () => { if (!picture) throw new Error('Make the picture first.'); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([picture.toPNG()], { type: 'image/png' }) })]); return true; });
 on('share-save', () => { if (!picture) throw new Error('Make the picture first.'); return saveAs('My gaming PC.png', 'png', 'Picture', picture.toPNG()); });
 

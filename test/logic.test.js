@@ -681,3 +681,7 @@ ft('a phone can ask this PC for four things, and only when that is on', async ()
   await c.beat(true); fa.equal(sent.length, 0, 'off means silent'); await c.set({ on: true }); fa.equal(sent[0][0], 'pc_beat'); fa.ok(!sent.some(([f]) => f === 'pc_take'), 'no orders without control'); orders = [{ id: 1, what: 'lock' }]; await c.beat(true); fa.equal(ran.length, 0);
   await c.set({ control: true }); fa.match(ran[0], /LockWorkStation/); orders = [{ id: 2, what: 'constructor' }, { id: 3, what: 'lock; del' }, { id: 4, what: 'scan' }]; await c.beat(true); fa.deepEqual(ran.slice(1), ['guard-scan']); fa.deepEqual(sent.filter(([f]) => f === 'pc_answer').map(([, a]) => a.p_ask), [1, 4]); const id = prefs.mypc.id; await c.set({ on: false }); fa.deepEqual(sent.at(-1), ['pc_forget', { p_id: id }]); fa.equal(c.view().control, false); signed = null; await fa.rejects(c.set({ on: true }), /Sign in/);
 });
+
+ft('my year in games counts that year and nothing else', () => {
+  const { recap, yearOf } = require('../src/lib/recap'), at = (y, m, d) => +new Date(y, m, d, 20), p = (id, t, mins) => ({ id, at: t, mins }); fa.equal(yearOf(at(2027, 0, 9)), 2026); fa.equal(yearOf(at(2027, 1, 1)), 2027); const r = recap([p('a', at(2025, 11, 31), 500), p('a', at(2026, 0, 1), 60), p('b', at(2026, 11, 31), 120), p('b', at(2027, 0, 1), 900)], (x) => x, at(2027, 0, 9), 2026); fa.equal(r.mins, 180); fa.equal(r.games[0].id, 'b'); fa.equal(recap([p('a', at(2025, 1, 1), 5)], (x) => x, at(2027, 0, 9), 2026), null);
+});
