@@ -8,6 +8,8 @@ const words = (q, n = 9) => { const l = clean(q).replace(/\((?:name|a file|email
 const text = (t, n) => { t = String(t || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/&(?:amp;)?(gt|lt|quot|#39|nbsp|amp);/g, (_m, x) => ({ gt: '>', lt: '<', quot: '"', '#39': "'", nbsp: ' ', amp: '&' })[x]).replace(/<\/?[|]?[\w ]{0,30}[|]?>/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/[*_`#|]+/g, ' ').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f]+/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + ' ...' : t; };
 // On the help forum only the part that was marked as the answer counts.
 const solved = (t) => { const i = String(t).search(/##\s*Accepted Answers?:/i); return i < 0 ? t : String(t).slice(i).replace(/^##\s*Accepted Answers?:/i, ''); };
+// A page counts only if it is about the same thing: the exact numbers and names that were asked for, and enough of the other words.
+const about = (q, x) => { const l = q.toLowerCase().split(' '), t = ` ${x.title} ${x.text} `.toLowerCase(), key = l.filter((w) => /\d/.test(w) && w.length > 2), hit = l.filter((w) => t.includes(w.length > 5 ? w.slice(0, -1) : w)).length; return (!key.length || key.some((w) => t.includes(w))) && hit >= Math.max(1, Math.ceil(l.length * .5)); };
 const site = (u, host) => { try { const x = new URL(u); return x.protocol === 'https:' && x.hostname === host && !x.username && !x.port ? x.href : null; } catch { return null; } };
 module.exports = ({ fetch, note = () => {}, wait = 9000 }) => {
   const get = async (u, o) => { const r = await fetch(u, { redirect: 'error', credentials: 'omit', ...o, signal: AbortSignal.timeout(wait) }); if (!r.ok) throw new Error('status ' + r.status); return { r, body: await readCapped(r, MAX) }; };
@@ -18,14 +20,14 @@ module.exports = ({ fetch, note = () => {}, wait = 9000 }) => {
     await say('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'RigWingman', version: '10' } }); await say('notifications/initialized').catch(() => {});
     const tool = ((await say('tools/list')).tools || []).find((t) => t && t.name === 'microsoft_docs_search'); if (!tool) throw new Error('no search'); const key = Object.keys((tool.inputSchema && tool.inputSchema.properties) || {}).find((k) => /^(query|question)$/.test(k)) || 'query';
     const out = await say('tools/call', { name: tool.name, arguments: { [key]: q } }); let d = out.structuredContent; if (!d) { const t = (out.content || []).find((c) => c.type === 'text'); d = JSON.parse(t.text); } const l = Array.isArray(d) ? d : d.results || [], seen = new Set();
-    return l.map((x) => ({ from: 'Microsoft', title: text(x.title, 120).replace(/ - Microsoft Q&A$/, ''), text: text(solved(x.content), 900), url: site(x.contentUrl, 'learn.microsoft.com') })).filter((x) => x.url && x.text.length > 60 && !seen.has(x.url.split('#')[0]) && seen.add(x.url.split('#')[0])).slice(0, 4);
+    return l.map((x) => ({ from: 'Microsoft', title: text(x.title, 120).replace(/ - Microsoft Q&A$/, ''), text: text(solved(x.content), 900), url: site(x.contentUrl, 'learn.microsoft.com') })).filter((x) => x.url && x.text.length > 60 && !seen.has(x.url.split('#')[0]) && seen.add(x.url.split('#')[0])).filter((x) => about(q, x)).slice(0, 4);
   }
   async function wiki(q) {
     note(WIKI, 'Look up an answer at Wikipedia'); const u = new URL(WIKI); for (const [k, v] of Object.entries({ action: 'query', format: 'json', formatversion: 2, generator: 'search', gsrsearch: q, gsrlimit: 3, prop: 'extracts|info', exintro: 1, explaintext: 1, exlimit: 3, inprop: 'url' })) u.searchParams.set(k, v);
-    const d = JSON.parse((await get(u.href)).body); return ((d.query && d.query.pages) || []).sort((a, b) => a.index - b.index).map((x) => ({ from: 'Wikipedia', title: text(x.title, 120), text: text(x.extract, 700), url: site(x.fullurl, 'en.wikipedia.org') })).filter((x) => x.url && x.text.length > 60).slice(0, 2);
+    const d = JSON.parse((await get(u.href, { headers: { 'Api-User-Agent': 'RigWingman/10 (https://rigwingman.com)' } })).body); return ((d.query && d.query.pages) || []).sort((a, b) => a.index - b.index).map((x) => ({ from: 'Wikipedia', title: text(x.title, 120), text: text(x.extract, 700), url: site(x.fullurl, 'en.wikipedia.org') })).filter((x) => x.url && x.text.length > 60 && about(q, x)).slice(0, 2);
   }
   // Both are asked at once. One of them being down does not stop the other.
   async function find(question, query) { const q = words(query || question); if (q.length < 3) throw new Error('Ask a longer question first.'); const [a, b] = await Promise.allSettled([help(q), wiki(q)]); if (a.status === 'rejected' && b.status === 'rejected') throw new Error('The internet did not answer. Check your connection and try again.'); return { q, list: [...(a.value || []), ...(b.value || [])] }; }
   return { find };
 };
-Object.assign(module.exports, { words, text, solved });
+Object.assign(module.exports, { words, text, solved, about });

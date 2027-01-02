@@ -296,7 +296,7 @@ const myGames = () => prefs.myGames || [];
 // ---- Calls from the window ----
 // Only this app's own page may call these. Anything else that ever got loaded is turned away.
 const HOME = pathToFileURL(path.join(__dirname, 'ui', 'index.html')).href;
-const on = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFrame || e.senderFrame.url.split(/[?#]/)[0] !== HOME) return { error: 'Not allowed' }; try { return { ok: await fn(...a) }; } catch (e) { return { error: e.message }; } });
+const acts9 = new Map(), on = (ch, fn) => { acts9.set(ch, fn); return ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFrame || e.senderFrame.url.split(/[?#]/)[0] !== HOME) return { error: 'Not allowed' }; try { return { ok: await fn(...a) }; } catch (e) { return { error: e.message }; } }); };
 on('scan', async () => { rig = applyOverride(A.describe(await scan())); noteRig(); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
@@ -446,10 +446,13 @@ const brain = () => (brains ||= require('./brains')({ dir: brainDir(), prefs, sa
   space: async () => { let d = brainDir(); while (!fs.existsSync(d)) d = path.dirname(d); const f = await fs.promises.statfs(d); return f.bavail * f.bsize; } }));
 const sample = { has: false, on: false, name: 'Gemma 4 E4B', maker: 'Google', licence: 'Apache 2.0', gb: 5.15, fits: true, got: 0, busy: false, step: null, error: null, awake: false, gpu: null, playing: false };
 on('ask-new', () => { wingman().clear(); if (!DEMO && brain().ready()) brain().wake().catch(() => {}); return wingman().hello(); });
+// Orders. Wingman says what he will do, and only the press on his button does it.
+let hands = null; const hand = () => (hands ||= require('./hands')({ call: async (ch, ...a) => { const f = acts9.get(ch); if (!f) throw new Error('That is not ready yet.'); return f(...a); }, LIST: () => repair.LIST, brain: () => DEMO || brain().ready() }));
+on('job-run', (id) => hand().run(id));
 on('ask-say', async (t) => {
-  if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); const w = wingman(), far = require('./lib/abroad'), up = !DEMO && brain().ready(), say = (x, o) => brain().ask(x, o), halt = () => brain().hush(); let r = null;
+  if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); const w = wingman(), far = require('./lib/abroad'), up = !DEMO && brain().ready(), say = (x, o) => brain().ask(x, o), halt = () => brain().hush(); let r = await hand().offer(t); if (r) return r;
   if (!up) { r = far.alone(t); if (r) return r; }
-  if (up) { try { r = await far.talk(t, { ask: say, answer: (en) => w.deep(en, say, () => {}, halt) }) || await w.deep(t, say, (text) => send('ask-bit', text), halt); } catch (e) { console.error('brain:', e.message); } }
+  if (up) { try { r = await far.talk(t, { ask: say, answer: async (en) => (await hand().offer(en)) || w.deep(en, say, () => {}, halt) }) || await w.deep(t, say, (text) => send('ask-bit', text), halt); } catch (e) { console.error('brain:', e.message); } }
   r ||= await w.reply(t); if (r.won) worked9(...r.won); return r;
 });
 // Only a press on "Look it up" gets here. The question goes out as a few search words; nothing about this PC goes with it.

@@ -1,0 +1,3 @@
+// Asks the real internet once. Run on GitHub, where it is reachable. Fails only when neither source answers, and prints what came back.
+const L = require('../src/lookup')({ fetch });
+(async () => { let good = 0; for (const q of ['How do I open the BIOS on Windows 11?', 'Windows Update error 0x80070643', 'What is the GeForce RTX 5090?']) { try { const r = await L.find(q); good += r.list.length ? 1 : 0; console.log(`\n${q}\n  asked: ${r.q}`); for (const x of r.list) console.log(`  ${x.from}: ${x.title} (${x.text.length}) ${x.url}\n    ${x.text.slice(0, 160)}`); } catch (e) { console.log(`\n${q}\n  ${e.message}`); } } if (!good) { console.error('Nothing came back'); process.exit(1); } })();

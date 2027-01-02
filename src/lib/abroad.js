@@ -5,7 +5,7 @@ const SORRY = { es: 'Sin el cerebro completo solo entiendo inglés. Pulsa «Get 
 // Every line a person reads, with a way to put the new one in its place.
 function lines(r) {
   const out = [], take = (o, k) => { if (typeof o[k] === 'string' && o[k].trim()) out.push([o[k], (v) => { o[k] = v; }]); };
-  for (const x of r.parts) { if (x.k === 'p' || x.k === 'note') take(x, 'text'); else if (x.k === 'list') x.items.forEach((_, i) => take(x.items, i)); else if (x.k === 'rows') x.rows.forEach((w) => w.forEach((_, i) => take(w, i))); else if (x.k === 'step') { take(x, 'title'); take(x, 'why'); x.steps.forEach((_, i) => take(x.steps, i)); } } return out;
+  for (const x of r.parts) { if (x.k === 'p' || x.k === 'note') take(x, 'text'); else if (x.k === 'list') x.items.forEach((_, i) => take(x.items, i)); else if (x.k === 'job') take(x, 'press'); else if (x.k === 'rows') x.rows.forEach((w) => w.forEach((_, i) => take(w, i))); else if (x.k === 'step') { take(x, 'title'); take(x, 'why'); x.steps.forEach((_, i) => take(x.steps, i)); } } return out;
 }
 // A few lines at once, so the words around them help. If the count does not match, each line goes on its own.
 async function home(r, to, ask) {
@@ -14,6 +14,6 @@ async function home(r, to, ask) {
   return r;
 }
 // The brain's own gate looked at the English words, so nothing it refused can come back through the translation.
-async function talk(text, { ask, answer }) { const from = T.guess(text); if (!from || from === 'en') return null; const en = await T.translate(String(text).slice(0, 400), 'en', ask), r = await answer(en); return { ...(await home(r, from, ask)), lang: from, chips: [], q: r.q ? en : undefined }; }
+async function talk(text, { ask, answer }) { const from = T.guess(text); if (!from || from === 'en') return null; const en = await T.translate(String(text).slice(0, 400), 'en', ask), r = await answer(en); if (!r.parts) return r; return { ...(await home(r, from, ask)), lang: from, chips: [], q: r.q ? en : undefined, ...(r.go ? { go: r.go } : {}), ...(r.look ? { look: r.look } : {}) }; }
 const alone = (text) => { const g = T.guess(text); return g && g !== 'en' && SORRY[g] ? { parts: [{ k: 'p', text: SORRY[g] }], chips: [], lang: g } : null; };
 module.exports = { talk, home, lines, alone };
