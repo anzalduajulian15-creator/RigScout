@@ -512,6 +512,10 @@ ft('the search box knows where people want to go, and stays quiet when it does n
 // ---- Ask Wingman ----
 const TK = require('../src/lib/talk'), wing9 = (o = {}) => { const A9 = require('../src/lib/analyze'), rig9 = A9.describe(structuredClone(D9.scan)); return TK({ pc: () => ({ ...rig9, ...(o.rig || {}) }), live: () => D9.live(), ...o }); }, words9 = (r) => r.parts.map((x) => x.text || (x.items || []).join(' ') || (x.rows || []).flat().join(' ') || x.title || '').join(' ');
 ft('Wingman hears parts, games and money the way people write them', () => {
+  // Bare card numbers that look like years or like a resolution.
+  const cards9 = (q) => TK.things(q, []).gpu.map((x) => x.key).join(); fa.equal(cards9('should i get a 3070 to replace my 2080'), 'rtx 3070,rtx 2080'); fa.equal(cards9('is a 2060 super better than a 1080'), 'rtx 2060 super,gtx 1080'); fa.equal(cards9('best 1080 monitor under 200'), ''); fa.equal(cards9('can my pc run it at 1080'), ''); fa.equal(cards9('bought in 2024'), '');
+  // A sign written twice over stays text and never turns into a tag.
+  const on9 = require('../src/lib/online').parseReq('<li>Graphics: RTX 4070TiSuper &amp;lt;b&amp;gt; &amp; more<br>'); fa.ok(on9.graphics.includes('&lt;b&gt; & more') && !on9.graphics.includes('<')); fa.equal(on9.card.key, 'rtx 4070 ti super');
   const G9 = require('../src/data/games'), t9 = (q) => { const e = TK.things(q, G9); return [e.gpu.map((x) => x.key).join(), e.cpu.join(), e.game ? e.game.name : '', e.usd, e.watts, e.res || ''].join('|'); };
   for (const [q, w] of [['rx 7800xt or 4070 super', 'rx 7800 xt,rtx 4070 super|||0|0|'], ['gtx 1080 at 1080p', 'gtx 1080|||0|0|1080p'], ['5070 for 550 bucks', 'rtx 5070|||550|0|'], ['650w psu and 5070 ti', 'rtx 5070 ti|||0|650|'], ['i5-12400f vs 5600x', '|Ryzen 5 5600X,Core i5-12400||0|0|'], ['3600 mhz ram', '|||0|0|'], ['i play at 1440p 144hz', '|||0|0|1440p'], ['can i run gta 6', '|||0|0|'], ['witcher3 in 4k', '||The Witcher 3: Wild Hunt|0|0|4K'], ['rust on my case', '|||0|0|'], ['forza horizon 6', '|||0|0|']]) fa.equal(t9(q), w, q);
 });

@@ -258,7 +258,7 @@ const { EXACT, NEAR } = require('../data/cpus');
 const RES = { '1080p': 0, '1440p': 1, '4K': 2 };
 const clean = (s) => String(s || '').toLowerCase().replace(/\((r|tm|c)\)|[®™©]/g, ' ')
   .replace(/\b(rtx|gtx|gt|rx|r9|r7|hd|uhd)[\s-]*(\d)/g, '$1 $2').replace(/(\d{3,4})(ti|xtx|xt|super|gre)\b/g, '$1 $2')
-  .replace(/\bti super\b/g, 'ti super').replace(/(\d+)\s*gb\b/g, '$1gb').replace(/[^a-z0-9]+/g, ' ').trim();
+  .replace(/(\d{3,4}) ?ti ?super\b/g, '$1 ti super').replace(/(\d+)\s*gb\b/g, '$1gb').replace(/[^a-z0-9]+/g, ' ').trim();
 const KEYS = Object.keys(GPUS).sort((a, b) => b.length - a.length);
 
 // Every card named in a piece of text, in the order it is mentioned.

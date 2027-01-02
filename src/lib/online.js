@@ -1,6 +1,8 @@
 const { linkAllowed } = require('./guard');
 const { findGpus, matchCpu } = require('./match');
-const text = (html) => String(html || '').slice(0, 20000).replace(/<br\s*\/?>|<\/li>|<\/p>/gi, '\n').replace(/<[^<>]{0,2000}>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;|&ldquo;|&rdquo;/g, '"').replace(/&#0?39;|&rsquo;/g, "'").replace(/&reg;|&trade;/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+// Each sign is turned back once, in one go, so "&amp;lt;" stays the text "&lt;" and never becomes a tag.
+const SIGNS = { __proto__: null, nbsp: ' ', amp: '&', quot: '"', ldquo: '"', rdquo: '"', rsquo: "'", '#39': "'", '#039': "'", reg: '', trade: '', lt: '<', gt: '>' };
+const text = (html) => String(html || '').slice(0, 20000).replace(/<br\s*\/?>|<\/li>|<\/p>/gi, '\n').replace(/<[^<>]{0,2000}>/g, '').replace(/&(#?\w{2,6});/g, (m, n) => (n in SIGNS ? SIGNS[n] : m));
 function parseReq(html) {
   const t = text(html), line = (re) => { const m = re.exec(t); return m ? m[1].trim() : ''; };
   const graphics = line(/Graphics:\s*([^\n]+)/i), cpu = line(/Processor:\s*([^\n]+)/i), mem = line(/Memory:\s*([^\n]+)/i), disk = line(/(?:Storage|Hard Drive|Hard Disk Space):\s*([^\n]+)/i);
