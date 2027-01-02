@@ -41,7 +41,7 @@ switch ($Action) {
   }
   'getapp' {
     # Gets one of the game launchers RigWingman knows. The list is fixed here, so no other program can be asked for.
-    $ok = 'Valve.Steam', 'EpicGames.EpicGamesLauncher', 'GOG.Galaxy', 'ElectronicArts.EADesktop', 'Ubisoft.Connect'; $want = @($ok | Where-Object { $_ -ceq [string]$req.id })[0]; if (-not $want) { exit 20 }; $w = Winget; if (-not $w) { exit 21 }
+    $ok = 'Valve.Steam', 'EpicGames.EpicGamesLauncher', 'GOG.Galaxy', 'ElectronicArts.EADesktop', 'Ubisoft.Connect', 'PlayStation.PSRemotePlay', 'PlayStation.PSPlus'; $want = @($ok | Where-Object { $_ -ceq [string]$req.id })[0]; if (-not $want) { exit 20 }; $w = Winget; if (-not $w) { exit 21 }
     & $w install --id $want --exact --source winget --disable-interactivity --accept-package-agreements --accept-source-agreements *> $null; if ($LASTEXITCODE -in 0, -1978335189, -1978335135) { exit 10 }; exit 20
   }
   'media' {

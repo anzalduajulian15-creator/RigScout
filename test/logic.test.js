@@ -736,3 +736,23 @@ t('the same name on two services is offered as one friend, once, and never joine
   const l = [A('steam', 'steam:1', 'ZaborkOne'), A('xbox', 'xbox:1', 'Zabork One#123', { gamertag: 'ZaborkOne' }), A('steam', 'steam:2', 'Al'), A('xbox', 'xbox:2', 'Al'), A('steam', 'steam:3', 'samename'), A('steam', 'steam:4', 'SameName')];
   const p = F.people(l, {}), w = F.twins(p); q.equal(p.length, 6); q.equal(w.length, 1); q.deepEqual(w[0].stores.sort(), ['steam', 'xbox']); q.equal(F.twins(p, [w[0].id]).length, 0); const j = F.people(l, { links: { [w[0].b]: w[0].a } }); q.equal(j.length, 5); q.equal(F.twins(j).length, 0);
 });
+
+t('Laptops and handhelds: honest about an external graphics card, and answers made for them', async () => {
+  const q = require('node:assert'), A = require('../src/lib/analyze'), D = require('../src/lib/demo'), { outside, hand } = require('../src/lib/outside'), T = require('../src/lib/talk');
+  const raw = (o) => ({ ...structuredClone(D.scan), ...o }), lap = { system: { ...D.scan.system, maker: 'HP', model: 'EliteBook', laptop: true }, cpu: { ...D.scan.cpu, name: '11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz' }, gpus: [{ name: 'Intel(R) Iris(R) Xe Graphics', vramGB: 2, width: 1920, height: 1080, hz: 60 }] };
+  const yes = A.describe(raw({ ...lap, fastPort: true })), no = A.describe(raw({ ...lap, fastPort: false })), maybe = A.describe(raw(lap));
+  q.equal(outside(yes, '1080p').port, true); q.equal(outside(no, '1080p').port, false); q.equal(outside(maybe, '1080p').port, null); q.equal(outside(A.describe(raw({})), '1080p'), null, 'a desktop needs no box');
+  const o = outside(yes, '1080p'); q.ok(o.list[0].fps > o.now * 1.4 && o.total[0] > o.list[0].usd);
+  q.equal(hand({ maker: 'LENOVO', model: '83E1' }).name, 'Legion Go'); q.equal(hand({ maker: 'Valve', model: 'Jupiter' }).port, false); q.equal(hand({ maker: 'HP', model: 'EliteBook 850' }), null); q.equal(hand({ maker: 'ASUS', model: 'ROG Ally X RC72LA' }).port, true);
+  const ask = async (rig, text) => { const t2 = T({ pc: () => rig, live: () => null }); const r = await t2.reply(text); return r.parts.map((x) => x.text || (x.items || []).join(' ')).join(' '); };
+  q.match(await ask(no, 'can i connect a graphics card to my laptop'), /do not buy a box/); q.match(await ask(yes, 'can i connect a graphics card to my laptop'), /frames per second/);
+  q.match(await ask(yes, 'can i play warzone on this'), /^Not on this PC.*Cloud/s); q.match(await ask(yes, 'what should i upgrade'), /only the memory and the drive/); q.match(await ask(yes, 'how do i add a friend on steam'), /Add a Friend/);
+});
+t('Platform pages open only what is on their fixed list, and every fix says how', async () => {
+  const q = require('node:assert'), L = require('../src/links'), opened = [], fs = require('fs'), path = require('path');
+  const l = L({ lib: { state: async () => ({ games: [], stores: [] }), names: () => [], away: () => [] }, homes: () => ({}), open: async (u) => { opened.push(u); }, run: async () => 20, get: async () => null, load: (n, d) => d, save() {}, send() {}, DEMO: true, admin: () => true });
+  await q.rejects(l.door('steam', 'nope')); await q.rejects(l.door('constructor', 'name')); await q.rejects(l.door('steam', 'toString')); q.ok((await l.door('xbox', 'dash')).text);
+  for (const [k, d] of Object.entries(L.DOORS)) for (const [how, to] of Object.values(d)) q.ok(how === 'own' ? /^PlayStation\.\w+$/.test(to) : how === 'pane' ? /^https:\/\/[\w.-]+\.(com|net)\//.test(to) : how === 'app' && /^[a-z0-9.]+:\/\//.test(to), k + to);
+  const ui = fs.readFileSync(path.join(__dirname, '../src/ui/homes.js'), 'utf8'), list = ui.slice(ui.indexOf('const DO9'), ui.indexOf('const REMOTE')); for (const [k, d] of Object.entries(L.DOORS)) for (const id of Object.keys(d)) if (!['remote', 'settings'].includes(id)) q.ok(list.includes(`['${id}',`), k + ' ' + id);
+  const H = require('../src/data/how'), FX = require('../src/lib/fixer'), all = new Set(FX.LIST.flatMap((p) => p.fixes.map((f) => f.title))); for (const k of Object.keys(H)) { q.ok(all.has(k), k); q.ok(H[k].length > 1, k); }
+});

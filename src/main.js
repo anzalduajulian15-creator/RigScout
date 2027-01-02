@@ -281,6 +281,8 @@ async function priceFor(name) {
 // Lets people name a part RigWingman did not recognize.
 function applyOverride(x) {
   const s = sh.settings(); x.detected = { gpu: !!(x.gpu && x.gpu.match), cpu: !!x.cpu.match };
+  // What Windows says about the case, unless the person corrected it.
+  const hh = require('./lib/outside').hand(x.system); x.system.hand = hh ? hh.name : null; if (hh) x.system.laptop = true; x.system.found = x.system.laptop; if (s.really !== 'auto') x.system.laptop = s.really === 'laptop';
   if (s.gpuAs || s.cpuAs) { const y = P.withParts(x, { gpu: s.gpuAs, cpu: s.cpuAs }); if (s.gpuAs) x.gpu = { ...y.gpu, name: (x.gpu && x.gpu.name) || y.gpu.name }; x.cpu.match = y.cpu.match; }
   return x;
 }
@@ -304,7 +306,7 @@ const acts9 = new Map(), on = (ch, fn) => { acts9.set(ch, fn); return ipcMain.ha
 on('scan', async () => { rig = applyOverride(A.describe(await scan())); noteRig(); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
-  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0), parts: everyPart(rig, live, r, A.upgrades(rig, r, +budget || 0), prefs.own, hottest()), driver: driverCheck(rig.gpu), spares: require('./lib/spares').spares(rig, r, require('./lib/parts').wattsFor(rig.gpu && rig.gpu.match)) };
+  const r = resOf(res); return { res: r, score: score(rig), balance: A.balance(rig, r), health: A.health(rig, live, prefs.hidden), upgrades: A.upgrades(rig, r, +budget || 0), parts: everyPart(rig, live, r, A.upgrades(rig, r, +budget || 0), prefs.own, hottest()), driver: driverCheck(rig.gpu), outside: require('./lib/outside').outside(rig, r), spares: require('./lib/spares').spares(rig, r, require('./lib/parts').wattsFor(rig.gpu && rig.gpu.match)) };
 });
 // The hottest minute of the last day says more about cooling than this moment does.
 const hottest = () => { const from = Date.now() - 864e5, x = history.filter((y) => y[0] >= from), top = (k) => { const v = x.map((y) => y[k]).filter((z) => z != null); return v.length ? Math.max(...v) : null; }; return { cpu: top(1), gpu: top(2) }; };
@@ -612,7 +614,7 @@ let here9 = [], who9 = {}; const meet9 = async () => { const l = await lib.state
 on('names', async () => { await meet9(); return names9().mine(); }); on('names-set', async (p, n, yes) => { await meet9(); return names9().set(String(p), n, yes === true); }); on('names-of', (id) => names9().of(id)); on('names-add', async (id, p) => { await meet9(); return names9().add(id, String(p)); });
 // Connecting launchers, playing from the cloud, and putting a Steam game back on this PC.
 let lnk = null; const links = () => (lnk ||= require('./links')({ lib, homes: () => homes.view(), open: (u) => shell.openExternal(u), run: (id) => updates.getApp(id), get, load, save, send, DEMO, admin: () => !!(rig && rig.admin), plain: require('./lib/library').plain, fine: (id, n) => ['ok', 'unrated'].includes(ages.see(ages.known(id), n)) }));
-on('links', (force) => links().view(!!force)); on('link-get', (s) => links().fetchApp(String(s))); on('link-open', (s) => links().start(String(s)));
+on('links', (force) => links().view(!!force)); on('link-get', (s) => links().fetchApp(String(s))); on('link-open', (s) => links().start(String(s))); on('door', (k, id) => links().door(String(k), String(id)));
 on('cloud-list', () => links().cloudList()); on('cloud-play', (w, id) => links().cloud(w, id)); on('away', () => links().away()); on('away-install', (id) => links().install(id));
 on('xbox-page', (c) => { c = String(c); if (!/^[A-Z0-9]{6,12}$/i.test(c)) throw new Error('That code does not look right.'); return DEMO ? true : shell.openExternal('https://www.microsoft.com/link?otc=' + c); });
 on('xbox-cancel', () => lib.signCancel());

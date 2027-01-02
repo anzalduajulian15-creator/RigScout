@@ -211,6 +211,7 @@ defs["games"] = (module, require) => {
 // name | steam id | min gpu | rec gpu | min cpu | rec cpu | min ram | rec ram | GB | fps the recommended spec aims for
 module.exports = `
 Fortnite||hd 4000|gtx 960|i3-3225|i5-7300|8|16|40|60
+Call of Duty: Warzone|1962663|gtx 1060|rtx 3060|i5-6600|i7-6700k|8|12|110|100
 Valorant||hd 4000|gtx 1050 ti|i3-4150|i5-9400|4|8|40|144
 Minecraft (Java)||hd 4000|gtx 750 ti|i3-3210|i5-4690|4|8|4|60
 League of Legends||hd 4600|gtx 560|i3-3225|i5-3300|4|8|16|60
@@ -371,7 +372,7 @@ const known = (v) => { const s = str(v, ''); return /^(none|unknown|undefined|no
 function scan(raw) {
   const r = obj(raw), y = obj(r.system), c = obj(r.cpu), b = obj(r.board), m = obj(r.ram), e = obj(r.events);
   return {
-    admin: r.admin === true, errors: (Array.isArray(r.errors) ? r.errors : []).map((x) => str(x)).filter(Boolean), steamPath: str(r.steamPath),
+    admin: r.admin === true, errors: (Array.isArray(r.errors) ? r.errors : []).map((x) => str(x)).filter(Boolean), steamPath: str(r.steamPath), fastPort: typeof r.fastPort === 'boolean' ? r.fastPort : null,
     system: { maker: str(y.maker), model: str(y.model), os: str(y.os), build: str(y.build), uptimeHours: num(y.uptimeHours), laptop: y.laptop === true },
     cpu: { name: str(c.name, 'Unknown processor'), cores: num(c.cores), threads: num(c.threads), clockMHz: num(c.clockMHz), socket: str(c.socket) }, board: { maker: str(b.maker), model: str(b.model), bios: str(b.bios), biosDate: date(b.biosDate) },
     gpus: list(r.gpus).map((g) => ({ name: str(g.name, 'Unknown graphics card'), vramGB: num(g.vramGB, 0), driver: str(g.driver), driverDate: date(g.driverDate), width: num(g.width), height: num(g.height), hz: num(g.hz) })),
@@ -449,6 +450,8 @@ function balance(s, res) {
   const fps = Math.round(systemFps(g, c, res));
   const out = { known: true, limiter, gap, fps, gpuFps: Math.round(gf), cpuFps: Math.round(cf), est: !!(g.est || c.est) };
   if (gap < 0.15) return { ...out, limiter: null, title: 'Well balanced', text: `At ${res} your processor and graphics card are closely matched. Neither one is wasting the other.` };
+  if (limiter === 'gpu' && g.integrated) return { ...out, title: 'Your graphics are built into the processor', text: s.system && s.system.laptop ? 'That is fine for light and older games. In a laptop it cannot be swapped, so for big games use low settings at 720p, or play them from the cloud.' : 'That is fine for light and older games. Adding a graphics card would change this PC more than anything else.' };
+  if (limiter === 'gpu' && s.system && s.system.laptop) return { ...out, title: 'Your graphics chip sets the pace', text: 'That is normal in a gaming laptop. It cannot be swapped, so lower the graphics settings for more frames, and always play plugged in.' };
   if (limiter === 'gpu') return { ...out, title: 'Your graphics card sets the pace', text: gap < 0.5
     ? `That is how a healthy gaming PC behaves at ${res}. Lowering graphics settings will raise your frame rate.`
     : `At ${res} your processor could handle far more frames than the graphics card can draw. A faster graphics card would help most.` };

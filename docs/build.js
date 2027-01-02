@@ -16,7 +16,7 @@ for (const d of ['avatars', 'scenes']) fs.cpSync(path.join(root, 'src/ui', d), p
 fs.copyFileSync(path.join(root, 'src/data/charts.json'), path.join(__dirname, 'charts.json'));
 
 // The fixer page runs the app's own word matcher in the browser. The list under it is plain HTML, so it works without scripts.
-const fixMods = ['src/data/problems.js', 'src/lib/fixer.js'];
+const fixMods = ['src/data/how.js', 'src/data/problems.js', 'src/lib/fixer.js'];
 fs.writeFileSync(path.join(__dirname, 'site', 'fix.js'), `// Made by docs/build.js from RigWingman's own code. Do not edit by hand.\nconst FIX = (() => { 'use strict';\nconst defs = {}, done = {}, need = (n) => { n = n.split('/').pop(); if (!done[n]) { done[n] = { exports: {} }; defs[n](done[n], need); } return done[n].exports; };\n${fixMods.map((f) => `defs[${JSON.stringify(id(f))}] = (module, require) => {\n${read(f)}\n};`).join('\n')}\nconst { match, LIST } = need('fixer'), ${String(forSite).replace('function forSite', 'forSite = function')};\nreturn { match, LIST, forSite };\n})();\n${read('docs/site/fix-page.js')}`);
 // Learn to code, Linux, Tor and the parts finder use the app's own lessons, guides and matcher.
 const made = (out, ...files) => fs.writeFileSync(path.join(__dirname, 'site', out), `// Made by docs/build.js from RigWingman's own code. Do not edit by hand.\n${files.map(read).join('\n')}`);

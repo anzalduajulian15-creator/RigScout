@@ -18,6 +18,7 @@ function setCard(c) {
 }
 function fitPage() {
   if (!fits || fits.res !== S.res) { fits = null; loadFits(); return [head('Every part that fits', 'Trying each part with your PC')]; }
+  if (fits.laptop && !fits.groups.some((g) => g.id === fitQ.group)) fitQ.group = (fits.groups.find((g) => g.id === 'disk') || fits.groups[0] || { id: 'sets' }).id;
   const names = [['sets', 'Parts together'], ...fits.groups.map((g) => [g.id, g.id === 'platform' ? 'New platform' : g.name])], g = fits.groups.find((x) => x.id === fitQ.group), pick = (k, v) => { fitQ[k] = v; fitQ.open = 30; render(); };
   const brands = g ? [...new Set(g.items.map((x) => x.brand).filter(Boolean))] : [], all = g ? g.items.filter((x) => (fitQ.brand === 'all' || !brands.includes(fitQ.brand) || x.brand === fitQ.brand) && (fitQ.slow || x.gain >= 0 || !['gpu', 'cpu', 'platform'].includes(g.id))).sort(fitOrder[fitQ.sort]) : [], hidden = g ? g.items.filter((x) => x.gain < 0).length : 0;
   const own = S.a.parts.list.find((x) => x.id === 'psu');

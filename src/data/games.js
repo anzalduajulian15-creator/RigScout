@@ -2,6 +2,7 @@
 // name | steam id | min gpu | rec gpu | min cpu | rec cpu | min ram | rec ram | GB | fps the recommended spec aims for
 module.exports = `
 Fortnite||hd 4000|gtx 960|i3-3225|i5-7300|8|16|40|60
+Call of Duty: Warzone|1962663|gtx 1060|rtx 3060|i5-6600|i7-6700k|8|12|110|100
 Valorant||hd 4000|gtx 1050 ti|i3-4150|i5-9400|4|8|40|144
 Minecraft (Java)||hd 4000|gtx 750 ti|i3-3210|i5-4690|4|8|4|60
 League of Legends||hd 4600|gtx 560|i3-3225|i5-3300|4|8|16|60

@@ -42,6 +42,8 @@ function balance(s, res) {
   const fps = Math.round(systemFps(g, c, res));
   const out = { known: true, limiter, gap, fps, gpuFps: Math.round(gf), cpuFps: Math.round(cf), est: !!(g.est || c.est) };
   if (gap < 0.15) return { ...out, limiter: null, title: 'Well balanced', text: `At ${res} your processor and graphics card are closely matched. Neither one is wasting the other.` };
+  if (limiter === 'gpu' && g.integrated) return { ...out, title: 'Your graphics are built into the processor', text: s.system && s.system.laptop ? 'That is fine for light and older games. In a laptop it cannot be swapped, so for big games use low settings at 720p, or play them from the cloud.' : 'That is fine for light and older games. Adding a graphics card would change this PC more than anything else.' };
+  if (limiter === 'gpu' && s.system && s.system.laptop) return { ...out, title: 'Your graphics chip sets the pace', text: 'That is normal in a gaming laptop. It cannot be swapped, so lower the graphics settings for more frames, and always play plugged in.' };
   if (limiter === 'gpu') return { ...out, title: 'Your graphics card sets the pace', text: gap < 0.5
     ? `That is how a healthy gaming PC behaves at ${res}. Lowering graphics settings will raise your frame rate.`
     : `At ${res} your processor could handle far more frames than the graphics card can draw. A faster graphics card would help most.` };

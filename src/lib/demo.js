@@ -10,8 +10,14 @@ const scan = {
   volumes: [{ id: 'C:', label: 'Windows', sizeGB: 931, freeGB: 74, system: true, disk: '0' }, { id: 'D:', label: 'Games', sizeGB: 1863, freeGB: 512, system: false, disk: '1' }],
   badDevices: [], events: { crashes: 2, hardware: 0, disk: 0, gpuReset: 0 }, steamPath: null,
 };
+// --laptop: an office laptop with built-in graphics, no readings and no games. Many people have exactly this.
+const LAP = process.argv.includes('--laptop');
+if (LAP) Object.assign(scan, { fastPort: true, system: { maker: 'HP', model: 'HP EliteBook 850 G8 Notebook PC', os: 'Microsoft Windows 11 Pro', build: '26300', uptimeHours: 494, laptop: true }, cpu: { name: '11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz', cores: 4, threads: 8, clockMHz: 2400, socket: 'BGA' }, board: { maker: 'HP', model: '8846', bios: 'T76 Ver. 01.25.00', biosDate: '2026-06-12' },
+  gpus: [{ name: 'Intel(R) Iris(R) Xe Graphics', vramGB: 2, driver: '32.0.101.7088', driverDate: '2026-06-16', width: 1920, height: 1080, hz: 60 }], ram: { totalGB: 16, slots: 2, sticks: ['Bottom-Slot 1(left)', 'Bottom-Slot 2(right)'].map((slot) => ({ gb: 8, rated: 3200, running: 3200, type: 26, maker: 'Samsung', part: 'M471A1K43EB1-CWE', slot })) },
+  disks: [{ id: '0', name: 'WDC PC SN530 SDBPNPZ-256G-1006', media: 'SSD', bus: 'NVMe', sizeGB: 256, health: 'Healthy', wear: 9 }], volumes: [{ id: 'C:', label: 'Windows', sizeGB: 237, freeGB: 45, system: true, disk: '0' }], events: { crashes: 0, hardware: 0, disk: 0, gpuReset: 0 } });
 let n = 0;
 function live() {
+  if (LAP) { n++; const w = (a, b, s) => a + b * Math.sin(n / s); return { cpuTemp: null, cpuLoad: w(22, 9, 4), cpuMaxCore: w(38, 12, 3), cpuPower: null, gpuName: 'Intel(R) Iris(R) Xe Graphics', gpuTemp: null, gpuHot: null, gpuLoad: w(20, 9, 5), gpuPower: null, gpuFan: null, vramUsed: null, vramTotal: null, vramLoad: null, ramLoad: w(72, 2, 7), ramUsed: 11.5, boardTemp: null, drives: [], fans: [], driver: false }; }
   n++; const w = (a, b, s) => a + b * Math.sin(n / s);
   return { cpuTemp: w(71, 6, 5), cpuLoad: w(58, 14, 4), cpuMaxCore: w(88, 6, 3), cpuPower: 74, gpuName: 'NVIDIA GeForce RTX 3060', gpuTemp: w(69, 3, 9), gpuHot: 81, gpuLoad: w(95, 3, 4), gpuPower: 163, gpuFan: 1610, vramUsed: 7400, vramTotal: 12288, vramLoad: 60, ramLoad: w(72, 3, 7), ramUsed: 11.5,
     boardTemp: 38, drives: [{ name: 'Samsung SSD 970 EVO Plus 1TB', temp: 47, life: 94 }, { name: 'WDC WD20EZBX', temp: 34, life: null }], fans: [{ name: 'CPU Fan', rpm: 1420 }, { name: 'GPU Fan', rpm: 1610 }, { name: 'Chassis Fan #1', rpm: 880 }], driver: true };

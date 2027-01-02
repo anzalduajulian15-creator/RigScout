@@ -2,8 +2,8 @@
 const { app, BrowserWindow, Menu, Tray, Notification, globalShortcut, screen, shell, nativeImage } = require('electron');
 const { execFile } = require('child_process'), path = require('path');
 const ICON = path.join(__dirname, 'ui', 'icon.png');
-const DEFAULTS = { unit: 'C', theme: 'arcade', tray: false, autostart: false, alerts: true, motion: true, trackPlay: true, fps: true, overlayPlay: false, autoPerf: true, coverPlays: true, home: 'library', picture: 'real', cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '', welcomed: false, mate: 'bolt', manner: 'friend', mateMove: true, mateTips: true, speak: false, voice: '' };
-const CHOICES = { mate: ['bolt', 'ace', 'juno', 'miso', 'gus', 'ember', 'none'], manner: ['friend', 'coach', 'calm', 'pro'], unit: ['C', 'F'], theme: ['arcade', 'board', 'midnight', 'ember', 'daylight'], picture: ['real', 'blocks'], home: ['library', 'overview'], overlayCorner: ['top-left', 'top-right', 'bottom-left', 'bottom-right'] };
+const DEFAULTS = { unit: 'C', theme: 'arcade', tray: false, autostart: false, alerts: true, motion: true, trackPlay: true, fps: true, overlayPlay: false, autoPerf: true, coverPlays: true, home: 'library', picture: 'real', cpuMax: 90, gpuMax: 85, diskMax: 75, overlayCorner: 'top-left', gpuAs: '', cpuAs: '', welcomed: false, really: 'auto', shape: 'auto', shapeSeen: false, mate: 'bolt', manner: 'friend', mateMove: true, mateTips: true, speak: false, voice: '' };
+const CHOICES = { really: ['auto', 'laptop', 'desktop'], shape: ['auto', 'laptop', 'desktop'], mate: ['bolt', 'ace', 'juno', 'miso', 'gus', 'ember', 'none'], manner: ['friend', 'coach', 'calm', 'pro'], unit: ['C', 'F'], theme: ['arcade', 'board', 'midnight', 'ember', 'daylight'], picture: ['real', 'blocks'], home: ['library', 'overview'], overlayCorner: ['top-left', 'top-right', 'bottom-left', 'bottom-right'] };
 // Only these Windows screens can be opened, and only by name.
 const SCREENS = { display: 'ms-settings:display-advanced', graphics: 'ms-settings:display-advancedgraphics', storage: 'ms-settings:storagesense', update: 'ms-settings:windowsupdate', gamemode: 'ms-settings:gaming-gamemode', captures: 'ms-settings:gaming-gamedvr', apps: 'ms-settings:appsfeatures', network: 'ms-settings:network-status', recovery: 'ms-settings:recovery', bluetooth: 'ms-settings:bluetooth', micprivacy: 'ms-settings:privacy-microphone', sound: 'ms-settings:sound', lighting: 'ms-settings:personalization-lighting', location: 'ms-settings:privacy-location', vpn: 'ms-settings:network-vpn', proxy: 'ms-settings:network-proxy', remote: 'ms-settings:remotedesktop', accounts: 'ms-settings:otherusers', security: 'windowsdefender:', threat: 'windowsdefender://threatsettings', firewall: 'windowsdefender://network', 'apps-browser': 'windowsdefender://smartscreen', device: 'windowsdefender://devicesecurity', history: 'windowsdefender://threat', datetime: 'ms-settings:dateandtime', printers: 'ms-settings:printers', keyboard: 'ms-settings:easeofaccess-keyboard', camera: 'ms-settings:privacy-webcam', screen: 'ms-settings:display' };
 const PROGRAMS = { uac: 'UserAccountControlSettings.exe', devices: 'devmgmt.msc', memory: 'mdsched.exe', taskmgr: 'taskmgr.exe', cleanup: 'cleanmgr.exe', events: 'eventvwr.msc', disks: 'diskmgmt.msc', defrag: 'dfrgui.exe', info: 'msinfo32.exe' };
@@ -14,7 +14,9 @@ module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, h
   // People who already use RigWingman do not need the welcome screen.
   if (prefs.settings && prefs.settings.welcomed === undefined) prefs.settings.welcomed = true;
   let tray = null, overlay = null, minute = [];
-  const settings = () => ({ ...DEFAULTS, ...(prefs.settings || {}) });
+  // Until someone picks a unit, it follows the country Windows is set to.
+  const home = () => { try { return app.isReady() && app.getLocaleCountryCode() === 'US' ? 'F' : 'C'; } catch { return 'C'; } };
+  const settings = () => ({ ...DEFAULTS, ...(prefs.settings || {}), ...(prefs.unitMine ? {} : { unit: home() }) });
   const heat = (c) => (settings().unit === 'F' ? `${Math.round(c * 1.8 + 32)}°F` : `${Math.round(c)}°C`);
   function showWindow(page) { const w = getWin(); if (!w) return; if (w.isMinimized()) w.restore(); w.show(); w.focus(); if (typeof page === 'string') send('goto', page); }
   function notify(title, body, page) {
@@ -74,6 +76,7 @@ module.exports = function makeShell({ prefs, savePrefs, getWin, send, getLive, h
       if (CHOICES[k]) { if (CHOICES[k].includes(v)) out[k] = v; } else if (typeof DEFAULTS[k] === 'boolean') out[k] = !!v;
       else if (typeof DEFAULTS[k] === 'number') { if (+v >= 40 && +v <= 110) out[k] = Math.round(+v); } else if (k === 'learned') out[k] = [].concat(v).map(String).filter((x) => /^[a-z]{2,12}$/.test(x)).slice(0, 60); else if (k === 'met') out[k] = [].concat(v).map(String).filter((x) => /^[a-z]{2,12}$/.test(x)).slice(0, 60); else if (k === 'voice') out[k] = String(v).replace(/[^\p{L}\p{N} ()\-.,]/gu, '').slice(0, 90); else if (k === 'gpuAs' || k === 'cpuAs') out[k] = String(v).slice(0, 60);
     }
+    if (out.unit) prefs.unitMine = true;
     prefs.settings = { ...settings(), ...out }; savePrefs(); apply(); return settings();
   }
   function openScreen(id) {

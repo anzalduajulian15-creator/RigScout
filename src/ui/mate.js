@@ -20,7 +20,7 @@ function mateTip(id) { const t = MATE_TIPS[id], met = S.set.met || []; if (!t ||
 function mateTell(text, { mood = 'talk', chips = [], stay = 14000 } = {}) { if (!mateOn()) return; mateSay = { text, chips }; mateDraw(); mateMood(mood === 'talk' ? 'talk' : mood); if (S.set.speak) mateTalk(text); else { clearTimeout(mateT); mateT = setTimeout(() => mateMood(mood === 'talk' ? 'calm' : mood), Math.min(4200, 700 + text.length * 28)); } const now = mateSay; if (stay) setTimeout(() => { const box = $('#mate'); if (mateSay === now && !(box && (box.matches(':hover') || box.contains(document.activeElement)))) { mateSay = null; mateDraw(); } }, stay); }
 const mateShut = () => { mateOpen = false; mateSay = null; mateHush(); mateDraw(); };
 function mateDraw() {
-  let box = $('#mate'); const on = mateOn() && S.a && !S.hello && S.page !== 'ask'; document.body.classList.toggle('hasmate', !!on); document.body.classList.toggle('matestill', S.set.mateMove === false);
+  let box = $('#mate'); const on = mateOn() && S.a && !S.hello && S.page !== 'ask'; document.body.classList.toggle('hasmate', !!on); if (!document.querySelector('.wingbar')) document.body.classList.remove('wingup'); document.body.classList.toggle('matestill', S.set.mateMove === false);
   if (!on) { if (box) box.remove(); return; } if (!box) { box = h('aside', { id: 'mate', 'aria-label': 'Wingman' }); document.body.append(box); }
   const typed = $('#matein') ? $('#matein').value : '', was = document.activeElement && document.activeElement.id === 'matein', pic = () => h('div', { cls: 'matepic' }, Mates.draw(h, mateId(), askBusy ? 'think' : mateFeel)), last = askLog[askLog.length - 1];
   const shut = (t, f) => h('button', { cls: 'mateshut', 'aria-label': t, title: t, onclick: f }, h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true' }, h('path', { d: 'M3 3L13 13M13 3L3 13', stroke: 'currentColor', 'stroke-width': 2.4, 'stroke-linecap': 'round' }))), chips = (l) => l.length > 0 && h('div', { cls: 'chips' }, l.slice(0, 3).map((t) => h('button', { onclick: () => { mateSay = null; mateOpen = true; askSay(t); } }, t)));
@@ -51,3 +51,20 @@ function mateBox() {
 }
 const mateStory = () => dialogOf('How we built Wingman', h('p', { style: 'margin-top:8px' }, 'Most helpers are a window to somebody else\u2019s computer. Wingman lives on your PC.'), h('h3', null, 'What is ours'), h('ul', null, ['The answers: hundreds of them, written for RigWingman with the help of AI, checked, and tested with questions real gamers ask.', 'The know-how: your scan, your games and your temperatures decide what Wingman tells you.', 'The jobs: you read what a fix does first, and nothing starts until you press the button.', 'The safety rules: Wingman never asks for a password, and will not tell you to switch off your protection or open a power supply.', 'The characters: every one is our own drawing.'].map((t) => h('li', null, t))), h('h3', null, 'What is not ours'), h('p', null, 'The optional full brain is Gemma, an open AI model made by Google. To understand what you type, Wingman uses bge-small, a tiny open model from the Beijing Academy of Artificial Intelligence. We did not make those two. We built everything around them, and both run on this PC. Like every AI, the full brain can be wrong, so what it writes is marked.'));
 if (SPEECH) SPEECH.getVoices();
+
+// Wingman on the front pages: one useful line about this PC right now, and a box to ask anything.
+function wingLine() {
+  const H = S.a && S.a.health.issues.filter((i) => i.level !== 'info'), sys = S.rig && S.rig.volumes.find((v) => v.system), up = S.rig ? S.rig.system.uptimeHours || 0 : 0, pal = typeof fr !== 'undefined' && fr && fr.people.find((p) => !p.hidden && p.state === 'playing' && p.game);
+  if (H && H.length) return [`I found ${H.length === 1 ? 'one thing' : H.length + ' things'} on your PC. First: ${inUnit(H[0].title).replace(/\.$/, '')}.`, ['Is anything wrong with my PC?', 'How do I fix it?']];
+  if (S.update) return [`Version ${S.update.version} of RigWingman is ready. I can show you what is new.`, ['How do I update RigWingman?']];
+  if (sys && sys.freeGB < 60) return [`Your drive has ${Math.round(sys.freeGB)} GB left. One big game can fill that.`, ['How do I free up space?', 'Which SSD fits my PC?']];
+  if (up > 168) return [`Your PC has been on for ${Math.round(up / 24)} days. A restart clears out a lot of small trouble.`, ['Why should I restart my PC?']];
+  if (pal) return [`${pal.name} is playing ${pal.game} right now.`, [`Can I run ${pal.game}?`]];
+  return ['Your PC looks healthy. Want me to find more frames for your games?', ['How do I get more FPS?']];
+}
+function wingBar() {
+  if (!S.a) return null; const [line, ask9] = wingLine(), i = h('input', { type: 'text', maxlength: 400, placeholder: 'Ask me anything about your PC or a game', 'aria-label': 'Ask Wingman', autocomplete: 'off' }), name = mateName();
+  const bar = h('section', { cls: 'wingbar', 'aria-label': 'Wingman' }, mateFace('happy'), h('div', { cls: 'grow' }, h('p', null, h('b', null, `${name}: `), line), h('form', { onsubmit: (e) => { e.preventDefault(); if (i.value.trim()) askOpen(i.value); } }, i, h('button', { cls: 'btn' }, 'Ask')), h('div', { cls: 'chips' }, [...ask9, 'What should I upgrade?', 'Which games can I play?'].slice(0, 3).map((t) => h('button', { onclick: () => askOpen(t) }, t)))));
+  // While he is up here, the small one in the corner steps aside.
+  new IntersectionObserver((l, o) => { if (!bar.isConnected) { o.disconnect(); if (!document.querySelector('.wingbar')) document.body.classList.remove('wingup'); return; } document.body.classList.toggle('wingup', l[l.length - 1].isIntersecting); }, { threshold: .4 }).observe(bar); return bar;
+}

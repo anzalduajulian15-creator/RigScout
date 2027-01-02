@@ -81,6 +81,10 @@ Section 'badDevices' {
   # 22 means a person switched the device off, and 45 means it is unplugged. Neither is a fault.
   , @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode<>0' | Where-Object { $_.ConfigManagerErrorCode -notin 22, 45 } | ForEach-Object { [ordered]@{ name = $_.Name; code = $_.ConfigManagerErrorCode } })
 }
+# A port that can take an external graphics card: Thunderbolt or USB4.
+Section 'fastPort' {
+  [bool](@(Get-CimInstance Win32_PnPEntity -Filter "Name LIKE '%Thunderbolt%' OR Name LIKE '%USB4%'" | Where-Object { $_.DeviceID -match '^(PCI|USB4)\\' }).Count -gt 0)
+}
 Section 'events' {
   $since = (Get-Date).AddDays(-30)
   function CountEvents($filter) {

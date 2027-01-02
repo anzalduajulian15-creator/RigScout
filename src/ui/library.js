@@ -10,10 +10,11 @@ function picture(list, cls, alt) { list = [...(list || [])]; if (!list.length) r
 const drawnCover = (g) => `covers/${Scenes.kindOf(g.name)}.webp`, wideOf = (g) => `scenes/${Scenes.WIDE[Scenes.kindOf(g.name)]}.svg`;
 function coverPic(g) { const list = [...(g.cover || []), drawnCover(g)], i = h('img', { src: list[0], alt: '', draggable: 'false', cls: list.length === 1 ? 'own' : null, onerror: () => { list.shift(); if (!list.length) return i.remove(); if (list.length === 1) i.className = 'own'; i.src = list[0]; return undefined; } }); return i; }
 const PAINT = ['gpu', 'cpu', 'ram', 'disk', 'board', 'cool', 'sun', 'good'], paint = (n) => PAINT[[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PAINT.length];
-async function loadLib(force) {
-  if (libWait) return; libWait = true; libErr = null;
-  try { lib = await call('library', S.res, !!force); if (libOpen && !lib.games.some((g) => g.key === libOpen)) libOpen = null; } catch (e) { libErr = e.message; }
-  libWait = false; if (S.page === 'library') render();
+// Everyone who asks while it is loading waits for the same answer. Returning early here once froze My platforms.
+function loadLib(force) {
+  return (libWait ||= (async () => { libErr = null;
+    try { lib = await call('library', S.res, !!force); if (libOpen && !lib.games.some((g) => g.key === libOpen)) libOpen = null; } catch (e) { libErr = e.message; }
+    libWait = null; if (S.page === 'library') render(); })());
 }
 const then = async (fn, done) => { const r = await attempt(fn, done); if (r !== undefined) await loadLib(); return r; };
 function dialogOf(title, ...kids) {
@@ -27,7 +28,7 @@ const SVC = { 'epic games': 'epic', 'battle.net': 'battlenet', steam: 'steam', x
 const svc = (s) => { const k = String(s).toLowerCase(); return SVC[k] || (['epic', 'battlenet'].includes(k) ? k : ''); }, svcName = (s) => lib.names[s] || s;
 function svcCard(t) {
   const k = svc(t.store), n = svcName(t.store), pic = h('div', { cls: 'scpic' }, h('span', null, (t.who || n).slice(0, 1).toUpperCase()), picture(t.pic ? [t.pic] : []));
-  return h('div', { cls: 'sc svc-' + (k || 'other') + (t.auto ? ' auto' : '') }, h('div', { cls: 'sctop' }, h('b', null, n), t.level != null && h('span', { cls: 'sclevel', title: 'Steam level' }, String(t.level))), h('div', { cls: 'scmid' }, pic, h('div', null, h('div', { cls: 'scwho' }, t.who || 'On this PC'), h('div', { cls: 'scscore' }, k === 'xbox' && h('i', { 'aria-hidden': 'true' }, 'G'), t.value.toLocaleString('en-US')), h('div', { cls: 'scwhat' }, t.what))), h('div', { cls: 'scmore' }, t.more || (t.typed !== undefined ? 'Typed in by you' : ''), t.auto && h('button', { onclick: () => linkMenu(n) }, 'Add my score')));
+  return h('div', { cls: 'sc svc-' + (k || 'other') + (t.auto ? ' auto' : '') }, h('div', { cls: 'sctop' }, k && HOME[k] ? h('button', { cls: 'scopen', 'aria-label': `Open my ${n} page`, onclick: () => { homeAt = k; show('homes'); } }, h('b', null, n), h('span', { 'aria-hidden': 'true' }, 'Open')) : h('b', null, n), t.level != null && h('span', { cls: 'sclevel', title: 'Steam level' }, String(t.level))), h('div', { cls: 'scmid' }, pic, h('div', null, h('div', { cls: 'scwho' }, t.who || 'On this PC'), h('div', { cls: 'scscore' }, k === 'xbox' && h('i', { 'aria-hidden': 'true' }, 'G'), t.value.toLocaleString('en-US')), h('div', { cls: 'scwhat' }, t.what))), h('div', { cls: 'scmore' }, t.more || (t.typed !== undefined ? 'Typed in by you' : ''), t.auto && h('button', { onclick: () => linkMenu(n) }, 'Add my score')));
 }
 function gamerCard(c) {
   const xb = !c.tiles.some((t) => svc(t.store) === 'xbox') || c.tiles.some((t) => svc(t.store) === 'xbox' && t.auto);
@@ -148,7 +149,7 @@ function libraryPage() {
   if (!lib) { if (!libErr) loadLib(); return [head('Library', libErr ? null : 'Looking for your games'), libErr && h('div', { cls: 'notice' }, h('h3', null, 'Your games could not be read'), h('p', { cls: 'soft' }, libErr), h('div', { cls: 'row' }, h('button', { cls: 'btn', onclick: () => { libErr = null; loadLib(true); render(); } }, 'Try again')))]; }
   const ids = ['all', ...lib.stores]; if (!ids.includes(libStore)) libStore = 'all'; const at = ids.indexOf(libStore);
   const blade = (id, i) => h('button', { cls: 'blade ' + (i < at ? 'l' : 'r') + (svc(id) ? ' svc-' + svc(id) : ''), style: `${svc(id) ? '' : tint(id) + ';'}z-index:${i < at ? 20 - i : i}`, onclick: () => { libStore = id; libOpen = null; libQ = ''; render(); } }, h('span', null, id === 'all' ? 'All games' : lib.names[id]));
-  return [libOpen && lib.games.some((g) => g.key === libOpen) ? h('h1', { cls: 'gap' }, 'Library') : gamerCard(lib.card), h('div', { cls: 'blades' }, ids.slice(0, at).map(blade), h('div', { cls: 'bladebox svc-' + svc(libStore), id: 'blade', style: svc(libStore) ? null : tint(libStore) }, bladeBody()), ids.slice(at + 1).map((id, i) => blade(id, i + at + 1))),
+  return [libOpen && lib.games.some((g) => g.key === libOpen) ? h('h1', { cls: 'gap' }, 'Library') : [gamerCard(lib.card), wingBar()], h('div', { cls: 'blades' }, ids.slice(0, at).map(blade), h('div', { cls: 'bladebox svc-' + svc(libStore), id: 'blade', style: svc(libStore) ? null : tint(libStore) }, bladeBody()), ids.slice(at + 1).map((id, i) => blade(id, i + at + 1))),
     h('p', { cls: 'small soft', style: 'margin-top:14px' }, 'Bought something new? ', h('button', { cls: 'link small', onclick: () => loadLib(true).then(() => toast('Library updated')) }, 'Look for games again'))];
 }
 window.rig.on('library-changed', () => { if (lib) { clearTimeout(loadLib.t); loadLib.t = setTimeout(() => { if (!document.querySelector('dialog[open]') && document.activeElement?.type !== 'search') loadLib(); }, 600); } });

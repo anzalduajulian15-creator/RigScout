@@ -211,6 +211,7 @@ defs["games"] = (module, require) => {
 // name | steam id | min gpu | rec gpu | min cpu | rec cpu | min ram | rec ram | GB | fps the recommended spec aims for
 module.exports = `
 Fortnite||hd 4000|gtx 960|i3-3225|i5-7300|8|16|40|60
+Call of Duty: Warzone|1962663|gtx 1060|rtx 3060|i5-6600|i7-6700k|8|12|110|100
 Valorant||hd 4000|gtx 1050 ti|i3-4150|i5-9400|4|8|40|144
 Minecraft (Java)||hd 4000|gtx 750 ti|i3-3210|i5-4690|4|8|4|60
 League of Legends||hd 4600|gtx 560|i3-3225|i5-3300|4|8|16|60
@@ -469,7 +470,7 @@ const known = (v) => { const s = str(v, ''); return /^(none|unknown|undefined|no
 function scan(raw) {
   const r = obj(raw), y = obj(r.system), c = obj(r.cpu), b = obj(r.board), m = obj(r.ram), e = obj(r.events);
   return {
-    admin: r.admin === true, errors: (Array.isArray(r.errors) ? r.errors : []).map((x) => str(x)).filter(Boolean), steamPath: str(r.steamPath),
+    admin: r.admin === true, errors: (Array.isArray(r.errors) ? r.errors : []).map((x) => str(x)).filter(Boolean), steamPath: str(r.steamPath), fastPort: typeof r.fastPort === 'boolean' ? r.fastPort : null,
     system: { maker: str(y.maker), model: str(y.model), os: str(y.os), build: str(y.build), uptimeHours: num(y.uptimeHours), laptop: y.laptop === true },
     cpu: { name: str(c.name, 'Unknown processor'), cores: num(c.cores), threads: num(c.threads), clockMHz: num(c.clockMHz), socket: str(c.socket) }, board: { maker: str(b.maker), model: str(b.model), bios: str(b.bios), biosDate: date(b.biosDate) },
     gpus: list(r.gpus).map((g) => ({ name: str(g.name, 'Unknown graphics card'), vramGB: num(g.vramGB, 0), driver: str(g.driver), driverDate: date(g.driverDate), width: num(g.width), height: num(g.height), hz: num(g.hz) })),
@@ -547,6 +548,8 @@ function balance(s, res) {
   const fps = Math.round(systemFps(g, c, res));
   const out = { known: true, limiter, gap, fps, gpuFps: Math.round(gf), cpuFps: Math.round(cf), est: !!(g.est || c.est) };
   if (gap < 0.15) return { ...out, limiter: null, title: 'Well balanced', text: `At ${res} your processor and graphics card are closely matched. Neither one is wasting the other.` };
+  if (limiter === 'gpu' && g.integrated) return { ...out, title: 'Your graphics are built into the processor', text: s.system && s.system.laptop ? 'That is fine for light and older games. In a laptop it cannot be swapped, so for big games use low settings at 720p, or play them from the cloud.' : 'That is fine for light and older games. Adding a graphics card would change this PC more than anything else.' };
+  if (limiter === 'gpu' && s.system && s.system.laptop) return { ...out, title: 'Your graphics chip sets the pace', text: 'That is normal in a gaming laptop. It cannot be swapped, so lower the graphics settings for more frames, and always play plugged in.' };
   if (limiter === 'gpu') return { ...out, title: 'Your graphics card sets the pace', text: gap < 0.5
     ? `That is how a healthy gaming PC behaves at ${res}. Lowering graphics settings will raise your frame rate.`
     : `At ${res} your processor could handle far more frames than the graphics card can draw. A faster graphics card would help most.` };
@@ -763,6 +766,7 @@ function everyPart(s, live, res, up, own = {}, hot = {}) {
   else if (slow) add('disk', 'Storage', drives, 'buy', 'Windows runs from a hard drive. Moving it to an SSD is the change you will feel most.', { buy: [one, two] });
   else if (worn) add('disk', 'Storage', drives, 'soon', `${worn.name} has used ${worn.wear}% of its rated life. Keep a backup and plan to replace it.`, { buy: [one, two] });
   else if (sys && sys.freeGB / sys.sizeGB < .1) add('disk', 'Storage', drives, 'free', `Only ${sys.freeGB} GB is free on your Windows drive. Remove games you have finished before you buy space.`, { page: 'tune', buy: [two] });
+  else if (sys && sys.sizeGB < 300 && sys.freeGB < 80) add('disk', 'Storage', drives, 'wait', `It is healthy but small. ${Math.round(sys.freeGB)} GB free holds one or two big games, because many need over 100 GB. ${lap ? 'A bigger drive is the one upgrade that makes sense in most laptops. An external SSD works too, without opening anything.' : 'A second drive gives you room.'}`, { buy: [one, two] });
   else add('disk', 'Storage', drives, 'keep', s.disks.some((d) => /hdd/i.test(d.media)) ? 'Healthy. Keep the games you play most on the SSD, because the hard drive loads slower.' : 'Healthy, with room to spare.');
 
   const board = [s.board.maker, s.board.model].filter(Boolean).join(' ') || 'Not listed', end = c && !lap && first === chips && !CPU_SHOP[c.socket], cap = c && g && cpuCap(c.score) < g.fps[RES[res]] * .85;
@@ -781,9 +785,10 @@ function everyPart(s, live, res, up, own = {}, hot = {}) {
   else add('psu', 'Power supply', `${psu} W`, 'keep', `Enough for your parts, which need about ${now} W.`, { ask: true });
 
   const most = (...v) => { const x = v.filter((y) => y != null); return x.length ? Math.max(...x) : null; }, tc = most(live && live.cpuTemp, hot.cpu), tg = most(live && live.gpuTemp, hot.gpu), lc = tempLevel('cpu', tc), lg = tempLevel('gpu', tg), fans = (live && live.fans) || [];
-  if (tc == null) add('cool', 'Processor cooler', 'No temperature yet', 'ask', 'RigWingman needs the processor temperature to judge it. The Temps page shows how to turn that on.', { page: 'temps' });
-  else if (lc === 'bad') add('cool', 'Processor cooler', `Up to ${Math.round(tc)}\u00b0C`, 'free', 'Too hot. Clean out the dust first and check the fan spins, because that is free. If it stays hot, a better cooler is a cheap fix.', { page: 'fix', buy: lap ? [] : [{ name: `${c && c.socket && c.socket !== 'old' ? c.socket + ' ' : ''}tower CPU cooler`, usd: null, note: 'Check its height against your case. New thermal paste is usually in the box.' }] });
-  else add('cool', 'Processor cooler', `Up to ${Math.round(tc)}\u00b0C`, 'keep', lc === 'warn' ? 'A little warm, but safe. Clean out the dust when you can.' : 'It keeps your processor cool.');
+  if (tc == null && lap) add('cool', 'Cooling', 'Built in', 'keep', 'If the fan is loud or the keyboard gets hot, blow the dust out of the vents with canned air while the laptop is off, and play on a hard table instead of a bed.');
+  else if (tc == null) add('cool', 'Processor cooler', 'No temperature yet', 'ask', 'RigWingman needs the processor temperature to judge it. The Temps page shows how to turn that on.', { page: 'temps' });
+  else if (lc === 'bad') add('cool', lap ? 'Cooling' : 'Processor cooler', `Up to ${Math.round(tc)}\u00b0C`, 'free', 'Too hot. Clean out the dust first and check the fan spins, because that is free. If it stays hot, a better cooler is a cheap fix.', { page: 'fix', buy: lap ? [] : [{ name: `${c && c.socket && c.socket !== 'old' ? c.socket + ' ' : ''}tower CPU cooler`, usd: null, note: 'Check its height against your case. New thermal paste is usually in the box.' }] });
+  else add('cool', lap ? 'Cooling' : 'Processor cooler', `Up to ${Math.round(tc)}\u00b0C`, 'keep', lc === 'warn' ? 'A little warm, but safe. Clean out the dust when you can.' : 'It keeps your processor cool.');
   if (!lap) add('fans', 'Case fans', fans.length ? `${fans.length} fan${fans.length > 1 ? 's' : ''} reporting` : 'None reporting', lc === 'bad' && lg === 'bad' ? 'buy' : 'keep', lc === 'bad' && lg === 'bad' ? 'Your processor and graphics card both run too hot, so hot air is stuck in the case. Clean it, then add fans at the front.' : tc == null && tg == null ? 'Nothing suggests a problem.' : 'Air is moving well enough. More fans would only add noise.', { buy: lc === 'bad' && lg === 'bad' ? [{ name: '120mm PWM case fan 2 pack', usd: null, note: 'Point them so air comes in the front and leaves at the back.' }] : [] });
   const rank = { soon: 0, free: 1, buy: 2, ask: 3, wait: 4, keep: 5, fixed: 6 }; return { when: WHEN, list: out.sort((a, b) => rank[a.state] - rank[b.state]), need: now };
 }
