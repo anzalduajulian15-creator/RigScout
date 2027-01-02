@@ -125,7 +125,7 @@ module.exports = function makeLibrary(x) {
   const keep = (v) => { if (v) prefs.xboxPass = safeStorage.encryptString(v).toString('base64'); else delete prefs.xboxPass; savePrefs(); }, pass = () => { try { return prefs.xboxPass ? safeStorage.decryptString(Buffer.from(prefs.xboxPass, 'base64')) : null; } catch { return null; } };
   async function fromMicrosoft(access) {
     const r = await X.profile(ask, access), account = L.xboxAccount(r.profile); if (!account) throw new Error('Xbox answered without a profile. Try again.');
-    xbox = { at: Date.now(), ...account, titles: L.xboxTitles(r.titles), pic: false }; const url = L.setting(r.profile, 'gamedisplaypicraw');
+    xbox = { at: Date.now(), ...account, titles: L.xboxTitles(r.titles), pic: false }; const url = L.xboxArt(L.setting(r.profile, 'gamedisplaypicraw'));
     try { const u = new URL(url); if (u.protocol === 'https:' && /(^|\.)xboxlive\.com$/.test(u.hostname)) { const b = Buffer.from(await (await net.fetch(u.href, { credentials: 'omit' })).arrayBuffer()), i = b.length < 5e6 ? nativeImage.createFromBuffer(b) : null; if (i && !i.isEmpty()) { fs.mkdirSync(artDir, { recursive: true }); fs.writeFileSync(artFile('xbox'), i.resize({ width: 256, quality: 'best' }).toJPEG(88)); xbox.pic = Date.now(); } } } catch { /* the card works without a picture */ }
     save('xbox.json', xbox); send('library-changed');
   }
@@ -158,7 +158,7 @@ module.exports = function makeLibrary(x) {
     const header = base.image ? [base.image] : [];
     // A settled session is the best guide, so skip very short ones.
     const real = ses.find((p) => p.fps && p.mins >= 3); Object.assign(base, x.tuned({ ...base, name: g.name }, res, real && { fps: real.fps, limit: real.limit }));
-    return { ...base, name: g.name, key: k, store: g.store, steam: sid, mins, last: Math.max((t && t.last) || 0, ses[0] ? ses[0].at : 0, (xt && xt.last) || 0), ach: g.store === 'steam' ? ach[g.id] || null : null, gs: xt ? { got: xt.score, of: xt.max } : null, sessions: ses.slice(0, 20), custom: !!custom, bg: [...(custom ? [custom] : []), ...(DEMO ? [] : [...steam('library_hero.jpg'), ...header, ...(g.store === 'gog' ? [(gogArt[g.id] || {}).bg].filter(Boolean) : [])])], icon: !DEMO && g.exe && g.store !== 'riot' ? `rigart://a/icon/${encodeURIComponent(k)}` : null, cover: DEMO ? [] : [...steam('library_600x900.jpg'), ...header, ...[(gogArt[g.id] || {}).cover].filter(Boolean)], ready: !!L.launch(g), mine: g.store === 'other' };
+    return { ...base, name: L.realName(g.name), key: k, store: g.store, steam: sid, mins, last: Math.max((t && t.last) || 0, ses[0] ? ses[0].at : 0, (xt && xt.last) || 0), ach: g.store === 'steam' ? ach[g.id] || null : null, gs: xt ? { got: xt.score, of: xt.max } : null, sessions: ses.slice(0, 20), custom: !!custom, bg: [...(custom ? [custom] : []), ...(DEMO ? [] : [...steam('library_hero.jpg'), ...header, ...(g.store === 'gog' ? [(gogArt[g.id] || {}).bg].filter(Boolean) : [])])], icon: !DEMO && g.exe && g.store !== 'riot' ? `rigart://a/icon/${encodeURIComponent(k)}` : null, cover: DEMO ? [] : [...steam('library_600x900.jpg'), ...header, ...[(gogArt[g.id] || {}).cover].filter(Boolean)], ready: !!L.launch(g), mine: g.store === 'other' };
   }
   function card() {
     const p = prefs.profile || (DEMO ? demo.profile : {}), sum = (o, f) => Object.values(o).reduce((n, v) => n + f(v), 0), tiles = [];

@@ -131,12 +131,15 @@ function gameVerdict(game, s, res) {
   else if (game.recRam && s.ram.totalGB < game.recRam * 0.9) notes.push(`It recommends ${game.recRam} GB of memory. You may see stutter with ${s.ram.totalGB} GB.`);
   if (game.gb && s.volumes.length && free(s) < game.gb) notes.push(`It needs ${game.gb} GB free. Your roomiest drive has ${free(s)} GB.`);
   let level, label;
-  if (!okGpu || !okCpu || !okRam) { level = 'no'; label = 'Below minimum'; }
+  // Official minimums are written for a smooth picture. A PC a little below them often still runs the game small and plain, so that is said instead of a flat no.
+  const close = !okRam ? false : g.fps[0] >= (mg ? mg.fps[0] * .4 : 0) && (!mc || c.score >= mc.score * .7) && !(mg && /^rtx|^arc/.test(mg.key || ''));
+  if ((!okGpu || !okCpu) && close) { level = 'try'; label = 'Worth a try at 720p'; notes.length = 0; notes.push(`Your ${!okGpu ? 'graphics are' : 'processor is'} a little below the official minimum. It can still run at 1280 x 720 with everything on Low, but do not expect it to be smooth all the time.`); if (game.gb && s.volumes.length && free(s) < game.gb) notes.push(`It needs ${game.gb} GB free. Your roomiest drive has ${free(s)} GB.`); }
+  else if (!okGpu || !okCpu || !okRam) { level = 'no'; label = 'Below minimum'; }
   else if (Math.min(limGpu, limCpu) >= 1.6) { level = 'max'; label = 'Maximum settings'; }
   else if (Math.min(limGpu, limCpu) >= 0.95) { level = 'high'; label = 'High settings'; }
   else if (Math.min(limGpu, limCpu) >= 0.6) { level = 'med'; label = 'Medium settings'; }
   else { level = 'low'; label = 'Low settings'; }
-  return { level, label, fps: level === 'no' ? null : Math.min(fps, 300), limiter, notes, card: Math.round((game.target || 60) * limGpu), chip: Math.round((game.target || 60) * limCpu) };
+  return { level, label, fps: level === 'no' || level === 'try' ? null : Math.min(fps, 300), limiter, notes, card: Math.round((game.target || 60) * limGpu), chip: Math.round((game.target || 60) * limCpu) };
 }
 
 function upgrades(s, res, budget) {

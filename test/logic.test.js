@@ -3,6 +3,18 @@ const { matchGpu, matchCpu, findGpus } = require('../src/lib/match');
 const A = require('../src/lib/analyze'), O = require('../src/lib/online'), D = require('../src/lib/demo');
 const { summarize } = require('../src/lib/sensors');
 const games = require('../src/data/games');
+t('games sold by other stores find the picture of the plain game', () => {
+  const q = require('node:assert'), { baseName, plainName } = require('../src/shop');
+  q.equal(baseName('Need for Speed Heat Deluxe Edition'), 'Need for Speed Heat'); q.equal(baseName('The Witcher 3: Wild Hunt - Complete Edition'), 'The Witcher 3: Wild Hunt');
+  for (const x of ['Gold', 'Super Mario', 'Ultimate Chicken Horse', 'It Takes Two', 'Cyberpunk 2077']) q.equal(baseName(x), x);
+  q.equal(plainName('Baldur\u2019s Gate\u2122 3'), 'baldursgate3');
+  const at = Date.now(); baseName('deluxe '.repeat(4000)); baseName('a '.repeat(9000) + 'edition'); q.ok(Date.now() - at < 400, 'a hostile name must not stall the app');
+});
+t('Xbox pictures come only from Xbox, and always locked', () => {
+  const q = require('node:assert'), { xboxArt } = require('../src/lib/library');
+  q.equal(xboxArt('http://images-eds.xboxlive.com/image?url=abc'), 'https://images-eds-ssl.xboxlive.com/image?url=abc'); q.ok(xboxArt('http://store-images.s-microsoft.com/image/apps.1'));
+  for (const bad of ['https://evil.example/x.png', 'https://xboxlive.com.evil.example/x', 'https://a@images-eds.xboxlive.com/x', 'https://images-eds.xboxlive.com:8443/x', 'javascript:alert(1)', 'file:///c:/x', '', null, {}, 'https://a.b.xboxlive.com/x']) q.equal(xboxArt(bad), null, String(bad));
+});
 t('graphics card names from Windows', () => {
   for (const [n, v, k] of [['NVIDIA GeForce RTX 3060 Ti', 8, 'rtx 3060 ti'], ['NVIDIA GeForce RTX 3060', 12, 'rtx 3060'], ['NVIDIA GeForce RTX 5060 Ti', 16, 'rtx 5060 ti 16gb'], ['NVIDIA GeForce RTX 4070 Ti SUPER', 16, 'rtx 4070 ti super'], ['AMD Radeon RX 9060 XT', 16, 'rx 9060 xt 16gb'], ['AMD Radeon RX 6800', 16, 'rx 6800'], ['Intel(R) Arc(TM) B580 Graphics', 12, 'arc b580'], ['Intel(R) UHD Graphics 630', 1, 'uhd 630'], ['Intel(R) UHD Graphics', 1, 'uhd'], ['Intel(R) Iris(R) Xe Graphics', 1, 'iris xe'], ['AMD Radeon(TM) Graphics', 0.5, 'radeon graphics'], ['Radeon RX 580 Series', 8, 'rx 580'], ['AMD Radeon(TM) 780M', 1, 'radeon 780m'], ['AMD Radeon(TM) Vega 8 Graphics', 1, 'vega 8'], ['Radeon RX Vega 64', 8, 'rx vega 64']]) a.equal((matchGpu(n, v) || {}).key, k, n);
   a.equal(matchGpu('Matrox G200', 1), null);
@@ -371,7 +383,7 @@ ft('the fixer understands everyday complaints, spelling mistakes included', () =
 });
 ft('every problem has several fixes, and only repairs from the fixed list', () => {
   const A2 = require('../src/lib/analyze'), rig = A2.describe(require('../src/lib/demo').scan), health = { issues: [] }, screens = require('fs').readFileSync(require('path').join(__dirname, '../src/shell.js'), 'utf8'), pages = require('fs').readFileSync(require('path').join(__dirname, '../src/ui/app.js'), 'utf8'); fa.equal(new Set(FXR.LIST.map((p) => p.id)).size, FXR.LIST.length);
-  for (const p of FXR.LIST) for (const laptop of [false, true]) { if (p.only === 'laptop' && !laptop) continue; rig.system.laptop = laptop; const r = FXR.answer(p.id, { rig, live: null, health, online: false, tips: null, repairs: REP }); fa.ok(r.fixes.length >= 3, `${p.id} has only ${r.fixes.length} fixes`); let net = false; for (const f of r.fixes) { fa.ok(f.steps.length && f.title, p.id); if (f.needsNet) net = true; else fa.ok(!net, `${p.id}: offline fixes come first`); for (const [k, i] of f.act) fa.ok(k === 'page' ? pages.includes(`['${i}', `) : new RegExp(`\\b${i}: '|${i}: \\[|'${i}'`).test(screens), `${p.id} opens ${i}`); } }
+  for (const p of FXR.LIST) for (const laptop of [false, true]) { if (p.only === 'laptop' && !laptop) continue; rig.system.laptop = laptop; const r = FXR.answer(p.id, { rig, live: null, health, online: false, tips: null, repairs: REP }); fa.ok(r.fixes.length >= 3, `${p.id} has only ${r.fixes.length} fixes`); let net = false; for (const f of r.fixes) { fa.ok(f.steps.length && f.title, p.id); if (f.needsNet) net = true; else fa.ok(!net, `${p.id}: offline fixes come first`); for (const [k, i] of f.act) fa.ok(i === 'restart' ? /dialog\.showMessageBox\(win[\s\S]{0,700}response !== 0\) return null/.test(require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/main.js'), 'utf8')) : k === 'page' ? pages.includes(`['${i}', `) : new RegExp(`\\b${i}: '|${i}: \\[|'${i}'`).test(screens), `${p.id} opens ${i}`); } }
   for (const p of FXR.LIST) for (const f of p.fixes) if (f.run) fa.ok(REP[f.run], f.run); fa.throws(() => FXR.answer('__proto__', { rig, health }));
 });
 ft('advice from the internet is text only and cannot start anything', () => {
@@ -755,4 +767,16 @@ t('Platform pages open only what is on their fixed list, and every fix says how'
   for (const [k, d] of Object.entries(L.DOORS)) for (const [how, to] of Object.values(d)) q.ok(how === 'own' ? /^PlayStation\.\w+$/.test(to) : how === 'pane' ? /^https:\/\/[\w.-]+\.(com|net)\//.test(to) : how === 'app' && /^[a-z0-9.]+:\/\//.test(to), k + to);
   const ui = fs.readFileSync(path.join(__dirname, '../src/ui/homes.js'), 'utf8'), list = ui.slice(ui.indexOf('const DO9'), ui.indexOf('const REMOTE')); for (const [k, d] of Object.entries(L.DOORS)) for (const id of Object.keys(d)) if (!['remote', 'settings'].includes(id)) q.ok(list.includes(`['${id}',`), k + ' ' + id);
   const H = require('../src/data/how'), FX = require('../src/lib/fixer'), all = new Set(FX.LIST.flatMap((p) => p.fixes.map((f) => f.title))); for (const k of Object.keys(H)) { q.ok(all.has(k), k); q.ok(H[k].length > 1, k); }
+});
+t('keep it or buy a new one is answered from the scan, a shopping question is not', async () => {
+  const q = require('node:assert'), w = wing9();
+  for (const x of ['is this pc good enough for college or should i buy a new one', 'should i replace my pc or keep it', 'is my computer too old']) { w.clear(); q.match(words9(await w.reply(x)), /^(Keep it|I would start saving)/, x); }
+  for (const x of ['best laptop under 1000', 'which laptop should i buy']) { w.clear(); q.match(words9(await w.reply(x)), /four things/, x); }
+});
+t('a PC a little below the minimum hears "worth a try", one far below hears no', () => {
+  const q = require('node:assert'), A = require('../src/lib/analyze'), g = require('../src/data/games').find((x) => /^Apex/.test(x.name)), base = A.describe(structuredClone(D9.scan)), with9 = (fps, score, ram) => ({ ...base, ram: { ...base.ram, totalGB: ram ?? 16 }, gpu: { ...base.gpu, match: { ...base.gpu.match, fps } }, cpu: { ...base.cpu, match: { ...base.cpu.match, score } } });
+  const lvl = (...a) => { const v = A.gameVerdict(g, with9(...a), '1080p'); return [v.level, v.fps]; };
+  q.equal(lvl([.2, .1, .1], 60)[0], 'no'); q.equal(lvl([60, 40, 20], 60, 2)[0], 'no');
+  const seen = []; for (let f = .2; f < 60; f += .4) { const v = lvl([f, f * .7, f * .4], 60); if (v[0] === 'try') q.equal(v[1], null, 'no made-up frame rate'); if (seen.at(-1) !== v[0]) seen.push(v[0]); }
+  q.deepEqual(seen.slice(0, 2), ['no', 'try']); q.equal(new Set(seen).size, seen.length, 'a faster card never gets a worse answer: ' + seen);
 });

@@ -66,13 +66,17 @@ function xboxAccount(j) {
   const s = settingsOf(j), name = s.gamertag || s.moderngamertag || s.gamedisplayname; if (!name) return null;
   return { name: name.slice(0, 40), score: Math.max(0, Math.min(1e8, parseInt(s.gamerscore, 10) || 0)) };
 }
+// Xbox sends its picture links without https. Its own secure address has the same pictures. Nothing but Xbox and the Microsoft Store is let through.
+function xboxArt(v) { try { const u = new URL(String(v || '')); u.protocol = 'https:'; if (u.hostname === 'images-eds.xboxlive.com') u.hostname = 'images-eds-ssl.xboxlive.com'; return u.href.length < 900 && !u.port && !u.username && (/^[a-z0-9-]+\.xboxlive\.com$/.test(u.hostname) || u.hostname === 'store-images.s-microsoft.com') ? u.href : null; } catch { return null; } }
+// The launcher is what Windows sees running, the game is what you played.
+const realName = (n) => String(n || '').slice(0, 90).replace(/^Minecraft:? (Launcher|for Windows|Java (and|&) Bedrock Edition.*)$/i, 'Minecraft');
 function xboxTitles(j) {
   const list = [].concat((j && (j.titles || (j.content && j.content.titles))) || []), n = (v) => Math.max(0, Math.min(1e6, Math.round(+v || 0)));
-  return list.filter((t) => t && t.name && t.achievement).slice(0, 500).map((t) => ({ name: String(t.name).slice(0, 90), got: n(t.achievement.currentAchievements), score: n(t.achievement.currentGamerscore), max: n(t.achievement.totalGamerscore), last: Date.parse((t.titleHistory || {}).lastTimePlayed) || 0 }));
+  return list.filter((t) => t && t.name && t.achievement).slice(0, 500).map((t) => ({ name: realName(t.name), art: xboxArt(t.displayImage), got: n(t.achievement.currentAchievements), score: n(t.achievement.currentGamerscore), max: n(t.achievement.totalGamerscore), last: Date.parse((t.titleHistory || {}).lastTimePlayed) || 0 }));
 }
 // Turns the readings taken while a game ran into one row.
 function sessionRow(id, from, to, seen, judged) {
   const r = (v) => (v == null || !Number.isFinite(v) ? null : Math.round(v)), st = judged.stats || {};
   return { id, at: from, mins: Math.max(1, Math.round((to - from) / 6e4)), cpuTemp: r(st.cpuTemp), gpuTemp: r(st.gpuTemp), cpuLoad: r(st.cpuLoad), gpuLoad: r(st.gpuLoad), fps: r(st.fps), low: r(st.low), limit: judged.part || null, title: judged.title, tips: (judged.side || []).slice(0, 4), n: seen };
 }
-module.exports = { STORES, vdf, steamUser, steamTimes, steamAchievements, launch, plain, sameGame, bestMatch, xboxAccount, setting, xboxTitles, sessionRow };
+module.exports = { STORES, vdf, steamUser, steamTimes, steamAchievements, launch, plain, sameGame, bestMatch, xboxAccount, setting, realName, xboxArt, xboxTitles, sessionRow };

@@ -31,7 +31,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Temps | Your real frame rate, average and slowest 1% in any game, live temperatures, load and fans, a week of history, every raw sensor, and a recorder that finds the limit while you play |
 | Internet | A verdict on whether your connection is good enough for gaming, what is causing lag, and your ping to game regions around the world |
 | VPN | Turn Cloudflare WARP or a VPN saved in Windows on and off, with live stats and a verdict on gaming with it on |
-| Can I run it | 35 popular games, your installed Steam games, any game on Steam, and games you add yourself |
+| Can I run it | 36 popular games, your installed Steam games, any game on Steam, and games you add yourself |
 | Upgrades | An answer for every part inside your PC: keep it, fix it for free, or buy, and why |
 | Ask Wingman | A conversation about your PC, offline. Answers come from your scan and from 594 checked answers. An optional AI model that runs only on your PC answers the rest, and its words are marked |
 | What fits | Every graphics card, processor, memory kit, drive and power supply that works with your PC, sorted by price, speed or value, plus every pair worth buying and a before-and-after picture |

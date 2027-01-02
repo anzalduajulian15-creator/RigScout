@@ -72,7 +72,7 @@ function start() {
     roots: () => ({ home: app.getPath('home'), docs: app.getPath('documents'), roaming: app.getPath('appData'), local: process.env.LOCALAPPDATA || null, low: process.env.LOCALAPPDATA ? path.join(path.dirname(process.env.LOCALAPPDATA), 'LocalLow') : null }) });
   homes = require('./homes')({ prefs, savePrefs, DEMO });
   team = require('./team')({ line: talk.line, rows: (t, c) => talk.line.rows(t, c), prefs, savePrefs, plays: () => lib.plays(), send, DEMO, demo: [{ name: 'PixelPaladin', avatar: 'a11', colour: 'disk', days: 4, mins: 520, games: 3 }, { name: 'MoonRanger', avatar: 'a14', colour: 'gpu', days: 2, mins: 190, games: 1 }] }); if (!DEMO) { setInterval(() => { team.look().catch(() => {}); }, 10 * 6e4); setInterval(() => { team.helped().catch(() => {}); }, 30 * 6e4); setTimeout(() => team.helped().catch(() => {}), 6e4); }
-  prizes = require('./prizes')({ team: () => team.stamps(), room: () => !!rig && rig.volumes.length > 0 && rig.volumes.every((v) => v.freeGB >= Math.min(30, v.sizeGB * .1)), prefs, savePrefs, load, save, send, DEMO, journey, facts: () => lib.facts(), plays: () => lib.plays(), rarity: (k) => journey.rarity(k), notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd' });
+  prizes = require('./prizes')({ heat: () => DEMO || !live || live.gpuTemp != null, team: () => team.stamps(), room: () => !!rig && rig.volumes.length > 0 && rig.volumes.every((v) => v.freeGB >= Math.min(30, v.sizeGB * .1)), prefs, savePrefs, load, save, send, DEMO, journey, facts: () => lib.facts(), plays: () => lib.plays(), rarity: (k) => journey.rarity(k), notify: (...a) => sh.notify(...a), quiet: () => (prefs.community || {}).status === 'dnd' });
   disc = require('./discord')({ fetch: (u, o) => net.fetch(u, { ...o, credentials: 'omit', signal: AbortSignal.timeout(15000) }), open: (u) => shell.openExternal(u), cfg: async () => (await online()).discord, playing: () => lib.now(), enabled: () => talk.showOnDiscord() && (prefs.community || {}).status !== 'offline' }); if (!DEMO) disc.start();
   if (!DEMO) { joinIn(); setInterval(() => { if (reach === 'no') joinIn(); }, 6e4); if (process.env.RIGSCOUT_TEST !== '1') setTimeout(() => journey.look().catch(() => {}), 45000); setInterval(() => { try { journey.check(); prizes.check(); } catch { /* next time */ } }, 5 * 6e4); }
   player = require('./player')({ win: () => win, contacts, DEMO }); stream = require('./stream')({ win: () => win, talk: () => talk, send, notify: (...a) => sh.notify(...a), adult: () => ages.adult(), contacts, DEMO });
@@ -360,7 +360,13 @@ on('restart-admin', () => new Promise((ok, no) => {
 
 on('settings', (c) => { const was = sh.settings().manner, s = sh.change(c); lib.watch(); if (s.manner !== was && brains) brains.sleep(); return s; });
 on('overlay', () => sh.toggleOverlay());
-on('screen', (id) => sh.openScreen(String(id)));
+// Restarting is asked about in a window of Windows itself, which no page inside RigWingman can press for you.
+async function restartPc() {
+  if (DEMO) throw new Error('This is a sample PC.'); if (process.platform !== 'win32') throw new Error('Only available on Windows.');
+  const r = await require('electron').dialog.showMessageBox(win, { type: 'question', title: 'RigWingman', message: 'Restart your PC now?', detail: 'Save your work first. Windows closes every program and starts fresh. It takes a minute or two.', buttons: ['Restart now', 'Not now'], defaultId: 1, cancelId: 1, noLink: true });
+  if (r.response !== 0) return null; await new Promise((ok, no) => execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'shutdown.exe'), ['/r', '/t', '5'], { windowsHide: true }, (e) => (e ? no(new Error('Windows did not restart. Use the Start menu, Power, Restart.')) : ok()))); return true;
+}
+on('screen', (id) => (id === 'restart' ? restartPc() : sh.openScreen(String(id))));
 on('tools', () => tools('list'));
 // Every change goes on one list with the value it had before, so it can be taken back.
 // ---- Cloud saves ----
@@ -541,7 +547,7 @@ on('share', async (res) => {
 for (const [ch, fn] of Object.entries({ list: 'list', look: 'look', watch: 'watch', poke: 'poke', tracking: 'tracking', clear: 'clearLog', fix: 'fix', input: 'input', setinput: 'setInput', pads: 'pads', 'pad-save': 'padSave', 'pad-del': 'padDel', 'pad-apply': 'padApply', 'pad-use': 'padUse', 'pad-stop': 'padStop', 'desk-save': 'deskSave', 'desk-del': 'deskDel', 'desk-apply': 'deskApply', mic: 'mic', why: 'why', code: 'code' })) on('gear-' + ch, (...a) => gear[fn](...a));
 on('gear-why-fix', async (id) => { const r = await gear.whyFix(id); if (r.good) made(NETDID[id] || 'Repaired the internet connection', id === 'dns' ? { back: { way: 'dns', was: 'auto', to: 'set' } } : { note: 'This put a Windows setting back to normal, so there is nothing to undo.' }); return r; });
 const NETDID = { dns: 'Uses 1.1.1.1 and 8.8.8.8 to find websites', proxy: 'Turned off a proxy that blocked the internet', clock: 'Set the clock to update by itself', adapter: 'Turned the network adapter on', wifi: 'Turned Wi-Fi on', renew: 'Got a new address from the router', services: 'Started the Windows network services' };
-on('shop-top', (s) => shop.top(s)); on('shop-find', (s, q) => shop.find(s, q)); on('shop-open', (s, id, q) => shop.open(s, id, q)); on('shop-waiting', () => shop.waiting()); on('shop-stop', () => shop.stop());
+on('shop-top', (s) => shop.top(s)); on('shop-find', (s, q) => shop.find(s, q)); on('shop-open', (s, id, q) => shop.open(s, id, q)); on('shop-waiting', () => shop.waiting()); on('shop-stop', () => shop.stop()); on('game-arts', () => shop.arts(require('./lib/quests').LIST.map((x) => x.title)));
 on('recap', async (res) => { const whole = res === true; await lib.list(resOf(res)).catch(() => {}); return shoot('recap.html', { ...lib.recapData(resOf(res), whole), url: SITE }); });
 on('share-copy', async () => { if (!picture) throw new Error('Make the picture first.'); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([picture.toPNG()], { type: 'image/png' }) })]); return true; });
 on('share-save', () => { if (!picture) throw new Error('Make the picture first.'); return saveAs('My gaming PC.png', 'png', 'Picture', picture.toPNG()); });
