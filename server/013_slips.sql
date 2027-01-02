@@ -15,3 +15,5 @@ begin if not coalesce(app.boss(), false) then raise exception 'NOT_ALLOWED'; end
 create function public.owner_slip_done(p_id bigint) returns void language plpgsql security definer set search_path = '' as $$ begin if not coalesce(app.boss(), false) then raise exception 'NOT_ALLOWED'; end if; update app.slips set done_at = now() where id = p_id; end $$;
 revoke execute on function public.send_slip(text, text, text, text, int), public.owner_slips(), public.owner_slip_done(bigint) from public, anon, authenticated;
 grant execute on function public.send_slip(text, text, text, text, int) to anon, authenticated; grant execute on function public.owner_slips(), public.owner_slip_done(bigint) to authenticated;
+-- Problem reports do not stay forever.
+select cron.schedule('tidy-slips', '37 4 * * *', $$ delete from app.slips where last_at < now() - interval '180 days' or done_at < now() - interval '30 days' $$);

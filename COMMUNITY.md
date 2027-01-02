@@ -1,6 +1,6 @@
 # RigWingman community: rules and privacy
 
-Last changed 1 January 2027. Joining is optional. Everything else in RigWingman works without an account.
+Last changed 2 January 2027. Joining is optional. Everything else in RigWingman works without an account.
 
 ## The rules
 - **You must be 13 or older.** Accounts that turn out to belong to younger children are removed.
@@ -51,6 +51,13 @@ What you write stays yours. You allow RigWingman to store it and show it to the 
 | Locked notes that connect two PCs for a stream | Only the friend they are for | 5 minutes |
 | Help tickets and complaints, and your PC's parts if you chose to send them | You and the RigWingman team | 1 year after the ticket is closed, or until you delete your account |
 | PC builds you save | Only you | Until you remove them or delete your account |
+| Your PC on your profile, only if you switch it on: its name, parts, temperatures, room on the drives, the game you are playing and what needs a look. With a second switch also your games, the hours you played and what is downloading | Only you | The latest state only. Until you switch it off, or 180 days after the PC was last on |
+| What you asked that PC to do from your phone: lock, sleep, save games or scan | Only you | 2 days |
+| Game saves in the cloud, only if you switch it on. They are locked on your PC before they are sent | Only you can open them. The server sees sizes and dates, but not which game or what is inside | The five newest of each game. 7 days after you remove them or close cloud saves |
+| The names of PCs that use your cloud saves, and who you picked as a helper for a lost key | You. A helper sees that they help you | Until you remove them or close cloud saves |
+| Names you share for other places you play, such as Steam or PlayStation | Friends | Until you take them back |
+| This week with friends, only if you join: how many days, minutes and games | Friends who joined too | 3 weeks |
+| Thanks you gave for help | The person who helped | Until the message or an account is deleted |
 | Removal requests, with the name and contact you gave | Moderators | 2 years after they are settled |
 | Private messages | Only you and your friend. They are locked on your PC before they are sent. The server can see who wrote to whom and when, but not the words | 180 days, or sooner if you set them to disappear |
 | Actions a moderator took, with the reason | Moderators | 2 years |
@@ -69,17 +76,27 @@ What you type into Fix it in the app stays on your PC.
 
 ## Ask Wingman
 
-What you write to Wingman never leaves your PC. A small language model inside RigWingman works out what you mean, and the answers come from your scan and from text that ships with the app. The talk is not saved, and it is gone when you close RigWingman. If Wingman reads answers aloud, it uses only the voices installed in Windows.
+What you write to Wingman never leaves your PC. A small language model inside RigWingman works out what you mean, and the answers come from your scan and from text that ships with the app. The talk is not saved, and it is gone when you close RigWingman. If Wingman reads answers aloud, it uses only the voices installed in Windows. Translating also happens on your PC.
+
+If you show him a picture of an error, the text reader that is part of Windows reads it on your PC. The picture is deleted right after, and it is never sent.
+
+There is one exception, and you start it: when you press **Look it up**, your question goes to Microsoft's help search and to Wikipedia. They see those words and your internet address, and nothing about you or your PC.
+
+If you press thumbs down, the question and the answer are noted on your PC only. You can send one to us so we can fix the answer. You see the exact words first, without your name or account, and nothing goes if you say no.
+
+## Problem reports
+
+When something in RigWingman breaks, it can offer to tell us. You see the exact words first: what broke, where, the version of RigWingman and of Windows. Names, folders and addresses are taken out. It is not tied to your account. You can choose never to be asked. We delete a report 30 days after the problem is fixed, and after 180 days in any case.
 
 ## Trophies, coins, saves and updates
 
-Your trophies for single games, your coins, your prizes, the backgrounds you design, your PlayStation and Nintendo pages and your lessons are kept on your PC. Copies of your game saves go only to the folder you choose. If that folder belongs to OneDrive, Google Drive or Dropbox, that company stores them under its own terms. RigWingman looks for a new version on GitHub, which sees your internet address. Updates for Windows and drivers come from Microsoft, and updates for programs come through winget from the company that makes each one. Nothing is installed until you press the button.
+Your trophies for single games, your coins, your prizes, the backgrounds you design, your PlayStation and Nintendo pages and your lessons are kept on your PC. Copies of your game saves go only to the folder you choose, unless you switch on cloud saves. If that folder belongs to OneDrive, Google Drive or Dropbox, that company stores them under its own terms. RigWingman looks for a new version on GitHub, which sees your internet address. Updates for Windows and drivers come from Microsoft, and updates for programs come through winget from the company that makes each one. Nothing is installed until you press the button.
 
 If you add rigwingman.com to your phone, it keeps a copy of the public pages so that they work offline. Your account, sign-in and messages are never part of that copy. Lessons and the parts finder run in your browser and send nothing.
 
 ## Mods and top games
 
-When you search for a mod, update one or add one, the app asks [Modrinth](https://modrinth.com/legal/privacy). Modrinth sees your internet address, the words you searched for and, when you check for updates, fingerprints of your mod files. A mod pack you share is a short code that lists mods by their Modrinth number, the pack's name and the game version. Nothing is sent until you press a button. Top games reads public lists from Steam and from this project, and does not say who you are. The dark backgrounds, your colors and your fan settings stay on your PC.
+When you search for a mod, update one or add one, the app asks [Modrinth](https://modrinth.com/legal/privacy). Modrinth sees your internet address, the words you searched for and, when you check for updates, fingerprints of your mod files. For co-op games the app asks [Thunderstore](https://thunderstore.io/) instead, which sees your internet address and which mods you download. A mod pack you share is a short code that lists mods by their Modrinth number, the pack's name and the game version. Nothing is sent until you press a button. Top games reads public lists from Steam and from this project, and does not say who you are. The dark backgrounds, your colors and your fan settings stay on your PC.
 
 ## Your choices
 You can ask for a copy, a correction or deletion wherever you live, and it is free. If something looks wrong, you can also complain to your local privacy office. The legal ground for keeping account data is running the community you joined, and keeping it safe. On your Profile page you can download everything stored about you, sign out everywhere, or delete your account. Deleting removes your profile, posts, messages, friends and achievements from the server right away. Backups kept by the hosting company, if any, expire on their own schedule.

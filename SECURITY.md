@@ -19,7 +19,11 @@ Only the newest version gets fixes.
 | A swapped frame rate tool | RigWingman checks PresentMon's fingerprint each time it opens and refuses a changed file. It reads reports Windows already makes and never opens or changes a game |
 | Repairs doing more than they say | Fourteen fixed repairs, each using only tools that ship with Windows. The fixer can only choose from that list, and advice read from the internet is plain text that cannot start anything. Windows asks for your approval when one needs it |
 | Fan control letting a part overheat | The safety rules live in the script that runs the fans, not in the window: a 30% floor, full speed at 85°C, connectors marked as a pump left out. If a temperature cannot be read, or RigWingman closes or crashes, the PC takes its fans back |
-| A harmful mod | Mods come only from Modrinth's own address, must match the SHA-512 fingerprint Modrinth lists, and are scanned by Microsoft Defender before they are moved into the game. File names are checked, so nothing can land outside the mods folder |
+| A harmful mod | Minecraft mods come only from Modrinth's own address and must match the SHA-512 fingerprint Modrinth lists. Mods for co-op games come only from Thunderstore's own addresses, and every zip file is opened by a strict reader first: no programs, no paths out of the folder, no links, and a limit on how far it may grow. Microsoft Defender scans each file before it is moved into the game |
+| A picture that tries to give Wingman orders | Words in a picture are only ever a question. They cannot start anything. The picture must be a plain PNG of a sane size, is read by Windows on your PC, and is deleted right after |
+| An AI that makes things up | Checked answers come first. Blue screen and error codes are looked up in a list and never guessed. When he is not sure he says so. Everything the optional AI model writes is checked before you see it and is marked |
+| Someone with your sign-in reading your game saves | Saves are locked on your PC (AES-256-GCM) with a key the server never has. Every change needs proof that you hold that key. Nothing is deleted for 7 days, and help with a lost key waits 3 days and tells you every day |
+| Someone using your PC through your profile | Off until you switch it on. The website can ask for four fixed things only: lock, sleep, save games and scan. Each needs a switch of its own, runs out after two minutes and is listed under What changed |
 | Not knowing where your data goes | The Security page lists every address RigWingman contacted since it opened, and why |
 | A planted game entry that starts something else | Start commands are rebuilt from checked pieces, network locations are refused, and games never inherit administrator rights from RigWingman |
 | Someone reading your screen or saved files | Your internet address is shortened before it is shown, your Steam login name is never kept, and keys are encrypted by Windows |
@@ -35,7 +39,7 @@ Only the newest version gets fixes.
 | Reading someone else's complaint | Only its owner and the team can open a ticket. Everyone else is told it does not exist |
 | A tampered download | Each release has a SHA-256 checksum and a signed record of the exact code and build it came from. Check it with `gh attestation verify RigWingman-Setup.exe --repo anzalduajulian15-creator/RigScout` |
 
-The build attacks a real installed copy with most of these on every change. See `test/installed.ps1` and `test/windows.ps1`.
+The build attacks a real installed copy with most of these on every change. See `test/installed.ps1` and `test/windows.ps1`. `test/attack.js` hits everything the window can ask for with hostile input, and `server/test/attack.sql` calls every server function as a stranger and as another member.
 
 ## What it cannot protect against
 No program is unhackable. Private messages are safe from the server, but not from someone using your PC or from the person you are writing to. The server can see who writes to whom and when. RigWingman's encryption uses standard methods, but no outside expert has reviewed it. Achievements are reported by each player's PC, so a determined cheater could fake them.

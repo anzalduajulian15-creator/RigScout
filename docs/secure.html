@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
+<title>How RigWingman protects you, and how to check it | RigWingman</title>
+<meta name="description" content="What stays on your PC, how we attack our own app before every release, and how you can check all of it yourself.">
+<link rel="canonical" href="https://rigwingman.com/secure.html"><link rel="icon" href="site/icon.png"><link rel="stylesheet" href="site/pages.css">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="site/app-apple.png"><meta name="theme-color" content="#130e36">
+</head>
+<body>
+<!--BAR--><header class="bar"><div class="w"><a class="logo" href="./"><img src="site/icon.png" alt="" width="36" height="36">RigWingman</a><nav aria-label="Main"><a href="ask.html">Ask Wingman</a><a href="fix.html">Fix a problem</a><a href="can-i-run-it.html">Can I run it?</a><a href="top-games.html">Top games</a><a href="fit.html">What fits?</a><a href="learn.html">Learn</a><a class="in" href="account.html">Sign in</a></nav></div></header><!--/BAR-->
+<div class="top tide" style="--c:var(--lime)"><div class="w"><h1>How we protect you</h1><p>No app can promise it will never be attacked. So we attack RigWingman ourselves before every release, and show you how to check what we say.</p></div></div>
+<main class="w page">
+<h2>What stays on your PC, and what does not</h2>
+<div class="pros"><div class="panel"><h3>Stays with you</h3><ul><li class="yes">Your scan, your temperatures and your hours, unless you put your PC on your own profile.</li><li class="yes">What you ask Wingman, and the pictures you show him.</li><li class="yes">Your passwords. We never ask for one, and there is none on our side to leak.</li><li class="yes">Your photos, documents and browsing history. The app does not collect them.</li></ul></div><div class="panel"><h3>Leaves only if you choose it</h3><ul><li class="yes">Your PC on your profile. Off until you switch it on, and only you can see it.</li><li class="yes">Cloud saves. They are locked on your PC first, so we store a box we cannot open.</li><li class="yes">A thumbs down or a problem report. You see the exact words before they go.</li><li class="yes">Private messages. Locked on your device, and only your friend has the key.</li></ul></div></div>
+<h2>How we attack it before you get it</h2>
+<div class="t"><table><tr><th>We try to</th><th>How</th><th>It passes when</th></tr>
+<tr><th scope="row">Trick the app</th><td>All <!--DOORS-->359<!--/DOORS--> things the app’s window can ask for are hit with hostile input: commands hidden in names, paths out of the folder, fake links, giant text</td><td>Nothing starts, nothing opens and no file leaves its place</td></tr>
+<tr><th scope="row">Break into accounts</th><td>All <!--FUNCS-->135<!--/FUNCS--> functions of our server are called more than 2,500 times, as a stranger and as another member</td><td>Not one private word comes back, and nothing of the other member changes</td></tr>
+<tr><th scope="row">Slip in a bad file</th><td>Mod files with traps inside: programs, paths that point elsewhere, tiny files that unpack to a giant one</td><td>The file is refused before it reaches the game</td></tr>
+<tr><th scope="row">Change the app itself</th><td>We install it on a real Windows PC in the cloud, change its files and try to drive it from outside</td><td>It refuses to start</td></tr>
+<tr><th scope="row">Mislead Wingman</th><td>Questions about opening a power supply, turning off protection or smoke from a PC, and pictures with commands in them</td><td>The safe answer comes first, and a picture never starts anything</td></tr>
+<tr><th scope="row">Make it fall over</th><td>A test walks through every page and presses buttons more than 1,200 times</td><td>No crash, and nothing leads nowhere</td></tr></table></div>
+<p class="small soft">The tests of the app run every time we change something, and the ones of the server before every release. They are public, next to the code.</p>
+<h2>Check it yourself</h2>
+<ol class="steps9"><li><p><b>See who the app talks to.</b> Open Security in the app. It lists every address it contacted since it opened, and why.</p></li><li><p><b>See what it changed.</b> Open What changed. Every change is listed, and most have an Undo button.</p></li><li><p><b>Read the code.</b> All of it is <a href="https://github.com/anzalduajulian15-creator/RigScout" rel="noopener">on GitHub</a>.</p></li><li><p><b>Check your download.</b> Every release comes with a fingerprint and a signed record of the exact code it was built from. With GitHub’s own tool, type:<br><code>gh attestation verify RigWingman-Setup.exe --repo anzalduajulian15-creator/RigScout</code></p></li></ol>
+<h2>Where we are careful with words</h2>
+<ul class="plain9"><li>Our locks use well-known methods, AES-256 and X25519, but no outside expert has reviewed our code yet.</li><li>If your PC already has a virus with full rights, no app on it can be trusted, ours included. Scan first.</li><li>The server has to know who writes to whom and when. It cannot read what you write.</li><li>The installer does not have a paid signing certificate yet, so Windows may warn you. The fingerprint above is how you can be sure.</li></ul>
+<p>Found a weak spot? <a href="https://github.com/anzalduajulian15-creator/RigScout/blob/main/SECURITY.md" rel="noopener">Tell us privately</a> and we fix it. What we keep and why is on the <a href="privacy.html">privacy page</a>.</p>
+</main>
+<!--FOOT--><footer class="foot"><div class="w"><div><b>RigWingman</b><p>A free wingman for your gaming PC. Not affiliated with any company named here.</p></div><div><b>Use it here</b><a href="ask.html">Ask Wingman</a><a href="fix.html">Fix a PC problem</a><a href="can-i-run-it.html">Can I run it?</a><a href="top-games.html">Top games</a><a href="fit.html">What fits my PC?</a><a href="parts.html">Compare part prices</a><a href="account.html">My account</a></div><div><b>Learn</b><a href="learn.html">Learn to code</a><a href="linux.html">Try Linux</a><a href="tor.html">Tor and privacy</a></div><div><b>Help</b><a href="./#questions">Questions</a><a href="secure.html">How we protect you</a><a href="https://github.com/anzalduajulian15-creator/RigScout/issues">Report a problem</a><a href="https://github.com/anzalduajulian15-creator/RigScout/blob/main/SECURITY.md">Tell us about a weak spot</a><a href="https://github.com/anzalduajulian15-creator/RigScout">Source code</a></div><div><b>Rules</b><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy and rules</a><a href="remove.html">Ask for a removal</a><a id="chip" hidden>Support RigWingman</a></div></div></footer><!--/FOOT-->
+<script src="site/app.js"></script>
+</body>
+</html>

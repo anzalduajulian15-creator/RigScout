@@ -1,5 +1,27 @@
 # Changes
 
+## 10.0.0
+- **Wingman got much better.** He knows 826 checked answers, and he says so when he is not sure. Then he gives you one safe thing to check first instead of a guess. Blue screen and error codes are looked up, never made up.
+- **Show him the error.** Drop in a photo or a screenshot of a blue screen or an error message. Windows reads it on your PC, and the picture is deleted right after.
+- **He does the work.** Many fixes take one press. He tells you what will change first, and **What changed** lists everything with an Undo.
+- **Six characters, four ways of talking and your PC's own voices.** Or switch the character off.
+- **Look it up:** one press asks Microsoft's help search and Wikipedia, and shows you the pages.
+- **Thumbs up and down,** kept on your PC. You decide if we may see one.
+- **See your PC from anywhere.** Put it on your own profile and sign in at rigwingman.com to see if it is on, how warm it is, your games and what is downloading. From your phone you can lock it, put it to sleep, save your games or start a virus scan. Off until you switch it on, and only you can see it.
+- **Cloud saves:** your game saves on every PC of yours. They are locked on your PC before they leave it, so nobody else can open them, us included. There is a way back if you lose your password.
+- **Steam, Xbox, PlayStation and the others as full pages,** with your games, friends and achievements. The first start walks you through linking each one.
+- **Install Steam games from the app,** and a page for cloud gaming.
+- **Mods for ten co-op games** from Thunderstore, such as Lethal Company and Valheim. Every file is opened, checked and scanned first.
+- **PC builder:** every part is checked against the others while you pick, one press swaps what does not fit, and each part says how to handle it.
+- **Trophies for 221 games,** 30 each. Every other game has 37 achievements. Seasons bring free gifts.
+- **A week with friends:** one goal you reach together. And your year in games as a picture.
+- **Your language:** chat, private messages, profiles and news, translated on your own PC.
+- **Add friends on every platform** from one card.
+- **Lighter while you play.** The app sleeps when a game covers it. Pick Everything, Games and my PC, or Just my PC. It measures its own memory and processor use for you.
+- **Competition mode:** tells you when a game's cheat protection does not like the fan or temperature driver, and steps back for that game.
+- **32 new avatars, 18 frames,** and real pictures or drawn scenes for every game.
+- **Security:** hostile input against everything the app can do, and against every function of our server, on every release. See [how we protect you](https://rigwingman.com/secure.html).
+
 ## 9.0.0
 - **Ask Wingman:** talk to RigWingman about your PC in your own words. It knows your parts, remembers what you were talking about, compares cards, tells you what a game will run like, and walks you through a fix one step at a time. It knows 583 checked answers, runs on your PC and works offline. It can read answers aloud.
 - **The full brain:** one press gives Wingman a complete AI, Google's open Gemma 4 model, so it can answer almost anything in its own words. It is a free download of 3 to 5 GB, depending on your PC, and it picks up by itself if your internet drops. It runs only on your PC, uses your graphics card, sleeps while you play, and sends nothing. Checked answers still come first. What the AI writes is marked, and you can report a bad answer.
