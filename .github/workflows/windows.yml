@@ -48,7 +48,9 @@ jobs:
       - run: npm test
       - name: Look something up for real
         run: node test/lookup-live.js
+      # Programs are written down instead of started, so a hostile call cannot restart the app or change the machine.
       - name: Attack every door of the app
+        env: { WIN: '1' }
         run: node test/attack.js
       - name: Press every button
         run: node test/monkey.js
