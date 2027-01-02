@@ -700,3 +700,14 @@ t('a personality changes the tone and never the facts, and every character can b
   const h = (t, a, ...k) => { assert.match(t, /^(svg|g|rect|circle|ellipse|path)$/); for (const v of Object.values(a || {})) assert.ok(!/undefined|NaN/.test(String(v)), `${t} ${v}`); return [t, ...k.flat(9).filter(Boolean)]; };
   for (const id of Object.keys(M.MATES)) for (const m of M.MOODS) assert.ok(M.draw(h, id, m).flat(9).length > 20); assert.ok(M.draw(h, 'nobody'));
 });
+
+t('connecting: only known stores, known programs and known pages can be opened, and steps tick from what is on the PC', async () => {
+  const q = require('node:assert'), L = require('../src/links'), opened = [], ran = [], kept = {}; let now = { stores: ['steam', 'epic'], games: [{ store: 'epic' }], steam: '', xbox: '', canSign: true };
+  const k = L({ lib: { state: async () => now, names: () => ['Halo Infinite'], away: () => [{ id: '620', mins: 90, last: 5 }, { id: '999', mins: 50, last: 4 }] }, homes: () => ({ playstation: { who: 'owl' }, nintendo: {} }), open: async (u) => opened.push(u), run: async (id) => { ran.push(id); return 10; }, get: async (u) => ({ 620: { success: true, data: { type: 'game', name: 'Portal 2<b>' } }, 999: { success: true, data: { type: 'dlc', name: 'x' } } }), load: (f, d) => kept[f] || d, save: (f, v) => { kept[f] = v; }, send() {} });
+  let v = await k.view(true); q.equal(v.steam.here, true); q.equal(v.steam.in, false); q.equal(v.epic.games, 1); q.equal(v.playstation.who, 'owl'); now = { ...now, steam: 'owl' }; v = await k.view(true); q.equal(v.steam.in, true);
+  for (const bad of ['__proto__', 'calc', '', 'constructor']) { await q.rejects(k.fetchApp(bad)); await q.rejects(k.start(bad)); await q.rejects(k.cloud(bad)); }
+  await q.rejects(k.cloud('xbox', '../../evil')); await q.rejects(k.cloud('geforce', 'BT5P2X999VH2')); await q.rejects(k.pane('http://x.com')); await q.rejects(k.pane('file:///c:/x')); await q.rejects(k.install('620;calc')); await q.rejects(k.install('4')); q.deepEqual(opened, []); q.deepEqual(ran, []);
+  await k.cloud('xbox', 'BT5P2X999VH2'); q.deepEqual(opened, ['https://play.xbox.com/products/BT5P2X999VH2/fortnite']); const ids = require('../src/data/cloud').map((x) => x[0]); q.equal(new Set(ids).size, ids.length); for (const i of ids) q.match(i, /^[A-Z0-9]{12}$/); q.ok(k.cloudList().find((g) => g.name === 'Halo Infinite').mine);
+  const ps = require('fs').readFileSync(require('path').join(__dirname, '../native/update.ps1'), 'utf8'); for (const a of Object.values(L.APPS)) { if (a.get) q.ok(ps.includes(`'${a.get}'`), a.get); q.match(a.site, /^(https:\/\/|ms-windows-store:\/\/)/); }
+  q.equal(k.away().more, true); await new Promise((r) => setTimeout(r, 3500)); const w = k.away(); q.equal(w.more, false); q.deepEqual(w.list.map((g) => g.name), ['Portal 2 b ']);
+});

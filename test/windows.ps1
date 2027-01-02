@@ -178,6 +178,7 @@ $up = RunScript 'update.ps1' @('-Action', 'list'); $up.Substring(0, [math]::Min(
 $ap = RunScript 'update.ps1' @('-Action', 'apps'); $ap.Substring(0, [math]::Min(600, $ap.Length)); Check ($null -ne ($ap | ConvertFrom-Json)) 'the app list is read, or winget is reported missing'
 $me = RunScript 'update.ps1' @('-Action', 'media'); $me.Substring(0, [math]::Min(900, $me.Length)); Check ($null -ne ($me | ConvertFrom-Json).camera) 'cameras, microphones and their permissions are read'
 $bad = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $none = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"ids":["11111111-2222-3333-4444-555555555555"]}')); RunScript 'update.ps1' @('-Action', 'install', '-Data', $none) 2>$null | Out-Null; "install unknown: $LASTEXITCODE"; Check ($LASTEXITCODE -ne 10) 'an update Windows does not offer is refused'
+$bad9 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"id":"Some.OtherProgram"}')); RunScript 'update.ps1' @('-Action', 'getapp', '-Data', $bad9) 2>$null | Out-Null; Check ($LASTEXITCODE -eq 20) 'only the launchers on the list can be installed'
 $evil = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"id":"x; calc"}')); RunScript 'update.ps1' @('-Action', 'app', '-Data', $evil) 2>$null | Out-Null; "app with a bad name: $LASTEXITCODE"; Check ($LASTEXITCODE -ne 10) 'a program name with a command in it is refused'; $ErrorActionPreference = $bad
 
 # RigWingman's own update: the file is locked while it is checked, a changed one never starts, and a good one does.

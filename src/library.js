@@ -172,6 +172,10 @@ module.exports = function makeLibrary(x) {
   }
   const COLOURS = ['gpu', 'cpu', 'ram', 'disk', 'board', 'cool', 'sun', 'good'], profile = () => (prefs.profile ||= DEMO ? structuredClone(demo.profile) : {});
   const api = {
+    // What the connection steps need to know: which launchers are here and who is signed in.
+    async state(force) { await refresh(force && Date.now() - found > 7000); if (force && !DEMO) { try { readSteam(); } catch { /* Steam is writing the file */ } } return { stores, games: games.map((g) => ({ store: g.store })), steam: me ? me.name || 'you' : '', xbox: xbox ? xbox.name || 'you' : '', canSign: DEMO || !!(await x.xboxId().catch(() => null)) }; },
+    names: () => (games || []).map((g) => g.name),
+    away() { const here = new Set((games || []).filter((g) => g.store === 'steam').map((g) => String(g.id))); return Object.entries(times).filter(([id, t]) => !here.has(id) && t.mins >= 10).map(([id, t]) => ({ id, mins: t.mins, last: t.last })).sort((a, b) => b.last - a.last); },
     async list(res, force) { await refresh(!!force); if (!DEMO && (prefs.xboxKey || prefs.xboxPass) && xbox && Date.now() - xbox.at > 6 * 36e5) { xbox.at = Date.now(); refreshXbox().catch(() => {}); }
       const rows = games.map((g) => row(g, res)), have = new Set(rows.map((r) => L.plain(r.name)));
       const console_ = xbox ? xbox.titles.filter((t) => !have.has(L.plain(t.name))).sort((a, b) => b.last - a.last).slice(0, 60) : [];

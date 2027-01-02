@@ -603,6 +603,11 @@ on('power-forget', () => care.power.forget());
 on('boost-get', () => care.boost.get());
 on('boost-set', (yes) => care.boost.set(!!yes));
 on('xbox-start', () => lib.signIn());
+// Connecting launchers, playing from the cloud, and putting a Steam game back on this PC.
+let lnk = null; const links = () => (lnk ||= require('./links')({ lib, homes: () => homes.view(), open: (u) => shell.openExternal(u), run: (id) => updates.getApp(id), get, load, save, send, DEMO, admin: () => !!(rig && rig.admin), plain: require('./lib/library').plain, fine: (id, n) => ['ok', 'unrated'].includes(ages.see(ages.known(id), n)) }));
+on('links', (force) => links().view(!!force)); on('link-get', (s) => links().fetchApp(String(s))); on('link-open', (s) => links().start(String(s)));
+on('cloud-list', () => links().cloudList()); on('cloud-play', (w, id) => links().cloud(w, id)); on('away', () => links().away()); on('away-install', (id) => links().install(id));
+on('xbox-page', (c) => { c = String(c); if (!/^[A-Z0-9]{6,12}$/i.test(c)) throw new Error('That code does not look right.'); return DEMO ? true : shell.openExternal('https://www.microsoft.com/link?otc=' + c); });
 on('xbox-cancel', () => lib.signCancel());
 
 // ---- Friends ----

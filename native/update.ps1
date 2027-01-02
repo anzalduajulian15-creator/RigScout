@@ -1,6 +1,6 @@
 # Updates for Windows, drivers and apps. Everything comes from Microsoft: Windows Update for Windows and drivers, and winget for apps.
 # RigWingman downloads no driver itself, and installs only what the user ticked. Exit codes: 10 done, 11 some failed, 12 done and needs a restart, 13 no internet, 20 did not work.
-param([Parameter(Mandatory = $true)][ValidateSet('list', 'install', 'apps', 'app', 'media')][string]$Action, [string]$Data, [string]$Out)
+param([Parameter(Mandatory = $true)][ValidateSet('list', 'install', 'apps', 'app', 'getapp', 'media')][string]$Action, [string]$Data, [string]$Out)
 $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $req = $null; if ($Data) { $req = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Data)) | ConvertFrom-Json }
@@ -38,6 +38,11 @@ switch ($Action) {
     # The id was read from winget's own list and is checked again here.
     if ([string]$req.id -notmatch '^[A-Za-z0-9][\w.+-]{1,120}$') { exit 20 }; $w = Winget; if (-not $w) { exit 20 }
     & $w upgrade --id ([string]$req.id) --exact --source winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements *> $null; if ($LASTEXITCODE -eq 0) { exit 10 }; if ($LASTEXITCODE -eq -1978335189) { exit 10 }; exit 20
+  }
+  'getapp' {
+    # Gets one of the game launchers RigWingman knows. The list is fixed here, so no other program can be asked for.
+    $ok = 'Valve.Steam', 'EpicGames.EpicGamesLauncher', 'GOG.Galaxy', 'ElectronicArts.EADesktop', 'Ubisoft.Connect'; $want = @($ok | Where-Object { $_ -ceq [string]$req.id })[0]; if (-not $want) { exit 20 }; $w = Winget; if (-not $w) { exit 21 }
+    & $w install --id $want --exact --source winget --disable-interactivity --accept-package-agreements --accept-source-agreements *> $null; if ($LASTEXITCODE -in 0, -1978335189, -1978335135) { exit 10 }; exit 20
   }
   'media' {
     # Every camera and microphone, also ones that are unplugged or switched off, with the driver each one uses.
