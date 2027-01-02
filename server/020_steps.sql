@@ -1,0 +1,2 @@
+-- Fifteen more achievements for every game (10.0). Safe to run twice.
+insert into public.game_steps (id, xp, tier) values ('m1',5,'bronze'),('m5',50,'gold'),('o10',10,'bronze'),('o50',30,'silver'),('o200',80,'gold'),('k3',15,'bronze'),('k7',40,'silver'),('w1',5,'bronze'),('w8',25,'silver'),('w25',60,'gold'),('n1',10,'bronze'),('e1',10,'bronze'),('c1',30,'silver'),('f60',25,'silver'),('f120',60,'gold') on conflict (id) do update set xp = excluded.xp, tier = excluded.tier;

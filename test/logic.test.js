@@ -195,7 +195,7 @@ t('every game has achievements', async () => {
   const J = require('../src/journey')({ prefs, savePrefs() {}, load: (n, d) => files[n] || d, save: (n, v) => { files[n] = v; }, send: (c, v) => seen.push(v), notify() {}, get: async () => { throw new Error('offline'); }, facts: () => ({ games, steamGames: [], stats: {} }), DEMO: false, claim: async (...x) => claimed.push(x), talk: () => ({ friends: 0 }), quiet: () => false });
   J.check(); a.ok(files['sets.json']['n-a-brand-new-game'].h500 && files['sets.json'].s999999.p100 && !files['sets.json'].s999999.h5); a.ok(prefs.earned['all.games.1'] && prefs.earned['all.perfect.1'] && prefs.earned['all.deep.1']); a.equal(J.check().length, 0, 'nothing is given twice'); a.equal(seen.length, 1);
   const v = J.view({ supporter: false }); a.equal(v.xp, AW.list.filter((x) => prefs.earned[x.id]).reduce((n, x) => n + x.xp, 0) + v.best.reduce((n, x) => n + x.xp, 0)); a.ok(v.avatars.filter((x) => x.supporter).every((x) => !x.open)); a.ok(J.view({ supporter: true }).avatars.filter((x) => x.supporter).every((x) => x.open)); a.equal(J.mayUse('EMOTES', 'royal', false), false); a.equal(J.mayUse('EMOTES', 'gg', false), true); a.equal(J.mayUse('EMOTES', 'nope', true), false);
-  const s = await J.set('n-elden-ring', '<b>'); a.deepEqual([s.name, s.steps.length, s.mine], ['Elden Ring', 22, false]); await a.rejects(J.set('../x')); a.ok((await J.find('elden')).some((x) => x.name === 'Elden Ring')); a.equal((await J.describe(['g.n-made-up-rude-name.h1'], false))[0].game, 'A game', 'a stranger cannot make their own text appear');
+  const s = await J.set('n-elden-ring', '<b>'); a.deepEqual([s.name, s.steps.length, s.mine], ['Elden Ring', GS.STEPS.length, false]); await a.rejects(J.set('../x')); a.ok((await J.find('elden')).some((x) => x.name === 'Elden Ring')); a.equal((await J.describe(['g.n-made-up-rude-name.h1'], false))[0].game, 'A game', 'a stranger cannot make their own text appear');
 });
 t('Discord linking', async () => {
   const mk = require('../src/discord'), http = require('http'); let url = null; const asked = [], D = mk({ open: (u) => { url = new URL(u); }, cfg: async () => ({ client: '123456789012345678' }), playing: () => null, enabled: () => false, fetch: async (u, o) => { asked.push([u, new URLSearchParams(o.body)]); return { ok: true, json: async () => ({ access_token: 'pass' }) }; } });
@@ -452,17 +452,32 @@ const FX3 = require('../src/lib/fixer');
 
 // ---- 9.0 ----
 const Q9 = require('../src/lib/quests'), P9 = require('../src/prizes'), U9 = require('../src/updates'), F9 = require('../src/lib/fits'), L9 = require('../src/lib/learn'), PIP = require('../src/lib/pip'), D9 = require('../src/lib/demo'), { MAKER: _m, ...K9 } = require('../src/lib/padkinds');
-ft('100 games and more have twelve trophies with names of their own', () => {
-  fa.ok(Q9.LIST.length >= 100); fa.equal(new Set(Q9.LIST.map((g) => g.slug)).size, Q9.LIST.length);
-  for (const g of Q9.LIST) { fa.equal(g.names.length, 12, g.title); fa.equal(new Set(g.names).size, 12, g.title); for (const n of g.names) fa.ok(n.trim() === n && n.length > 2 && n.length < 34 && !/[<>|]/.test(n), `${g.title}: ${n}`); }
-  fa.equal(Q9.find('Cyberpunk 2077: Ultimate Edition').title, 'Cyberpunk 2077'); fa.equal(Q9.find('My Homework'), null); fa.deepEqual(Q9.reached({ hours: 2, days: 1, longest: 1 }), ['q1', 'q2', 'q4']); fa.equal(Q9.reached({ hours: 999, days: 99, longest: 9, late: 1 }).length, 12);
+ft('more than 200 games have thirty trophies each', () => {
+  fa.ok(Q9.LIST.length >= 220); fa.equal(Q9.STEPS.length, 30); fa.ok(Q9.LIST.every((g) => g.kind)); fa.equal(new Set(Q9.LIST.map((g) => g.slug)).size, Q9.LIST.length);
+  for (const g of Q9.LIST) { fa.equal(g.names.length, 30, g.title); fa.equal(new Set(g.names).size, 30, g.title); for (const n of g.names) fa.ok(n.trim() === n && n.length > 2 && n.length < 34 && !/[<>|]/.test(n), `${g.title}: ${n}`); }
+  fa.equal(Q9.find('Cyberpunk 2077: Ultimate Edition').title, 'Cyberpunk 2077'); fa.equal(Q9.find('My Homework'), null); fa.deepEqual(Q9.reached({ hours: 2, days: 1, longest: 1 }), ['q1', 'q2', 'q4']); fa.equal(Q9.reached({ hours: 999, days: 999, longest: 9, late: 1, plays: 100, weekend: 6, early: 1, streak: 7, back: 1, fps: 120 }).length, 30);
+  // Nobody loses a trophy: the first twelve ask for what they always did, and keep their names.
+  fa.deepEqual(Q9.STEPS.slice(0, 12).map((s) => [s.id, s.coins, s.stat, s.need]).flat().join(), 'q1,10,hours,0.5,q2,15,hours,2,q3,20,days,2,q4,25,longest,1,q5,30,hours,7,q6,45,longest,2,q7,60,days,7,q8,60,late,1,q9,75,hours,30,q10,120,hours,75,q11,160,days,40,q12,400,hours,200'); fa.equal(Q9.find('Counter-Strike 2').names[11], 'Ace of Aces');
+  const shown = Q9.view(Q9.LIST[0], {}, {}), rank = { bronze: 0, silver: 1, gold: 2, platinum: 3 }; fa.equal(shown.length, 30); fa.ok(shown.every((x, i, l) => !i || rank[x.tier] >= rank[l[i - 1].tier]));
+});
+ft('habits are counted from real sessions only', () => {
+  const { habits, keep } = require('../src/lib/habits'), at = (m, d, h) => +new Date(2026, m, d, h), p = (t, mins, fps) => ({ id: 'steam:1', at: t, mins, fps });
+  const h = habits([p(at(4, 1, 20), 60, 58), p(at(4, 2, 6), 40, 131), p(at(4, 3, 23), 120, null), p(at(4, 3, 12), 2, 300), p(at(6, 9, 20), 30, 80), { id: 'x', at: NaN, mins: 90 }])['steam:1'];
+  fa.deepEqual(h, { plays: 4, weekend: 2, early: 1, late: 1, streak: 3, back: 1, fps: 131 }); fa.deepEqual(habits(null), {}); fa.deepEqual(keep({ streak: 9, fps: 60 }, { streak: 3, fps: 90 }), { streak: 9, fps: 90 });
+  // Days in a row also count across the night the clocks change.
+  fa.equal(habits([p(+new Date(2026, 2, 7, 12), 30), p(+new Date(2026, 2, 8, 12), 30), p(+new Date(2026, 2, 9, 12), 30)])['steam:1'].streak, 3);
+});
+ft('a game\u2019s own achievements are read safely', () => {
+  const S9 = require('../src/lib/steamown'), pic = 'https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/620/' + 'a'.repeat(40) + '.jpg', one = (got, n, more = '') => `<achievement closed="${got}"><iconClosed><![CDATA[${pic}]]></iconClosed><iconOpen><![CDATA[https://evil.example/x.jpg]]></iconOpen><name><![CDATA[${n}]]></name><apiname><![CDATA[${n}]]></apiname><description><![CDATA[Do <b>it</b>]]></description>${more}</achievement>`;
+  const l = S9.read(one(0, 'B') + one(1, 'A', '<unlockTimestamp>1700000000</unlockTimestamp>') + one(0, 'C')); fa.equal(l.length, 3); fa.ok(l.every((x) => x.icon.startsWith('https://cdn.cloudflare.steamstatic.com/'))); fa.equal(l[1].at, 1700000000000);
+  fa.deepEqual(S9.sort(l, [{ name: 'B', percent: '3.1' }, { name: 'C', percent: 40 }]).map((x) => [x.name, x.world]), [['A', null], ['C', 40], ['B', 3.1]]); fa.deepEqual(S9.read('<response><error>private</error></response>'), []); const t0 = Date.now(); S9.read('<achievement closed="1"><name>'.repeat(2e5)); fa.ok(Date.now() - t0 < 1500); fa.equal(S9.icon('javascript:alert(1)'), null);
 });
 ft('coins are earned, spent once, and never given away', () => {
   fa.equal(P9.worth('bronze', null), 5); fa.equal(P9.worth('gold', 3), 80); fa.equal(P9.worth('platinum', .5), 360); const a1 = P9.goalsFor('2027-01'); fa.deepEqual(a1, P9.goalsFor('2027-01')); fa.equal(new Set(a1.map((g) => g.stat)).size, 3);
   for (let y = 2026; y < 2032; y++) for (let m = 1; m < 13; m++) fa.equal(P9.goalsFor(`${y}-${String(m).padStart(2, '0')}`).length, 3);
   const files = {}, prefs = {}, mk9 = (games, plays) => P9({ prefs, savePrefs() {}, load: (n, d) => files[n] || d, save: (n, v) => { files[n] = v; }, journey: { sets: () => ({}) }, facts: () => ({ games }), plays: () => plays, rarity: () => null, send() {}, notify() {}, quiet: () => true, DEMO: false });
   const none = mk9([], []); fa.equal(none.check().length, 0); const first = none.view(); fa.equal(first.coins, 0); const dear = first.prizes[0]; fa.throws(() => none.buy(dear.id), /more coins/); fa.throws(() => none.buy('__proto__')); fa.throws(() => none.buy('nope'));
-  const rich = mk9([{ id: 'steam:1', name: 'Counter-Strike 2', hours: 900, days: 90, longest: 9, late: 3 }], []); fa.equal(rich.check().length, 12); fa.equal(rich.check().length, 0, 'a trophy pays once'); const v = rich.view(), total = Q9.STEPS.reduce((n, s) => n + s.coins, 0); fa.equal(v.coins, total);
+  const rich = mk9([{ id: 'steam:1', name: 'Counter-Strike 2', hours: 900, days: 90, longest: 9, late: 3 }], []); fa.equal(rich.check().length, 18); fa.equal(rich.check().length, 0, 'a trophy pays once'); const v = rich.view(), total = Q9.STEPS.filter((s) => ['hours', 'longest', 'late'].includes(s.stat) || (s.stat === 'days' && s.need <= 90)).reduce((n, s) => n + s.coins, 0); fa.equal(v.coins, total);
   const cheap = [...v.prizes].sort((x, y) => x.coins - y.coins)[0]; fa.equal(rich.buy(cheap.id).coins, total - cheap.coins); fa.throws(() => rich.buy(cheap.id), /already/); fa.ok(rich.owns(cheap.id));
 });
 ft('only parts that fit are shown, and a cheaper set is never hidden behind a worse one', () => {

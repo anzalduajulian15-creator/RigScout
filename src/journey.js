@@ -1,6 +1,6 @@
 // Works out which achievements you have earned, using what is on this PC and Steam's live numbers for how rare each one is.
 // Every game gets a set of its own (lib/gameset.js), so there is always something to earn, even in a game that came out today.
-const W = require('./data/awards'), G = require('./lib/gameset'), TITLES = require('./data/titles'), BYSLUG = new Map(TITLES.map((t) => [G.slug(t), t]));
+const W = require('./data/awards'), G = require('./lib/gameset'), SO = require('./lib/steamown'), TITLES = require('./data/titles'), BYSLUG = new Map(TITLES.map((t) => [G.slug(t), t]));
 module.exports = function makeJourney({ prefs, savePrefs, load, save, send, notify, get, facts, DEMO, claim, talk, quiet, owns = () => false }) {
   const demo = DEMO ? require('./lib/demo') : null; let rare = DEMO ? demo.rare : load('rare.json', {}), sets = DEMO ? demo.sets : load('sets.json', {}), names = DEMO ? {} : load('names.json', {}), busy = false;
   const earned = () => (DEMO ? demo.earned : (prefs.earned ||= {})), picture = (appid) => (appid && !DEMO ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg` : null);
@@ -39,7 +39,12 @@ module.exports = function makeJourney({ prefs, savePrefs, load, save, send, noti
     if (!G.KEY.test(key)) throw new Error('Unknown game'); let g = list().find((x) => x.key === key), mine = !!g; if (!g) g = { key, appid: key[0] === 's' ? key.slice(1) : null, name: '', hours: 0, days: 0, longest: 0 };
     if (g.appid && !g.name) { await learn([g.appid]); g.name = names[g.appid] || ''; } g.name = g.name || BYSLUG.get(key.slice(2)) || String(name || '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 90) || 'This game';
     if (g.appid && !DEMO && (!rare[g.appid] || rare[g.appid].p10 === undefined)) { try { const l = await percent(g.appid); rare[g.appid] = { at: 0, got: 0, ...(rate(l, 0, null) || {}) }; } catch { /* shown without rarity */ } }
-    const steps = G.STEPS.map((s) => ({ ...full(g, s), counts: mine ? countable(g, s) : true })); return { key, name: g.name, mine, picture: picture(g.appid), hours: Math.round((g.hours || 0) * 10) / 10, pct: g.pct ?? null, steps };
+    const steps = G.STEPS.map((s) => ({ ...full(g, s), counts: mine ? countable(g, s) : true })); return { key, name: g.name, mine, picture: picture(g.appid), hours: Math.round((g.hours || 0) * 10) / 10, pct: g.pct ?? null, steps, own: await own(g).catch(() => null) };
+  }
+  // The game's own achievements. Steam only shares them when your game details are public, and then only for games you have.
+  async function own(g) {
+    if (DEMO) return demo.own[g.key] || null; const id = facts().steamId; if (!g.appid || !id || g.pct == null) return null;
+    const list = SO.read(await get(`https://steamcommunity.com/profiles/${id}/stats/${+g.appid}/?xml=1`, 'text')); return list.length ? { list: SO.sort(list, await percent(g.appid).catch(() => [])) } : { list: [], shut: true };
   }
   // Games to look up: yours first, then the well-known list, then anything Steam sells.
   async function find(q) {

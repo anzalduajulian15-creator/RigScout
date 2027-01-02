@@ -21,7 +21,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Clips | Recordings that Windows, NVIDIA and AMD saved, in one place to watch, copy or delete |
 | Friends | Steam and Xbox friends in one list: who is online, what they are playing and on what |
 | News | Headlines for each platform, opened on the site that wrote them |
-| Achievements | A set of 22 for every game you play, on any store, plus 198 more. Live rarity from Steam, 500 levels, and more than 200 avatars to collect |
+| Achievements | A set of 37 for every game you play, on any store, plus 198 more. Live rarity from Steam, 500 levels, and more than 200 avatars to collect |
 | Discord | Link your account, talk to friends there with one press, and show what you play |
 | Community | Optional: a profile, a chat keyboard you set up yourself, 40 emotes, channels, a leaderboard, and private messages only the two of you can read. You must be 13 or older |
 | Security | Virus scans using the Microsoft Defender engine built into Windows, a check of your protection, a look at programs that start by themselves, and a list of every address RigWingman contacted |
@@ -37,7 +37,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | What fits | Every graphics card, processor, memory kit, drive and power supply that works with your PC, sorted by price, speed or value, plus every pair worth buying and a before-and-after picture |
 | Updates | RigWingman, Windows, drivers and your programs in one place, and a check of every camera and microphone |
 | Game saves | Copies of the saves of 48 games in a folder or cloud drive you choose |
-| Trophies and prizes | 12 trophies for each of 104 games, coins, a prize shop and monthly goals. Coins cannot be bought |
+| Trophies and prizes | 30 trophies for each of 221 games, coins, a prize shop and monthly goals. Coins cannot be bought |
 | My platforms | A page of your own for Steam, Xbox, PlayStation, Nintendo and more |
 | Learn | 18 lessons in Python, a guide to Linux with a practice terminal, and what Tor and a VPN really do |
 | Planner | Try any graphics card, processor or memory size and see what changes before you pay |

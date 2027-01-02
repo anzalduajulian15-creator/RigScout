@@ -91,3 +91,5 @@ body.wingup #mate:not(:has(.matetip, .matecall)) { visibility: hidden; }
 .gatewhat { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 5px; font-size: 17px; }
 
 .hcover { position: relative; } .hcover img { position: absolute; inset: 0; }
+
+.ownpic { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 8px; overflow: hidden; background: var(--lift); } .ownpic img { width: 100%; height: 100%; object-fit: cover; } .aw.fromgame:not(.got) .ownpic { opacity: .55; filter: grayscale(.6); }

@@ -16,6 +16,8 @@ module.exports = function makePrizes({ prefs, savePrefs, load, save, journey, fa
   const skip = () => (heat() || plays().some((p) => p.gpuTemp != null) ? null : 'cool'); // a PC that shares no temperatures cannot win a goal about them
   const st = () => (prefs.prizes ||= { bought: {}, goals: {} }); let quests = DEMO ? require('./lib/demo').quests : load('quests.json', {});
   const nameOf = (g) => g.name || '', games = () => facts().games.filter((g) => nameOf(g));
+  // The sample PC follows the same rules as a real one, so nothing it has reached is shown as still open.
+  let sampled = false; const sample = () => { if (!DEMO || sampled) return; sampled = true; const now = Date.now(); for (const g of games()) { const q = Q.find(g.name); if (q) { const s = (quests[q.slug] = { ...quests[q.slug] }); Q.reached(g).forEach((id, i) => { s[id] ||= now - (i + 2) * 864e5; }); } } };
   // Trophies with names of their own.
   function check() {
     if (DEMO) return []; const now = Date.now(), news = [];
@@ -25,7 +27,7 @@ module.exports = function makePrizes({ prefs, savePrefs, load, save, journey, fa
     return news;
   }
   function earned() {
-    let n = 0; const e = DEMO ? require('./lib/demo').earned : prefs.earned || {}; for (const a of W.list) if (e[a.id]) n += worth(a.tier);
+    sample(); let n = 0; const e = DEMO ? require('./lib/demo').earned : prefs.earned || {}; for (const a of W.list) if (e[a.id]) n += worth(a.tier);
     for (const [key, s] of Object.entries(journey.sets())) { const r = rarity(key); for (const id of Object.keys(s)) { const x = G.BY.get(id); if (x) n += worth(x.tier, G.world(r, x)); } }
     for (const s of Object.values(quests)) for (const id of Object.keys(s)) n += Q.STEP.has(id) ? Q.STEP.get(id).coins : 0; for (const g of Object.values(st().goals)) n += Math.min(200, +g.coins || 0); return n + gifts() + team().reduce((m, x) => m + x.coins, 0);
   }
@@ -55,8 +57,8 @@ module.exports = function makePrizes({ prefs, savePrefs, load, save, journey, fa
       return { coins: left, earned: all, prizes: W.PRIZES.map((p) => ({ ...p, own: owns(p.id), can: left >= p.coins })), pay: PAY, goals: goalsFor(m, skip()).map((g) => ({ ...g, have: Math.min(g.need, have[g.stat] || 0), done: !!st().goals[g.id] })), month: { scene: S.MONTH[now.getMonth()], name: S.SCENES[S.MONTH[now.getMonth()]], won: won('sc-' + S.MONTH[now.getMonth()]) }, daysLeft: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate(), games: Q.LIST.length, seasons: seasons(), care: SE.CARE.map(([id, text, pts]) => ({ id, text, pts, done: DEMO ? /saves|room|clean/.test(id) : !!care()[`${SE.weekOf()}.${id}`] })) };
     },
     buy(id) { const p = W.PRIZES.find((x) => x.id === String(id)); if (!p) throw new Error('That prize is gone.'); if (owns(p.id)) throw new Error('You already have it.'); if (earned() - spent() < p.coins) throw new Error('You need more coins. Play a game with RigWingman open to earn some.'); st().bought[p.id] = Date.now(); savePrefs(); return api.view(); },
-    // All 100 games, yours first.
-    quests() { const mine = new Map(games().map((g) => [Q.find(g.name), g]).filter(([q]) => q)); return Q.LIST.map((q) => { const s = quests[q.slug] || {}, l = Q.view(q, mine.get(q), s); return { slug: q.slug, title: q.title, mine: mine.has(q), done: l.filter((x) => x.at).length, of: l.length, list: l }; }).sort((a, b) => b.mine - a.mine || b.done - a.done || a.title.localeCompare(b.title)); },
+    // All games, yours first.
+    quests() { sample(); const mine = new Map(games().map((g) => [Q.find(g.name), g]).filter(([q]) => q)); return Q.LIST.map((q) => { const s = quests[q.slug] || {}, l = Q.view(q, mine.get(q), s); return { slug: q.slug, title: q.title, mine: mine.has(q), done: l.filter((x) => x.at).length, of: l.length, list: l }; }).sort((a, b) => b.mine - a.mine || b.done - a.done || a.title.localeCompare(b.title)); },
   };
   return api;
 };
