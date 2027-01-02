@@ -50,11 +50,17 @@ function order(s, q, deep) {
 }
 // Rare words count for more. "encoder" says more than "card".
 const stems = (t) => [...new Set(slug(t).split(' ').filter((w) => w.length > 1).map((w) => (w.length > 4 ? w.replace(/(ing|ers?|ed|es|s)$/, '') : w)))];
+// A few answers share words with everyday questions and are wrong without their own topic. "Start faster" is not about memory training unless memory is mentioned.
+const ONLY = [
+  [/^\?(xmp|memcontext|ocram|loadline|above4g|cstates|pboscalar)$/, /\b(rams?|memory|sticks?|xmp|expo|docp|ddr\d?|mhz|mt\/?s|bios|uefi|am5|pbo|scalar|llc|load.?line|c-?states?|4g|resizable|rebar|overclock\w*|volt\w*|training|timings?)\b/],
+  [/^\?mc[a-z0-9]+$/, /\b(minecraft|mine ?craft|mc|java|bedrock|realms?|forge|neoforge|fabric|optifine|sodium|shaders?|mojang|curseforge|modrinth|mod ?packs?|creepers?|servers?|mods?|worlds?)\b/],
+  [/^\?(meltedplug|burnsmell|swollen|smokefire|badcord|longcord|warmcord)$/, /\b(melt\w*|burn\w*|brown|smell\w*|smok\w*|fire|flame\w*|swell\w*|swollen|bulg\w*|puff\w*|hot|warm|scorch\w*|char(red)?|plugs?|connectors?|pins?|cables?|cords?|wires?|chargers?|outlets?|strips?|protectors?|extension|battery|batteries|power)\b/],
+]; const offTopic = (id, t) => ONLY.some(([a, b]) => a.test(id) && !b.test(t));
 // docs: [[id, text], ...]. Give it once, use it for every question.
 function wordsOf(docs) { const d = Object.fromEntries(docs.map(([id, t]) => [id, new Set(stems(t))])), n = {}; for (const s of Object.values(d)) for (const w of s) n[w] = (n[w] || 0) + 1; return { d, n, all: docs.length }; }
 function byWords(W, ranked, text) {
   const w = stems(text).map((x) => [x, W.n[x] ? Math.log(1 + W.all / W.n[x]) : 3]), sum = w.reduce((a, [, v]) => a + v, 0) || 1;
-  return ranked.map(([id, v]) => [id, W.d[id] ? v + .1 * w.reduce((a, [x, k]) => a + (W.d[id].has(x) ? k : 0), 0) / sum : v]).sort((a, b) => b[1] - a[1]);
+  const t = low(text); return ranked.map(([id, v]) => [id, offTopic(id, t) ? v - .15 : v]).map(([id, v]) => [id, W.d[id] ? v + .1 * w.reduce((a, [x, k]) => a + (W.d[id].has(x) ? k : 0), 0) / sum : v]).sort((a, b) => b[1] - a[1]);
 }
 module.exports = { order, stems, wordsOf, byWords, low, slug };
 

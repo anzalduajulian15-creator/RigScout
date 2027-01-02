@@ -8,6 +8,17 @@ permissions:
   contents: read
 # Outside actions are pinned to exact commits, so a hijacked version tag cannot change this build.
 jobs:
+  # The real lists of Steam, Modrinth and Thunderstore. It needs no Windows, so the answer is there after a minute.
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - name: Top games and mods from the real services
+        run: node test/live.js
   test:
     runs-on: windows-latest
     timeout-minutes: 80
@@ -36,8 +47,6 @@ jobs:
       - name: Gear, internet faults and offline mode
         shell: powershell
         run: ./test/gear.ps1
-      - name: Top games and mods from the real services
-        run: node test/live.js
       - name: Power modes with Windows approval
         run: node test/approve.js
       - name: Build installer

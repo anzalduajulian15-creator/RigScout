@@ -12,12 +12,14 @@ function brief(p) {
 }
 const link = (m) => `https://thunderstore.io/package/download/${m.id.replace('-', '/')}/${m.v}/`;
 // The list of a big game holds hundreds of megabytes of text. This reads it as it arrives and keeps one entry at a time in memory.
-function reader(each, most = 3e6) {
-  let depth = 0, inText = false, esc = false, from = -1, left = '', bad = 0;
-  return { push(text) {
-    const s = left + text; let i = left.length; for (; i < s.length; i++) { const c = s.charCodeAt(i); if (inText) { if (esc) esc = false; else if (c === 92) esc = true; else if (c === 34) inText = false; continue; } if (c === 34) inText = true; else if (c === 123) { if (depth++ === 0) from = i; } else if (c === 125) { if (--depth === 0 && from >= 0) { let o = null; try { o = JSON.parse(s.slice(from, i + 1)); } catch { bad++; } from = -1; if (o) each(o); } if (depth < 0) throw new Error('The list from Thunderstore could not be read.'); } }
-    left = from >= 0 ? s.slice(from) : ''; if (from >= 0) from = 0; if (left.length > most) throw new Error('The list from Thunderstore could not be read.');
-  }, end() { if (depth !== 0 || bad > 50) throw new Error('The list from Thunderstore stopped early. Try again.'); } };
+// An entry larger than the limit (a mod with thousands of old versions) is left out, and the list goes on.
+function reader(each, most = 16e6) {
+  let depth = 0, inText = false, esc = false, from = -1, parts = [], size = 0, bad = 0, fat = 0;
+  return { push(s) {
+    let start = from >= 0 ? 0 : -1; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (inText) { if (esc) esc = false; else if (c === 92) esc = true; else if (c === 34) inText = false; continue; }
+      if (c === 34) inText = true; else if (c === 123) { if (depth++ === 0) { from = start = i; parts = []; size = 0; } } else if (c === 125) { if (--depth < 0) throw new Error('The list from Thunderstore could not be read.'); if (depth === 0 && from >= 0) { const piece = s.slice(start, i + 1); let o = null; if (size + piece.length > most) fat++; else try { o = JSON.parse(parts.join('') + piece); } catch { bad++; } from = start = -1; parts = []; size = 0; if (o) each(o); } } }
+    if (from >= 0) { const piece = s.slice(start); size += piece.length; if (size <= most) parts.push(piece); else parts = []; }
+  }, end() { if (depth !== 0 || bad > 50) throw new Error('The list from Thunderstore stopped early. Try again.'); return { fat }; } };
 }
 // Results come in pages of 30, so a game with thousands of mods never puts more than 30 pictures on the screen.
 const PAGE = 30;

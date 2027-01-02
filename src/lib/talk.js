@@ -322,6 +322,12 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
     if (!pages.length) return { ...say(p('I looked at Microsoft and Wikipedia, and nothing there answers exactly this. What I told you before is still my best answer.')), looked: r.q, web: q }; if (r.text) past = [...past, [q.slice(0, 200), B.clip(r.text, 260)]].slice(-2);
     return { ...say(...(r.text ? r.text.split(/\n+/).filter(Boolean).map(p) : [p('Here is what I found.')]), { k: 'pages', pages }), looked: r.q, ai: !!r.text, q, web: q };
   }
-  return { reply, deep, look, title: (id) => { try { return id[0] === '!' && !ASK[id.slice(1)] ? null : name(id); } catch { return null; } }, hello: () => DO.hi(), clear() { now = {}; past = []; }, now: () => now };
+  // What a picture says is treated like a typed question. What he read comes first, so a mistake of the reader is easy to see.
+  async function see(s, answer) {
+    if (!s || !s.q) return { ...chips(say(p('I could not read any words in that picture.'), p('Take it straight from the front, without glare, and close enough that the text fills the picture. Or type what it says.'))), seen: true };
+    const r = await (answer || reply)(s.q), f = s.file && p(s.file.what ? `It names ${s.file.name}. That is ${s.file.what}.` : `It names ${s.file.name}, the driver that failed. Search for that name to find the program or part it belongs to.`);
+    return { ...r, seen: true, asked: s.q, parts: [{ k: 'seen', text: s.said, loose: s.exact === false || s.kind === 'text' }, ...r.parts.slice(0, 1), f, ...r.parts.slice(1)].filter(Boolean) };
+  }
+  return { reply, deep, look, see, title: (id) => { try { return id[0] === '!' && !ASK[id.slice(1)] ? null : name(id); } catch { return null; } }, hello: () => DO.hi(), clear() { now = {}; past = []; }, now: () => now };
 };
 Object.assign(module.exports, { phrases, things, KNOW, ASK, CARE, SECRET, EMPTY, vague });

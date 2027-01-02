@@ -92,4 +92,4 @@ const vid = (id) => { const s = String(id || ''); let m = /VID[_&]([0-9A-F]{4,6}
 function nameOf(id) { const x = vid(id); if (!x) return null; const d = parts(), pad = d.pads[x.v + x.p], v = d[x.bus][x.v]; if (!v) return pad ? { maker: null, name: pad } : null; return { maker: v[0], name: pad || v[1][x.p] || null }; }
 const problem = (n) => (n && DEV[n] ? { code: n, why: DEV[n][0], steps: DEV[n][1] } : n ? { code: n, why: nice(db().dev[n] || 'Problem ' + n), steps: ['Restart the PC. If it stays, install the driver again from the maker\u2019s site.'] } : null);
 const isPad = (id) => { const x = vid(id); return !!(x && x.bus === 'usb' && parts().pads[x.v + x.p]); };
-module.exports = { lookup, stopNamed, nameOf, problem, isPad, vid, count: () => Object.keys(db().stop).length + Object.keys(db().win).length };
+module.exports = { lookup, stopNamed, stops: () => Object.entries(db().stop).map(([n, s]) => [+n, s]), nameOf, problem, isPad, vid, count: () => Object.keys(db().stop).length + Object.keys(db().win).length };
