@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Drawing; $bad = @
 $dir = Join-Path $env:TEMP 'rw eyes [1]'; New-Item -ItemType Directory -Force $dir | Out-Null
 function Draw([string]$name, [int]$w, [int]$h, $back, $ink, $text, [double]$tilt = 0, [int]$shrink = 1, [int]$noise = 0) {
   $b = New-Object System.Drawing.Bitmap $w, $h; $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear([System.Drawing.Color]::FromArgb($back[0], $back[1], $back[2])); $g.TextRenderingHint = 'AntiAlias'; $g.TranslateTransform($w / 2, $h / 2); $g.RotateTransform($tilt); $g.TranslateTransform(-$w / 2, -$h / 2)
-  $br = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb($ink[0], $ink[1], $ink[2])); foreach ($t in $text) { $g.DrawString($t[0], (New-Object System.Drawing.Font 'Segoe UI', $t[1]), $br, $t[2], $t[3]) }; $g.Dispose()
+  $br = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb($ink[0], $ink[1], $ink[2])); foreach ($t in $text) { $g.DrawString($t[0], (New-Object System.Drawing.Font('Segoe UI', [single]$t[1])), $br, $t[2], $t[3]) }; $g.Dispose()
   if ($shrink -gt 1) { $s = New-Object System.Drawing.Bitmap $b, ([int]($w / $shrink)), ([int]($h / $shrink)); $b.Dispose(); $b = New-Object System.Drawing.Bitmap $s, $w, $h; $s.Dispose() }
   if ($noise) { $r = New-Object Random 7; for ($i = 0; $i -lt $noise; $i++) { $x = $r.Next($w); $y = $r.Next($h); $c = $b.GetPixel($x, $y); $k = $r.Next(-60, 60); $b.SetPixel($x, $y, [System.Drawing.Color]::FromArgb([Math]::Max(0, [Math]::Min(255, $c.R + $k)), [Math]::Max(0, [Math]::Min(255, $c.G + $k)), [Math]::Max(0, [Math]::Min(255, $c.B + $k)))) } }
   $f = Join-Path $dir "$name.png"; $b.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose(); $f
@@ -15,7 +15,7 @@ $list = @(
   @('win10 irql', 'stop code DRIVER_IRQL_NOT_LESS_OR_EQUAL|rt640x64.sys', (Draw 'irql' 1920 1080 $blue $white (Blue 'DRIVER_IRQL_NOT_LESS_OR_EQUAL' 'rt640x64.sys'))),
   @('win11 black', 'stop code CRITICAL_PROCESS_DIED|null', (Draw 'black' 1920 1080 $black $white @(@('Your device ran into a problem and needs to restart.', 26, 500, 440), @('40% complete', 22, 850, 520), @('Stop code: CRITICAL_PROCESS_DIED (0xEF)', 13, 720, 940)))),
   @('photo, tilted and soft', 'stop code MEMORY_MANAGEMENT|null', (Draw 'photo' 1600 900 $blue $white (Blue 'MEMORY_MANAGEMENT' '') 2 2 90000)),
-  @('photo, close', 'stop code WHEA_UNCORRECTABLE_ERROR|null', (Draw 'close' 1400 500 $blue $white @(@('Stop code: WHEA_UNCORRECTABLE_ERROR', 30, 60, 200)) -2 2 60000)),
+  @('photo, close', 'stop code WHEA_UNCORRECTABLE_ERROR|null', (Draw 'close' 1400 500 $blue $white (, @('Stop code: WHEA_UNCORRECTABLE_ERROR', 30, 60, 200)) -2 2 60000)),
   @('update error', 'error 0x800f0922|null', (Draw 'update' 900 300 $white $black @(@('There were problems installing some updates, but we''ll try again later.', 12, 30, 60), @('Error code: (0x800f0922)', 12, 30, 95), @('Retry', 11, 760, 220)))),
   @('missing dll', 'VCRUNTIME140.dll was not found|null', (Draw 'dll' 700 260 $white $black @(@('Game.exe - System Error', 10, 12, 8), @('The code execution cannot proceed because VCRUNTIME140.dll was not', 10, 70, 70), @('found. Reinstalling the program may fix this problem.', 10, 70, 92), @('OK', 10, 600, 200))))
 )
