@@ -10,7 +10,7 @@
 - **See your PC from anywhere.** Put it on your own profile and sign in at rigwingman.com to see if it is on, how warm it is, your games and what is downloading. From your phone you can lock it, put it to sleep, copy your game saves to your folder or start a virus scan. Off until you switch it on, and only you can see it.
 - **Steam, Xbox, PlayStation and the others as full pages,** with your games, friends and achievements. The first start walks you through linking each one.
 - **Install Steam games from the app,** and a page for cloud gaming.
-- **Mods for ten co-op games** from Thunderstore, such as Lethal Company and Valheim. Every file is opened, checked and scanned first.
+- **Mods for ten co-op games** from Thunderstore, such as Lethal Company and Valheim. Every file is opened and checked first, and scanned by Microsoft Defender. If another antivirus is in charge, RigWingman tells you that it was not scanned.
 - **PC builder:** every part is checked against the others while you pick, one press swaps what does not fit, and each part says how to handle it.
 - **Trophies for 221 games,** 30 each. Every other game has 37 achievements. Seasons bring free gifts.
 - **A week with friends:** one goal you reach together. And your year in games as a picture.

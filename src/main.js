@@ -38,6 +38,8 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'rigart', privileges: { standard
 
 // Redrawing only part of a picture tile lost pieces of the menu on a laptop with Intel graphics, so a tile is always drawn whole.
 app.commandLine.appendSwitch('disable-partial-raster');
+// Programs are never looked for in the current folder, neither by RigWingman nor by anything it starts.
+process.env.NoDefaultCurrentDirectoryInExePath = '1';
 
 // A debugging port would let any other program drive this window, so an installed copy refuses to open with one.
 const debugged = app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk'].some((x) => app.commandLine.hasSwitch(x));

@@ -6,7 +6,7 @@ const OURS = /^((BepInEx|doorstop_libs|dotnet|unstripped_corlib|corlibs)\/|(winh
 const DAY = 864e5, EACH = 3e8, ALL = 1.5e9, BOOK = 'rigwingman-mods.json';
 module.exports = function makeThunder({ stream, grab, load, save, trash, openPath, games, playing, scanFile, temp, DEMO, demo }) {
   // The list of a big game is kept on the drive. In memory it stays for two minutes after the last search, then it is let go.
-  let lists = new Map(), busy = null, letGo = null; const drop = () => { clearTimeout(letGo); lists = new Map(); require('./lib/tidy').soon(); }, hold = (e) => { clearTimeout(letGo); letGo = setTimeout(drop, 2 * 6e4); if (letGo.unref) letGo.unref(); return e; }; const asked = new Map();
+  let lists = new Map(), busy = null, letGo = null, unseen = 0; const drop = () => { clearTimeout(letGo); lists = new Map(); require('./lib/tidy').soon(); }, hold = (e) => { clearTimeout(letGo); letGo = setTimeout(drop, 2 * 6e4); if (letGo.unref) letGo.unref(); return e; }; const asked = new Map();
   const game = async (id) => { const g = (await games()).map((x) => ({ ...x, t: T.gameOf(x.name) })).find((x) => x.t && x.t[0] === id && x.dir); if (!g) throw new Error('That game is not on this PC.'); return g; };
   // Only real folders inside the game are touched, never one that is a link to somewhere else.
   const inside = (root, rel) => { if (!Z.safe(rel)) throw new Error('This mod holds a file with a strange name, so nothing was added.'); const p = path.join(root, rel); if (!p.startsWith(root + path.sep)) throw new Error('This mod wants to leave the game\u2019s folder, so nothing was added.'); let at = root; for (const x of rel.split('/').slice(0, -1)) { at = path.join(at, x); let s; try { s = fs.lstatSync(at); } catch { break; } if (s.isSymbolicLink() || !s.isDirectory()) throw new Error('A folder in this game leads somewhere else, so RigWingman stopped.'); } try { if (fs.lstatSync(p).isSymbolicLink()) throw new Error('A file in this game leads somewhere else, so RigWingman stopped.'); } catch (e) { if (e.code !== 'ENOENT') throw e; } return p; };
@@ -33,7 +33,7 @@ module.exports = function makeThunder({ stream, grab, load, save, trash, openPat
     const buf = await grab(T.link(m), EACH), zip = Z.open(buf), map = T.places(m.id, zip.files.map((f) => f.name)), by = new Map(zip.files.map((f) => [f.name, f])); if (!map.length) throw new Error(`${m.name} holds nothing that RigWingman knows how to add.`);
     // First everything is unpacked and checked in a folder of its own. Only then does the game's folder change.
     const box = fs.mkdtempSync(path.join(temp(), 'rigmod-')); try {
-      const file = path.join(box, 'mod.zip'); fs.writeFileSync(file, buf); await scanFile(file); const todo = []; let n = 0;
+      const file = path.join(box, 'mod.zip'); fs.writeFileSync(file, buf); if (!(await scanFile(file))) unseen++; const todo = []; let n = 0;
       for (const [from, to] of map) { if (!OURS.test(to)) throw new Error('This mod wants to leave its folder, so nothing was added.'); const end = inside(g.dir, to); if (/^BepInEx\/config\//i.test(to) && has(end)) continue; const t = path.join(box, `f${n++}`); fs.writeFileSync(t, zip.read(by.get(from))); todo.push([t, end, to]); }
       const was = mods[m.id] ? mods[m.id].files : [], off = mods[m.id] && !mods[m.id].on, put = []; sweep(g.dir, was);
       for (const [t, end, to] of todo) { fs.mkdirSync(path.dirname(end), { recursive: true }); const o = off && /\.dll$/i.test(end) ? end + '.off' : end; fs.copyFileSync(t, o); put.push(to); } return put;
@@ -48,10 +48,10 @@ module.exports = function makeThunder({ stream, grab, load, save, trash, openPat
     async ask(id, mod) { if (DEMO) return { adds: [{ name: 'Sample mod', size: 2e6 }], size: 2e6 }; const g = await game(id), e = await list(id), p = T.plan(byId(e.l), String(mod), book(g.dir)); return { adds: p.map((m) => ({ id: m.id, name: m.name, by: m.by, size: m.size })), size: p.reduce((n, m) => n + m.size, 0) }; },
     async add(id, mod, step = () => {}) {
       if (DEMO) throw new Error('This is a sample PC.'); if (busy) throw new Error('One moment, another mod is being added.'); if (!T.FULL.test(String(mod))) throw new Error('Search for the mod again.');
-      busy = id; try {
+      busy = id; unseen = 0; try {
         const g = await game(id), e = await list(id), mods = book(g.dir); free(g); const p = T.plan(byId(e.l), String(mod), mods); if (p.reduce((n, m) => n + m.size, 0) > ALL) throw new Error('This pack is bigger than 1.5 GB. Use Thunderstore\u2019s own mod manager for it.'); const added = [];
         for (const m of p) { step({ name: m.name, at: added.length + 1, of: p.length }); const files = await write(g, m, mods); mods[m.id] = { v: m.v, name: m.name, on: mods[m.id] ? mods[m.id].on : true, deps: m.deps, asked: m.id === mod || !!(mods[m.id] && mods[m.id].asked), files }; keep(g.dir, mods); added.push(m.name); }
-        if (mods[mod] && !mods[mod].asked) { mods[mod].asked = true; keep(g.dir, mods); } return { added, view: await view(id) };
+        if (mods[mod] && !mods[mod].asked) { mods[mod].asked = true; keep(g.dir, mods); } return { added, unseen, view: await view(id) };
       } finally { busy = null; step(null); }
     },
     // A mod that is off keeps its files. Its programs get another ending, so the game does not load them.
