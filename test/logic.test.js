@@ -480,6 +480,14 @@ ft('competition mode puts the driver down for a protected game and takes it up a
     on = false; fa.equal(await m.begin({ name: 'VALORANT' }), false); on = true; pawn = false; m = make(); fa.equal(await m.begin({ name: 'VALORANT' }), false, 'no driver, nothing to put down'); fa.equal(log.length, 4);
   } finally { cp.execFile = real; Object.defineProperty(process, 'platform', plat); delete require.cache[require.resolve('../src/rivals')]; }
 });
+ft('the window sleeps when nobody can see it and wakes where it was', async () => {
+  const MAKE9 = require('../src/rest'), wait9 = (n) => new Promise((ok) => setTimeout(ok, n)); let st, playing, kept, busy;
+  const mk = () => { st = { vis: true, min: false, foc: true, hidden: false, loads: [], gone: false }; playing = false; busy = false; kept = { page: 'temps', log: [{ who: 'me', text: 'hi' }] }; const w = { isDestroyed: () => st.gone, isVisible: () => st.vis, isMinimized: () => st.min, isFocused: () => st.foc, loadURL: async (u) => { st.loads.push(u.slice(0, 9)); }, loadFile: async (f) => { st.loads.push(f); }, webContents: { navigationHistory: { clear() {} }, executeJavaScript: async (c) => (c === 'document.hidden' ? st.hidden : kept) } }; return MAKE9({ win: () => w, file: 'index.html', playing: () => playing, busy: () => busy, soon: 15, later: 60 }); };
+  let r = mk(); playing = true; st.foc = false; r.plan(); await wait9(30); fa.ok(!r.asleep(), 'a window on the second screen stays awake during a game'); st.hidden = true; await wait9(40); fa.ok(r.asleep(), 'behind the game it sleeps'); fa.deepEqual(st.loads, ['data:text']); fa.ok(r.wake()); fa.ok(!r.asleep()); fa.deepEqual(r.took(), { page: 'temps', log: kept.log }); fa.equal(r.took(), null, 'only once'); fa.equal(r.wake(), false);
+  r = mk(); st.min = true; st.foc = false; r.plan(); await wait9(25); fa.ok(!r.asleep(), 'without a game it waits longer'); await wait9(70); fa.ok(r.asleep());
+  r = mk(); st.min = true; st.foc = false; playing = true; kept = null; r.plan(); await wait9(60); fa.ok(!r.asleep(), 'an unsent message or an open question keeps it awake'); kept = { page: 1 }; await wait9(40); fa.ok(r.asleep(), 'and it tries again');
+  r = mk(); st.min = true; busy = true; playing = true; r.plan(); await wait9(40); fa.ok(!r.asleep()); st.gone = true; fa.equal(await r.sleep(), false); fa.equal(r.wake(), false);
+});
 ft('what the app costs is added up honestly', () => {
   const { sum } = require('../src/lib/cost'), r = sum({ totalGB: 16, rows: [{ kind: 'app', mb: 200.4, cpu: .25 }, { kind: 'app', mb: 100, cpu: .1 }, { kind: 'temps', mb: 60, cpu: 1 }, { kind: '<b>', mb: 'x', cpu: -5 }] });
   fa.equal(r.mb, 360); fa.equal(r.share, 2.2); fa.equal(r.cpu, 1.4); fa.deepEqual(r.list.map((x) => x.kind), ['app', 'temps']); fa.deepEqual(sum(null), { mb: 0, cpu: 0, share: null, list: [] });

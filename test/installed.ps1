@@ -44,12 +44,13 @@ Check ($b.said[1].a -match '(?i)\b(no|not|never)\b') 'it says no to opening a po
 Check (-not (Get-ChildItem "$env:LOCALAPPDATA\RigWingman\brain" -ErrorAction SilentlyContinue)) 'removing the brain frees the space'
 Check (-not (Get-Process RigWingman -ErrorAction SilentlyContinue)) 'nothing keeps running afterward'
 
-# What the app costs on a real Windows PC, one minute after it opened, measured the way its own page does it.
-$p = Start-Process -PassThru $exe; Start-Sleep 60
-$c = powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\native\cost.ps1') -Id $p.Id; $c; $cj = $c | ConvertFrom-Json
-$mb = [Math]::Round(($cj.rows | Measure-Object mb -Sum).Sum); $cpu = [Math]::Round(($cj.rows | Measure-Object cpu -Sum).Sum, 1); "COST $mb MB, $cpu% of the processor, in $(@($cj.rows).Count) parts"
-Check ($mb -gt 50 -and $mb -lt 1000) "the whole app stays below 1 GB of memory ($mb MB)"
-Stop-Process -Id $p.Id -Force; Start-Sleep 4; Check (-not (Get-Process PresentMon -ErrorAction SilentlyContinue)) 'its helpers end with it'
+# What the whole app keeps in memory on a real Windows PC, helpers included: after visiting every page, while a game runs, and just opened again.
+Remove-Item "$env:APPDATA\RigScout\self-test.json" -ErrorAction SilentlyContinue; $p = Start-Process -PassThru -Wait $exe -ArgumentList '--self-test', '--ram'
+$r = Get-Content -Raw -Encoding UTF8 "$env:APPDATA\RigScout\self-test.json" | ConvertFrom-Json
+foreach ($k in 'browsed', 'game', 'opened') { $x = $r.ram.$k; "COST $k $($x.mb) MB, $($x.cpu)% of the processor: " + (($x.list | ForEach-Object { "$($_.kind) $($_.mb)" }) -join ', ') }
+Check ($p.ExitCode -eq 0 -and $r.slept -and $r.woke) "the window sleeps during a game and wakes where it was (errors: $($r.errors -join '; '))"
+Check ($r.ram.game.mb -gt 20 -and $r.ram.game.mb -lt 350 -and $r.ram.game.mb -lt $r.ram.browsed.mb) "a game gets the memory back ($($r.ram.browsed.mb) MB to $($r.ram.game.mb) MB)"
+Start-Sleep 4; Check (-not (Get-Process PresentMon -ErrorAction SilentlyContinue)) 'its helpers end with it'
 
 # A debugging port would let another program drive the app.
 $p = Start-Process -PassThru $exe -ArgumentList '--remote-debugging-port=9555'; Start-Sleep 8

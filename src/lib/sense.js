@@ -24,4 +24,4 @@ async function find(text, laptop) {
   try { const m = load(); return choose(order(m, await M.embedSoft(m.model, text)), text, laptop); }
   catch { return FX.match(text, laptop); } // if the model cannot be read, the word matcher still works
 }
-module.exports = { near, open, order, rank, choose, find, go, ranked, places, phrases, stamp };
+module.exports = { rest: () => { clearTimeout(idle); mind = null; }, near, open, order, rank, choose, find, go, ranked, places, phrases, stamp };
