@@ -73,7 +73,13 @@ function stop(n) { const s = db().stop[n]; if (!s) return null; const r = BLUE.f
 // A stop code written out in a sentence: "KERNEL_SECURITY_CHECK_FAILURE" or "kernel security check failure". Plain words only count when the sentence is about a blue screen.
 let names = null;
 function stopNamed(text, blue) {
-  names ||= Object.entries(db().stop).map(([n, s]) => [+n, s, ' ' + s.toLowerCase().replace(/_/g, ' ') + ' ']).sort((a, b) => b[1].length - a[1].length); const raw = String(text || '').slice(0, 400), up = raw.toUpperCase(), flat = ' ' + raw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  if (!names) {
+    names = Object.entries(db().stop).map(([n, s]) => [+n, s, ' ' + s.toLowerCase().replace(/_/g, ' ') + ' ']);
+    // People leave the last word off: "video memory management" for VIDEO_MEMORY_MANAGEMENT_INTERNAL. It counts if three words are left and they mean one code only.
+    const cut = names.map(([n, s, w]) => [n, s, w.replace(/ (internal|error|failure|fault|exception|violation) $/, ' ')]).filter((x, i) => x[2] !== names[i][2] && x[2].trim().split(' ').length > 2), many = new Map(); for (const x of cut) many.set(x[2], (many.get(x[2]) || 0) + 1);
+    names = [...names, ...cut.filter((x) => many.get(x[2]) === 1 && !names.some((y) => y[2] === x[2]))].sort((a, b) => b[2].length - a[2].length);
+  }
+  const raw = String(text || '').slice(0, 400), up = raw.toUpperCase(), flat = ' ' + raw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
   const x = names.find(([, s, w]) => (s.includes('_') && new RegExp('(^|[^A-Z0-9_])' + s + '($|[^A-Z0-9_])').test(up)) || (blue && w.trim().includes(' ') && flat.includes(w))); return x ? stop(x[0]) : null;
 }
 // Understands "0x80070005", "80070005", "-2147024891", "error 5", "code 43", "0x9F", "DRIVER_POWER_STATE_FAILURE".

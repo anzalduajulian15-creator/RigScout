@@ -1000,3 +1000,11 @@ t('no Windows program is ever started by its bare name', () => {
   for (const [f, s] of l) q.ok(!/\b(execFile|execFileSync|spawn|spawnSync|exec|execSync|run|start)\(\s*['"`][\w .-]+\.(exe|cmd|bat|com)['"`]/i.test(s), path2.basename(f)); q.ok(l.length > 40);
   const seen = []; return require('../src/mypc')({ line: { id: () => 'u', rpc: async (n) => (n === 'pc_take' ? [{ id: 1, what: 'lock' }, { id: 2, what: 'format' }] : null) }, prefs: { mypc: { on: true, control: true, id: 'x' } }, savePrefs() {}, look: async () => ({}), call: async () => ({}), run: async (f, a) => { seen.push([f, a]); } }).beat(true).then(() => { q.equal(seen.length, 1); q.match(seen[0][0], /^[A-Z]:\\.*\\System32\\rundll32\.exe$/i); });
 });
+
+t('everyday Windows questions, and names of blue screens with the last word left off', async () => {
+  const q = require('node:assert'), Ask = require('../src/lib/talk'), An = require('../src/lib/analyze'), De = require('../src/lib/demo'), CO = require('../src/lib/codes'), t9 = Ask({ pc: () => An.describe(structuredClone(De.scan)), live: () => null, games: () => [] }), say = async (x) => { t9.clear(); return JSON.stringify((await t9.reply(x)).parts); };
+  for (const [x, re] of [['how can i switch off all those windows sounds', /No Sounds/], ['my old printer is still listed, how do i get rid of it', /press Remove/], ['the printer says offline but it is switched on', /fixed address/], ['i want to change where the sound comes out, speakers or headphones', /Windows, Ctrl and V/], ['frames are great for five minutes and then they drop', /heat or power/], ['what fps should i get with a 3060', /1440p/]]) q.match(await say(x), re, x);
+  q.equal(CO.stopNamed('I keep getting video memory management blue screens', true).id, 'VIDEO_MEMORY_MANAGEMENT_INTERNAL'); q.equal(CO.stopNamed('memory management blue screen', true).id, 'MEMORY_MANAGEMENT'); q.equal(CO.stopNamed('kernel security check failure', true).id, 'KERNEL_SECURITY_CHECK_FAILURE');
+  // Advice for a brand new PC, and about a program that hides, only when the question says so.
+  q.doesNotMatch(await say('my computer turns on but the monitor says no signal'), /Shipping can shake/); q.doesNotMatch(await say('Task Manager freezes and games will not launch after an update'), /hidden mining/);
+});
