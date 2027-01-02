@@ -302,7 +302,9 @@ const myGames = () => prefs.myGames || [];
 // ---- Calls from the window ----
 // Only this app's own page may call these. Anything else that ever got loaded is turned away.
 const HOME = pathToFileURL(path.join(__dirname, 'ui', 'index.html')).href;
-const acts9 = new Map(), on = (ch, fn) => { acts9.set(ch, fn); return ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFrame || e.senderFrame.url.split(/[?#]/)[0] !== HOME) return { error: 'Not allowed' }; try { return { ok: await fn(...a) }; } catch (e) { return { error: e.message }; } }); };
+// Every request from the page comes through here. Heavy ones may only run a few at a time, so nothing on a page can flood the PC with windows or searches.
+const ONCE = new Set(['restart-admin', 'guard-scan', 'guard-remove', 'updates-look', 'updates-install', 'updates-apps', 'updates-app', 'brain-get', 'tool-clean', 'link-get']), HEAVY = new Set(['share', 'card-share', 'rig-card', 'ask-say', 'ask-look', 'find-say', 'fixer-ask', 'brain', 'brain-get', 'guard-scan', 'updates-look', 'updates-install', 'updates-apps', 'updates-app', 'game-check', 'print', 'screen', 'door', 'cloud-play', 'open', 'tools', 'tool-close', 'crashes', 'fans', 'scan', 'clips']), going = new Map();
+const acts9 = new Map(), on = (ch, fn) => { acts9.set(ch, fn); return ipcMain.handle(ch, async (e, ...a) => { if (!e.senderFrame || e.senderFrame.url.split(/[?#]/)[0] !== HOME) return { error: 'Not allowed' }; const n = going.get(ch) || 0; if (n >= (ONCE.has(ch) ? 1 : HEAVY.has(ch) ? 4 : 40)) return { error: 'One moment, that is still running.' }; going.set(ch, n + 1); try { return { ok: await fn(...a) }; } catch (e) { return { error: e.message }; } finally { going.set(ch, going.get(ch) - 1); } }); };
 on('scan', async () => { rig = applyOverride(A.describe(await scan())); noteRig(); return { rig, settings: sh.settings(), version: app.getVersion(), overlay: sh.overlayOn(), watch: prefs.watch || [], live, sensorError, demo: DEMO, hasKey: !!prefs.bbKey, budget: prefs.budget ?? 700 }; });
 on('analyze', (res, budget) => {
   if (budget !== prefs.budget) { prefs.budget = +budget || 0; save('prefs.json', prefs); }
@@ -500,7 +502,7 @@ let reach = DEMO ? 'ok' : 'wait', joining = null;
 function joinIn() {
   return joining ||= (async () => { reach = 'wait'; try { await online(); reach = 'ok'; } catch { reach = 'no'; } talk.tell(); if (reach === 'ok') await talk.start(); })().catch(() => {}).finally(() => { joining = null; });
 }
-async function online() { if (!services) { if (DEMO) services = { url: 'https://ko-fi.com/juliananzaldua', xbox: null, talk: true, discord: { client: '1', server: '1', invite: 'https://discord.gg/rigscout' } }; else { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`); services = { url: supportLink(j.url), xbox: isId(j.xbox) ? j.xbox : null, talk: j.community === true, discord: j.discord && typeof j.discord === 'object' ? { client: /^\d{15,22}$/.test(j.discord.client) ? j.discord.client : null, server: /^\d{15,22}$/.test(j.discord.server) ? j.discord.server : null, invite: /^https:\/\/discord\.gg\/[A-Za-z0-9-]{2,30}$/.test(j.discord.invite) ? j.discord.invite : null } : null }; } } return services; }
+async function online() { if (!services) { if (DEMO) services = { url: 'https://ko-fi.com/juliananzaldua', xbox: null, talk: true, discord: { client: '1', server: '1', invite: 'https://discord.gg/umsQYypSBA' } }; else { const j = await get(`https://raw.githubusercontent.com/${REPO}/main/support.json`); services = { url: supportLink(j.url), xbox: isId(j.xbox) ? j.xbox : null, talk: j.community === true, discord: j.discord && typeof j.discord === 'object' ? { client: /^\d{15,22}$/.test(j.discord.client) ? j.discord.client : null, server: /^\d{15,22}$/.test(j.discord.server) ? j.discord.server : null, invite: /^https:\/\/discord\.gg\/[A-Za-z0-9-]{2,30}$/.test(j.discord.invite) ? j.discord.invite : null } : null }; } } return services; }
 // Microsoft does not allow a donation that comes with perks inside a Store app, so the Store version has no support link.
 on('support', async () => (process.windowsStore ? null : (await online()).url));
 
@@ -540,7 +542,7 @@ async function shoot(page, data) {
 const tidy = (t) => String(t || '').replace(/\((R|TM|C)\)|[®™]/gi, '').replace(/^NVIDIA |^AMD |^Intel |\d+th Gen Intel |\s+\d+-Core Processor|\s+CPU.*$| w\/.*$| with Radeon.*$/g, '').replace(/\s+/g, ' ').trim();
 on('share', async (res) => {
   const z = score(rig); if (!z) throw new Error('RigWingman needs to know your graphics card and processor first. Pick them in Settings.');
-  const r = resOf(res), all = GAMES.map((g) => A.gameVerdict(g.appid && steamCache[g.appid] ? steamCache[g.appid].game : g, rig, r).level), can = all.filter((x) => !['no', 'unknown'].includes(x)).length, n = Math.min(4, rig.ram.sticks.length || 2);
+  const r = resOf(res), all = GAMES.map((g) => A.gameVerdict(g.appid && steamCache[g.appid] ? steamCache[g.appid].game : g, rig, r).level), can = all.filter((x) => !['no', 'unknown', 'try'].includes(x)).length, n = Math.min(4, rig.ram.sticks.length || 2);
   const data = { points: z.points, tier: z.tier, sticks: { 1: [1], 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] }[n], fps: Object.entries(z.fps), games: `Runs ${can} of ${all.length} popular games at ${r}. Frame rates are estimates for demanding games.`, url: 'rigwingman.com', parts: [['#4fe0ff', tidy(rig.gpu.name)], ['#ff85b5', tidy(rig.cpu.name)], ['#b7a0ff', `${rig.ram.totalGB} GB ${rig.ram.kind || 'memory'}`]] };
   return shoot('share.html', data);
 });
