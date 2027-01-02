@@ -84,7 +84,7 @@ module.exports = function makeLibrary(x) {
       // A still from YouTube for a shared video, fetched here so the window itself never contacts YouTube.
       else if (kind === 'vid') { if (!/^[\w-]{11}$/.test(k) || DEMO) return none(); const r = await net.fetch(`https://i.ytimg.com/vi/${k}/mqdefault.jpg`, { credentials: 'omit', signal: AbortSignal.timeout(8000) }), n = Buffer.from(await r.arrayBuffer()); return r.ok && n.length < 2e5 && n[0] === 0xff && n[1] === 0xd8 ? new Response(n, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=86400' } }) : none(); }
       // Pictures from the stores, made small here. The window keeps every picture it has shown, so small ones keep a long evening of browsing light.
-      else if (kind === 'mod') { if (!/^[\w.-]{3,260}\.png$/.test(k) || DEMO) return none(); return await small(`https://gcdn.thunderstore.io/live/repository/icons/${k}`, 104); }
+      else if (kind === 'mod') { if (!/^[\w.-]{3,260}\.png$/.test(k) || DEMO) return none(); return await small(require('./lib/thunder').shelf() + k, 104); }
       else if (kind === 'small') return DEMO || !pictureFrom(k) ? none() : await small(k, wide);
       else { const g = byKey(k); if (!g) return none(); f = kind === 'bg' ? artFile(k) : NAMES[kind] && steamId(g) ? steamArt(steamId(g), kind) : null; }
       // Last resort: the picture that came with the game itself.
