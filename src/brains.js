@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), B 
 const MODELS = require('./data/brains');
 const BIG = 1024 ** 3, QUIET = 10 * 6e4;
 
-module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => {}, note = () => {}, space = async () => Infinity, memGB = 16, models = MODELS, patience = 45000, think = 180000, tries = 6, pause = 3000 }) => {
+module.exports = ({ rules, dir, fetch, fork, send = () => {}, prefs, savePrefs = () => {}, note = () => {}, space = async () => Infinity, memGB = 16, models = MODELS, patience = 45000, think = 180000, tries = 6, pause = 3000 }) => {
   const P = () => (prefs.brain ||= {}), fileOf = (m) => path.join(dir, m.file), partOf = (m) => fileOf(m) + '.part'; let job = null, run = null, idle = null, seq = 0, playing = false, err = null;
   const size = (f) => { try { return fs.statSync(f).size; } catch { return 0; } };
   // A file counts only if this app checked its fingerprint after the download and its size still fits.
@@ -57,7 +57,7 @@ module.exports = ({ dir, fetch, fork, send = () => {}, prefs, savePrefs = () => 
       const p = fork(), r = { p, wait: new Map(), ready: false, gpu: null }; let done = false; const fail = (e) => { if (!done) { done = true; clearTimeout(late); no(e); } if (run === r) { run = null; tell(); } for (const x of r.wait.values()) x.no(e); r.wait.clear(); }, late = setTimeout(() => { fail(new Error('The brain took too long to start.')); try { p.kill(); } catch { /* gone */ } }, 180000);
       p.on('exit', () => fail(new Error('The brain stopped.')));
       p.on('message', (x) => { if (x.t === 'ready') { done = true; clearTimeout(late); r.ready = true; r.gpu = x.gpu && x.layers ? x.gpu : null; ok(r); } else if (x.t === 'failed') { fail(new Error(x.text)); try { p.kill(); } catch { /* gone */ } } else { const w = r.wait.get(x.id); if (!w) return; if (x.t === 'bit') w.bit(x.bit); else if (x.t === 'mind') w.bit(''); else if (x.t === 'end') { r.wait.delete(x.id); if (x.error) w.no(new Error(x.error)); else w.ok(x.text); } } });
-      p.postMessage({ t: 'load', file: fileOf(m), kind: m.kind, gpu, system: B.RULES });
+      p.postMessage({ t: 'load', file: fileOf(m), kind: m.kind, gpu, system: B.RULES + (rules ? rules() : '') });
     });
   }
   // The file lies in a folder that other programs can write to, so its fingerprint is checked again the first time it is used after each start.

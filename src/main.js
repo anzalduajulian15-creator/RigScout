@@ -356,7 +356,7 @@ on('restart-admin', () => new Promise((ok, no) => {
   });
 }));
 
-on('settings', (c) => { const s = sh.change(c); lib.watch(); return s; });
+on('settings', (c) => { const was = sh.settings().manner, s = sh.change(c); lib.watch(); if (s.manner !== was && brains) brains.sleep(); return s; });
 on('overlay', () => sh.toggleOverlay());
 on('screen', (id) => sh.openScreen(String(id)));
 on('tools', () => tools('list'));
@@ -447,7 +447,7 @@ on('find-say', (t) => require('./lib/sense').go(t));
 let wing = null; const wingman = () => (wing ||= require('./lib/talk')({ pc: () => rig, live: () => live, own: () => prefs.own || {}, games: () => [...myGames(), ...(prefs.extra || []).map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || g), ...steamLibrary().map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || { name: g.name, appid: g.appid })], age: (g) => ages.see(ages.known(g.appid), g.name), worked: () => prefs.worked, repairs: repair.LIST, online: () => DEMO || require('electron').net.isOnline(), tips: () => tipList }));
 // The full brain is a big file that belongs to this PC alone, so it lives beside the local data and not in the folder that Windows may sync.
 let brains = null; const brainDir = () => path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'RigWingman', 'brain');
-const brain = () => (brains ||= require('./brains')({ dir: brainDir(), prefs, savePrefs, send, memGB: require('os').totalmem() / 1024 ** 3, note: (u, w) => contacts.note(u, w), fetch: (u, o) => webNet.fetch(u, { ...o, credentials: 'omit' }),
+const MN = require('./lib/manner'); const brain = () => (brains ||= require('./brains')({ rules: () => MN.rule(sh.settings().manner), dir: brainDir(), prefs, savePrefs, send, memGB: require('os').totalmem() / 1024 ** 3, note: (u, w) => contacts.note(u, w), fetch: (u, o) => webNet.fetch(u, { ...o, credentials: 'omit' }),
   fork: () => require('electron').utilityProcess.fork(path.join(__dirname, 'brain-run.mjs'), [], { serviceName: 'RigWingman brain', stdio: 'ignore', env: { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, TEMP: process.env.TEMP, USERPROFILE: process.env.USERPROFILE } }),
   space: async () => { let d = brainDir(); while (!fs.existsSync(d)) d = path.dirname(d); const f = await fs.promises.statfs(d); return f.bavail * f.bsize; } }));
 const sample = { has: false, on: false, name: 'Gemma 4 E4B', maker: 'Google', licence: 'Apache 2.0', gb: 5.15, fits: true, got: 0, busy: false, step: null, error: null, awake: false, gpu: null, playing: false };
@@ -459,7 +459,7 @@ on('ask-say', async (t) => {
   if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); const w = wingman(), far = require('./lib/abroad'), up = !DEMO && brain().ready(), say = (x, o) => brain().ask(x, o), halt = () => brain().hush(); let r = await hand().offer(t); if (r) return r;
   if (!up) { r = far.alone(t); if (r) return r; }
   if (up) { try { r = await far.talk(t, { ask: say, answer: async (en) => (await hand().offer(en)) || w.deep(en, say, () => {}, halt) }) || await w.deep(t, say, (text) => send('ask-bit', text), halt); } catch (e) { console.error('brain:', e.message); } }
-  r ||= await w.reply(t); if (r.won) worked9(...r.won); return r;
+  r ||= await w.reply(t); if (r.won) worked9(...r.won); return MN.dress(r, sh.settings().manner);
 });
 // Only a press on "Look it up" gets here. The question goes out as a few search words; nothing about this PC goes with it.
 let seeker = null; on('ask-look', async (t) => { if (!rig) throw new Error('Wait for the scan to finish, then ask again.'); t = String(t || '').slice(0, 400); seeker ||= DEMO ? { find: async () => require('./lib/demo').found } : require('./lookup')({ fetch: (u, o) => webNet.fetch(u, o), note: (u, w) => contacts.note(u, w) }); const smart = !DEMO && brain().ready(), say = smart ? (x, o) => brain().ask(x, o) : null, go = (a) => wingman().look(t, (q, w) => seeker.find(q, w), a, (x) => send('ask-bit', x), () => brain().hush()); try { return await go(say); } catch (e) { if (!say || /internet|longer/.test(e.message)) throw e; return go(null); } });

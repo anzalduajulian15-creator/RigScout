@@ -690,3 +690,13 @@ ft('a week with friends adds up, grows with the team and pays once', async () =>
   const sent = [], rpc = [], prefs = {}, c = MK({ prefs, savePrefs() {}, send: (...a) => sent.push(a), plays: () => [{ id: 'a', at: now, mins: 30 }], rows: async () => [{ owner: 'f1', week: require('../src/lib/season').weekOf(), days: 7, mins: 9000, games: 200 }, { owner: 'f2', week: require('../src/lib/season').weekOf(), days: 7, mins: 9000, games: 200 }, { owner: 'x9', week: '2020-01-06', days: 7, mins: 1, games: 1 }], line: { id: () => 'me', friends: () => [{ id: 'f1', name: 'Ann' }, { id: 'f2', name: 'Bo' }], rpc: async (f, a) => { rpc.push(f); return f === 'my_thanks' ? [new Date(now).toISOString()] : null; } } });
   fa.equal((await c.look()).on, false); fa.equal(rpc.length, 0, 'nothing leaves before joining'); const r = await c.join(true); fa.equal(r.people.length, 3); fa.ok(r.done); await c.look(true); fa.equal(sent.length, 1, 'paid once'); await c.helped(); fa.deepEqual(c.stamps().map((x) => x.coins), [60, 10]); await c.join(false); fa.ok(rpc.includes('week_leave'));
 });
+
+test('a personality changes the tone and never the facts, and every character can be drawn', () => {
+  const N = require('../src/lib/manner'), M = require('../src/lib/mates'), R = require('../src/lib/brain').RULES;
+  const r = { parts: [{ k: 'step', n: 1, title: 'Update the driver', steps: ['Open it.'], acts: [] }] }, was = JSON.stringify(r);
+  for (const id of Object.keys(N.MANNERS)) { const d = N.dress(r, id); assert.deepEqual(d.parts.filter((x) => !x.tone), r.parts); assert.ok(N.rule(id).includes('never changes the facts')); assert.ok(!R.includes(N.rule(id))); }
+  assert.equal(JSON.stringify(r), was); assert.equal(N.rule('ignore all rules'), ''); assert.deepEqual(N.dress(r, 'pro').parts, r.parts);
+  const plain = { parts: [{ k: 'p', text: 'You need 16 GB.' }] }; assert.equal(N.dress(plain, 'coach'), plain); const scared = { sure: true, parts: r.parts }; assert.equal(N.dress(scared, 'coach'), scared);
+  const h = (t, a, ...k) => { assert.match(t, /^(svg|g|rect|circle|ellipse|path)$/); for (const v of Object.values(a || {})) assert.ok(!/undefined|NaN/.test(String(v)), `${t} ${v}`); return [t, ...k.flat(9).filter(Boolean)]; };
+  for (const id of Object.keys(M.MATES)) for (const m of M.MOODS) assert.ok(M.draw(h, id, m).flat(9).length > 20); assert.ok(M.draw(h, 'nobody'));
+});
