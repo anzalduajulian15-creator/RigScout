@@ -13,4 +13,6 @@ async function readCapped(res, max) {
 }
 // The support button may only ever point at a creator page on one of these sites.
 const supportLink = (u) => (typeof u === 'string' && /^https:\/\/(ko-fi\.com|buymeacoffee\.com|github\.com\/sponsors)\/[A-Za-z0-9_-]{1,60}$/.test(u) ? u : null);
-module.exports = { supportLink, linkAllowed, readCapped, SITES };
+// The stores' own picture servers, and nothing else.
+const pictureFrom = (u) => { try { const x = new URL(String(u)); return x.protocol === 'https:' && !x.username && !x.port && /(^|\.)(steamstatic\.com|xboxlive\.com|gog-statics\.com)$|^(store-images\.s-microsoft\.com|gcdn\.thunderstore\.io)$/.test(x.hostname); } catch { return false; } };
+module.exports = { pictureFrom, supportLink, linkAllowed, readCapped, SITES };

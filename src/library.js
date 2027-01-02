@@ -6,7 +6,7 @@ const SYS = process.env.SystemRoot || 'C:\\Windows';
 
 module.exports = function makeLibrary(x) {
   const { app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO } = x, demo = DEMO ? require('./lib/demo').library : null;
-  const artDir = path.join(app.getPath('userData'), 'art'), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+  const { pictureFrom } = require('./lib/guard'), artDir = path.join(app.getPath('userData'), 'art'), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
   let level = null, signing = null, games = null, stores = [], errors = [], found = 0, busy = null, me = null, times = {}, ach = {}, playing = null, watcher = null, watched = '';
   let plays = DEMO ? demo.plays : load('plays.json', []), xbox = DEMO ? demo.xbox : load('xbox.json', null);
   let tally = DEMO ? {} : load('tally.json', null);
@@ -61,18 +61,36 @@ module.exports = function makeLibrary(x) {
     }
     return null;
   }
+  // One small copy of each picture is kept on the drive, so it is only made once. The folder never holds more than 800.
+  const smallDir = path.join(app.getPath('userData'), 'small'); let swept = false, making = 0; const queue = [], tidy = require('./lib/tidy');
+  async function small(from, width, stamp = 0) {
+    const f = path.join(smallDir, crypto.createHash('sha256').update(`${width}|${stamp}|${from}`).digest('hex').slice(0, 32)), give = (n) => new Response(n, { headers: { 'Content-Type': n[0] === 0x89 ? 'image/png' : 'image/jpeg', 'Cache-Control': 'max-age=86400' } });
+    try { const st = await fs.promises.stat(f); if (Date.now() - st.mtimeMs < 30 * 864e5) return give(await fs.promises.readFile(f)); } catch { /* not made yet */ }
+    // Four at a time. Each one is large for the moment it is open.
+    while (making >= 4) await new Promise((ok) => queue.push(ok)); making++; try {
+    let n; if (/^https:/.test(from)) { const r = await net.fetch(from, { credentials: 'omit', signal: AbortSignal.timeout(15000) }); if (!r.ok || !pictureFrom(r.url || from) || +r.headers.get('content-length') > 8e6) return new Response(null, { status: 404 }); n = Buffer.from(await r.arrayBuffer()); } else n = await fs.promises.readFile(from);
+    if (n.length > 8e6) return new Response(null, { status: 404 }); const i = nativeImage.createFromBuffer(n), z = i.getSize(); if (i.isEmpty() || z.width * z.height > 3e7) return new Response(null, { status: 404 });
+    const s = z.width > width ? i.resize({ width, quality: 'good' }) : i, out = n[0] === 0x89 ? s.toPNG() : s.toJPEG(84);
+    fs.promises.mkdir(smallDir, { recursive: true }).then(() => fs.promises.writeFile(f, out)).then(sweepSmall).catch(() => {}); return give(out);
+    } finally { making--; const next = queue.shift(); if (next) next(); tidy.soon(); }
+  }
+  async function sweepSmall() { if (swept) return; swept = true; setTimeout(() => { swept = false; }, 6e5).unref?.(); const l = await fs.promises.readdir(smallDir); if (l.length <= 800) return; const t = []; for (const n of l) try { t.push([n, (await fs.promises.stat(path.join(smallDir, n))).mtimeMs]); } catch { /* gone already */ } for (const [n] of t.sort((a, b) => a[1] - b[1]).slice(0, l.length - 600)) await fs.promises.rm(path.join(smallDir, n), { force: true }); }
   // The window asks for a picture by game, never by file name, and only known games are answered.
   protocol.handle('rigart', async (req) => {
     const none = () => new Response(null, { status: 404 });
     try {
-      const [, kind, raw] = new URL(req.url).pathname.split('/'), k = decodeURIComponent(raw || ''); let f = null;
+      const at9 = new URL(req.url), [, kind, raw] = at9.pathname.split('/'), wide = at9.searchParams.get('w') === '240' ? 240 : 360, k = decodeURIComponent(raw || ''); let f = null;
       if (kind === 'me' || kind === 'xbox') f = artFile(kind); else if (kind === 'look') { if (!['head', 'page', 'card'].includes(k)) return none(); f = artFile('look:' + k); } else if (kind === 'steam' && me && steamRoot()) f = path.join(steamRoot(), 'config', 'avatarcache', me.id + '.png');
       // A still from YouTube for a shared video, fetched here so the window itself never contacts YouTube.
       else if (kind === 'vid') { if (!/^[\w-]{11}$/.test(k) || DEMO) return none(); const r = await net.fetch(`https://i.ytimg.com/vi/${k}/mqdefault.jpg`, { credentials: 'omit', signal: AbortSignal.timeout(8000) }), n = Buffer.from(await r.arrayBuffer()); return r.ok && n.length < 2e5 && n[0] === 0xff && n[1] === 0xd8 ? new Response(n, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=86400' } }) : none(); }
+      // Pictures from the stores, made small here. The window keeps every picture it has shown, so small ones keep a long evening of browsing light.
+      else if (kind === 'mod') { if (!/^[\w.-]{3,260}\.png$/.test(k) || DEMO) return none(); return await small(`https://gcdn.thunderstore.io/live/repository/icons/${k}`, 104); }
+      else if (kind === 'small') return DEMO || !pictureFrom(k) ? none() : await small(k, wide);
       else { const g = byKey(k); if (!g) return none(); f = kind === 'bg' ? artFile(k) : NAMES[kind] && steamId(g) ? steamArt(steamId(g), kind) : null; }
       // Last resort: the picture that came with the game itself.
       if (kind === 'icon') { const g = byKey(k), at = g && (g.store === 'xbox' ? g.exe : /\.exe$/i.test(g.exe || '') ? path.isAbsolute(g.exe) ? g.exe : path.join(g.dir || '', g.exe) : null); if (!at || !fs.existsSync(at)) return none(); const i = /\.(png|jpe?g)$/i.test(at) ? nativeImage.createFromPath(at) : await nativeImage.createThumbnailFromPath(at, { width: 256, height: 256 }); return i.isEmpty() ? none() : new Response(i.toPNG(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=3600' } }); }
       if (!f) return none(); const st = await fs.promises.stat(f); if (!st.isFile() || st.size > 12e6) return none();
+      if (kind === 'cover') return await small(f, wide, st.mtimeMs);
       return new Response(await fs.promises.readFile(f), { headers: { 'Content-Type': /\.png$/.test(f) ? 'image/png' : 'image/jpeg', 'Cache-Control': 'max-age=3600' } });
     } catch { return none(); }
   });
@@ -211,6 +229,8 @@ module.exports = function makeLibrary(x) {
     },
     forget() { plays = []; save('plays.json', plays); tally = {}; save('tally.json', tally); },
     cardData(res) { const c = card(), rows = (games || []).map((g) => row(g, res)).sort((a, b) => b.mins - a.mins); return { ...c, top: rows.slice(0, 4).filter((r) => r.mins).map((r) => ({ name: r.name, hours: hours(r.mins), cover: r.cover, store: L.STORES[r.store] })), bg: rows[0] ? rows[0].bg : [], games: rows.length }; },
+    // Folders of games whose files an ordinary program may change. Games from the Xbox app are sealed by Windows.
+    folders: async () => { await api.list('1080p').catch(() => {}); return (games || []).filter((g) => g.dir && g.store !== 'xbox' && !/\.exe$/i.test(g.dir) && fs.existsSync(g.dir)).map((g) => ({ name: g.name, store: g.store, dir: path.resolve(g.dir) })); },
     now: () => (playing ? { name: playing.g.name, store: playing.g.store, at: playing.at } : null),
     // Everything the achievements need to know, counted from what is on this PC.
     facts() {

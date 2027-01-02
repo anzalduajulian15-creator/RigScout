@@ -17,7 +17,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Overview | A realistic liquid-cooled PC showing your live readings, with the status of every part, a list of things to fix, and your bottleneck |
 | Library | Every installed game from Steam, Xbox, Epic, GOG, Ubisoft, EA, Battle.net and Riot, with its own background, a Play button, the best settings for your PC, your results and saved sessions, plus a gamer card to share |
 | Top games | The most played games on Steam, live, and the lists PlayStation, Xbox and Nintendo publish. Opens on the platform you play most |
-| Mods | Switch Minecraft mods on and off, find and update them on Modrinth, and back up your worlds. Links to the right places for other games |
+| Mods | Switch Minecraft mods on and off, find and update them on Modrinth, and back up your worlds. For Lethal Company, Valheim, Risk of Rain 2 and more, add mods from Thunderstore with everything they need, and play without them with one switch. Links to the right places for other games |
 | Clips | Recordings that Windows, NVIDIA and AMD saved, in one place to watch, copy or delete |
 | Friends | Steam and Xbox friends in one list: who is online, what they are playing and on what |
 | News | Headlines for each platform, opened on the site that wrote them |

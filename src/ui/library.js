@@ -5,10 +5,12 @@ const TINT = { all: 'sun', steam: 'cool', xbox: 'board', epic: 'ram', gog: 'cpu'
 const tint = (s) => `--c:var(--${TINT[s] || 'mid'})`, when2 = (t) => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 const time = (m) => (m < 1 ? 'Not played yet' : m < 60 ? `${Math.round(m)} min` : m < 600 ? `${(m / 60).toFixed(1)} hours` : `${Math.round(m / 60).toLocaleString('en-US')} hours`);
 // Tries each address in turn, and leaves the drawn cover showing if none of them has a picture.
-function picture(list, cls, alt) { list = [...(list || [])]; if (!list.length) return null; const i = h('img', { cls, src: list.shift(), alt: alt || '', draggable: 'false', onerror: () => { if (list.length) i.src = list.shift(); else i.remove(); } }); return i; }
+// A store's picture is often five times larger than the space it fills, so the small copy is asked for first. Big scenes, which have a class of their own, stay big.
+const small9 = (l) => { const w = (window.devicePixelRatio || 1) > 1.3 ? 360 : 240; return [].concat(l || []).flatMap((u) => (/^https:\/\//.test(u || '') ? [`rigart://a/small/${encodeURIComponent(u)}?w=${w}`, u] : /^rigart:\/\/a\/cover\//.test(u || '') ? [`${u}?w=${w}`] : [u])); };
+function picture(list, cls, alt) { list = cls ? [...(list || [])] : small9(list); if (!list.length) return null; const i = h('img', { cls, src: list.shift(), alt: alt || '', draggable: 'false', onerror: () => { if (list.length) i.src = list.shift(); else i.remove(); } }); return i; }
 // Games no store shares a picture for get one of RigWingman's own covers, chosen by what kind of game it is. The name stays on top.
 const drawnCover = (g) => `covers/${Scenes.kindOf(g.name)}.webp`, wideOf = (g) => `scenes/${Scenes.WIDE[Scenes.kindOf(g.name)]}.svg`;
-function coverPic(g) { const list = [...(g.cover || []), drawnCover(g)], i = h('img', { src: list[0], alt: '', draggable: 'false', cls: list.length === 1 ? 'own' : null, onerror: () => { list.shift(); if (!list.length) return i.remove(); if (list.length === 1) i.className = 'own'; i.src = list[0]; return undefined; } }); return i; }
+function coverPic(g) { const list = [...small9(g.cover), drawnCover(g)], i = h('img', { loading: 'lazy', decoding: 'async', src: list[0], alt: '', draggable: 'false', cls: list.length === 1 ? 'own' : null, onerror: () => { list.shift(); if (!list.length) return i.remove(); if (list.length === 1) i.className = 'own'; i.src = list[0]; return undefined; } }); return i; }
 const PAINT = ['gpu', 'cpu', 'ram', 'disk', 'board', 'cool', 'sun', 'good'], paint = (n) => PAINT[[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PAINT.length];
 // Everyone who asks while it is loading waits for the same answer. Returning early here once froze My platforms.
 function loadLib(force) {
