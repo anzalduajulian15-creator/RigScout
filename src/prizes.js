@@ -39,8 +39,8 @@ module.exports = function makePrizes({ prefs, savePrefs, load, save, journey, fa
     for (const d of new Set(plays().filter((p) => p.mins >= 10).map((p) => new Date(p.at).toDateString()))) put(new Date(d).getTime() + 432e5, 10); return out;
   }
   const seasons = () => (DEMO ? [{ ...SE.seasonOf(), got: 912, top: SE.STEPS.at(-1).need, step: 7, now: true, daysLeft: 47 }] : SE.fill(stamps())).map((s) => ({ ...s, steps: SE.STEPS.map((x) => ({ ...x, open: s.step >= x.n, taken: DEMO ? x.n < 5 : !!(se()[s.id] || {})[x.n] })), title: S.SCENES[s.scene.slice(3)], art: s.scene.slice(3) }));
-  const won = (id) => { const q = SE.NAMES.findIndex((x) => x[2] === id); if (q >= 0) return Object.entries(se()).some(([k, l]) => +k.slice(5) === q + 1 && l[SE.STEPS.length]); const i = S.MONTH.indexOf(id.slice(3)); if (i < 0) return false; const g = st().goals, y = new Set(Object.keys(g).map((k) => k.slice(0, 7)).filter((m) => +m.slice(5) === i + 1)); return [...y].some((m) => goalsFor(m).every((x) => g[x.id])); };
-  const spent = () => W.PRIZES.reduce((n, p) => n + (st().bought[p.id] && !(st().free || {})[p.id] ? p.coins : 0), 0), owns = (id) => !!st().bought[id] || (id.startsWith('sc-') && won(id));
+  const won = (id) => { const fr = W.FRAMES.find((f) => 'fr-' + f.id === id && f.season != null); if (fr) return Object.entries(se()).some(([k, l]) => +k.slice(5) === fr.season + 1 && l[8]); const q = SE.NAMES.findIndex((x) => x[2] === id); if (q >= 0) return Object.entries(se()).some(([k, l]) => +k.slice(5) === q + 1 && l[SE.STEPS.length]); const i = S.MONTH.indexOf(id.slice(3)); if (i < 0) return false; const g = st().goals, y = new Set(Object.keys(g).map((k) => k.slice(0, 7)).filter((m) => +m.slice(5) === i + 1)); return [...y].some((m) => goalsFor(m).every((x) => g[x.id])); };
+  const spent = () => W.PRIZES.reduce((n, p) => n + (st().bought[p.id] && !(st().free || {})[p.id] ? p.coins : 0), 0), owns = (id) => !!st().bought[id] || (/^(sc|fr)-/.test(id) && won(id));
   const api = {
     check, owns, goalsFor, cared, seasons,
     // Takes one step's gift. A pick names the prize, and only one that is not too dear and not yours yet.

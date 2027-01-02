@@ -2,7 +2,7 @@
 // Nothing can be bought, nothing is random, and nothing runs out: a season you did not finish stays open, and you can finish it later.
 const DAY = 864e5, CAP = 60, NAMES = [['frost', 'Frostlight', 'sc-aurorahall'], ['bloom', 'In Bloom', 'sc-bloomgate'], ['tide', 'High Tide', 'sc-tidecity'], ['ember', 'Emberfall', 'sc-emberforge']];
 // Fifteen steps. Three of them let you pick something from the prize shop, and the last one is the season's own background.
-const STEPS = Array.from({ length: 15 }, (_, i) => ({ n: i + 1, need: 60 * (i + 1) + 12 * i * i, gift: i === 14 ? { kind: 'scene' } : i % 5 === 4 || i === 12 ? { kind: 'pick', upTo: i === 4 ? 300 : i === 9 ? 450 : 600 } : { kind: 'coins', coins: 25 + 10 * Math.floor(i / 2) } }));
+const STEPS = Array.from({ length: 15 }, (_, i) => ({ n: i + 1, need: 60 * (i + 1) + 12 * i * i, gift: i === 14 ? { kind: 'scene' } : i === 7 ? { kind: 'frame' } : i % 5 === 4 || i === 12 ? { kind: 'pick', upTo: i === 4 ? 300 : i === 9 ? 450 : 600 } : { kind: 'coins', coins: 25 + 10 * Math.floor(i / 2) } }));
 const at = (y, q) => { const [art, name, scene] = NAMES[q]; return { id: `${y}-${q + 1}`, art, name, scene, from: +new Date(y, q * 3, 1), to: +new Date(y, q * 3 + 3, 1) }; }, FIRST = at(2027, 0).from;
 const seasonOf = (t = Date.now()) => { const d = new Date(t); return at(d.getFullYear(), Math.floor(d.getMonth() / 3)); }, byId = (id) => { const m = /^(20\d\d)-([1-4])$/.exec(id); return m ? at(+m[1], m[2] - 1) : null; };
 // What was earned and when. A day counts for at most 60 points, so a big library on the first day does not skip the whole season.

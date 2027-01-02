@@ -69,6 +69,9 @@ const PRIZES = [...STICKERS.map(([id, name, coins]) => ({ id: 'st-' + id, kind: 
   ...[['candlelit', 'Candle library', 300], ['submarine', 'Deep submarine', 300], ['skyisland', 'Sky islands', 450], ['crystal', 'Crystal cave', 450], ['galleon', 'Ghost galleon', 600], ['clockwork', 'Clockwork', 600], ['dragonlair', 'Dragon lair', 900], ['mechbay', 'Mech bay', 900]].map(([ref, name, coins]) => ({ id: 'sc-' + ref, kind: 'scene', ref, name, coins })),
   ...[['circuitry', 'Circuitry', 350], ['parchment', 'Parchment', 350], ['bloodstone', 'Bloodstone', 500], ['starlight', 'Starlight', 700]].map(([ref, name, coins]) => ({ id: 'kb-' + ref, kind: 'keyboard', ref, name, coins })),
   ...[['confetti', 'Confetti when you earn a trophy', 250], ['fireworks', 'Fireworks when you earn a trophy', 600], ['coinrain', 'Coin rain when you earn a trophy', 400]].map(([ref, name, coins]) => ({ id: 'fx-' + ref, kind: 'effect', ref, name, coins }))];
+// Frames around your avatar. Some are free, some come with your level, some are in the prize shop, and one comes with every season.
+const FRAMES = [['none', 'No frame'], ['thin', 'Clean line'], ['neon', 'Neon'], ['bronze', 'Bronze', 5], ['silver', 'Silver', 15], ['golden', 'Gold', 30], ['prism', 'Prism', 60], ['royal', 'Royal', 120], ['circuit', 'Circuit', 0, 250], ['bubbles', 'Bubbles', 0, 300], ['petals', 'Petals', 0, 350], ['glitch', 'Glitch', 0, 400], ['flames', 'Flames', 0, 500], ['orbit', 'Orbit', 0, 600], ['frost', 'Frostlight', 0, 0, 0], ['bloom', 'In Bloom', 0, 0, 1], ['tide', 'High Tide', 0, 0, 2], ['ember', 'Emberfall', 0, 0, 3]].map(([id, name, level = 0, coins = 0, season = null]) => ({ id, name, level, coins, season }));
+for (const f of FRAMES) if (f.coins) PRIZES.push({ id: 'fr-' + f.id, kind: 'frame', ref: f.id, name: f.name, coins: f.coins });
 for (const p of PRIZES) if (p.kind === 'keyboard') KEYS.push({ id: p.ref, name: p.name, level: 1, award: null, supporter: false, prize: p.id });
 // Level 500 takes years. The server uses the same sum.
 const TOP = 500, levelOf = (xp) => Math.min(TOP, 1 + Math.floor(Math.pow(Math.max(0, xp) / 24, 0.62) + 1e-9)), xpFor = (l) => (l <= 1 ? 0 : Math.ceil(Math.pow(l - 1, 1 / 0.62) * 24 - 1e-6));
@@ -76,4 +79,4 @@ const RANKS = [[1, 'Rookie'], [10, 'Regular'], [25, 'Veteran'], [50, 'Elite'], [
 // What someone has earned, given what RigWingman can count.
 const earned = (stats) => list.filter((a) => (stats[a.stat] || 0) >= a.need).map((a) => a.id);
 const isOpen = (x, level, has, supporter, owns) => (x.prize ? !!(owns && owns(x.prize)) : x.supporter ? !!supporter : level >= x.level && (!x.award || !!has(x.award)));
-module.exports = { list, AVATARS, EMOTES, KEYS, STICKERS, PRIZES, TOP, levelOf, xpFor, rankOf, earned, isOpen, XP };
+module.exports = { list, AVATARS, EMOTES, KEYS, STICKERS, PRIZES, FRAMES, TOP, levelOf, xpFor, rankOf, earned, isOpen, XP };
