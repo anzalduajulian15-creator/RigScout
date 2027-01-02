@@ -11,7 +11,7 @@ function mateTalk(t, who = mateId(), want = S.set.voice) {
   if (!SPEECH || !t) return; SPEECH.cancel(); const all = mateVoices(), v = all.find((x) => x.name === want) || all.find((x) => /^en/i.test(x.lang)); if (!v) return toast('Windows has no voice installed for this. Add one in Windows Settings, under Time and language, Speech.');
   const u = new SpeechSynthesisUtterance(String(t).slice(0, 1500)), m = Mates.MATES[who]; u.voice = v; u.lang = v.lang; if (m) { u.pitch = m.pitch; u.rate = m.rate; } u.onstart = () => mateMood('talk'); u.onend = u.onerror = () => mateMood('calm'); SPEECH.speak(u);
 }
-const mateWords = (r) => r.parts.map((x) => (x.k === 'p' ? x.text : x.k === 'list' ? x.items.join('. ') : x.k === 'rows' ? x.rows.map((y) => y.join(': ')).join('. ') : x.k === 'step' ? `${x.title}. ${x.steps.join(' ')}` : '')).filter(Boolean).join(' ');
+const mateWords = (r) => r.parts.map((x) => (x.k === 'p' || x.unsure ? x.text : x.k === 'list' ? x.items.join('. ') : x.k === 'rows' ? x.rows.map((y) => y.join(': ')).join('. ') : x.k === 'step' ? `${x.title}. ${x.steps.join(' ')}` : '')).filter(Boolean).join(' ');
 function askSpeak(r) { const t = mateWords(r); if (S.set.speak) return mateTalk(t); mateMood('talk'); clearTimeout(mateT); mateT = setTimeout(() => mateMood('calm'), Math.min(5000, 900 + t.length * 14)); }
 function mateMood(m) { mateFeel = m; for (const e of document.querySelectorAll('#mate .matepic')) e.replaceChildren(Mates.draw(h, mateId() === 'none' ? 'bolt' : mateId(), m)); }
 // What he says the first time someone opens a page.

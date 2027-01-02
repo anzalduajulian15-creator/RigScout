@@ -871,3 +871,33 @@ t('a PC a little below the minimum hears "worth a try", one far below hears no',
   const seen = []; for (let f = .2; f < 60; f += .4) { const v = lvl([f, f * .7, f * .4], 60); if (v[0] === 'try') q.equal(v[1], null, 'no made-up frame rate'); if (seen.at(-1) !== v[0]) seen.push(v[0]); }
   q.deepEqual(seen.slice(0, 2), ['no', 'try']); q.equal(new Set(seen).size, seen.length, 'a faster card never gets a worse answer: ' + seen);
 });
+// ---- He says so when he is not sure, and codes are looked up ----
+t('codes and launch options are looked up, and one he does not know is never guessed', async () => {
+  const q = require('node:assert'), w = wing9(), ask = async (x) => { w.clear(); return w.reply(x); };
+  for (const [x, re] of [['what does 0x124 mean', /WHEA_UNCORRECTABLE_ERROR/], ['stop code 0x133', /DPC_WATCHDOG_VIOLATION/], ['blue screen says memory management error 0x1A', /MEMORY_MANAGEMENT/], ['bsod kernel security check failure', /0x139/], ['my pc crashed with HYPERVISOR_ERROR', /0x20001/], ['windows update error 0x800f0922', /VPN/], ['what does PROTON_USE_WINED3D=1 do', /OpenGL/], ['what does gamescope -f do', /full screen/]]) { const r = await ask(x); q.match(words9(r), re, x); q.ok(!r.doubt, x); q.ok(r.hold, x); }
+  for (const x of ['blue screen KERNEL_LOCK_ENTRY_LEAKED_ON_THREAD_TERMINATION', 'bsod with stop code 0x1FFFF', 'ps5 error CE-108255-1', 'steam error code 118', 'xbox app shows 0x8badf00d', 'how do i set PROTON_MADE_UP_THING', 'my game says error 0xe06d7363']) { const r = await ask(x); q.match(words9(r), /I do not know/, x); q.ok(r.doubt && r.hold, x); }
+  // Names of parts and plain numbers are not codes.
+  const X = require('../src/lib/doubt'); for (const x of ['is a rtx-4070 good', 'ddr5-6000 or ddr5-5600', 'i have 1000 dollars', 'usb-3000 hub', 'can i run gta 5', 'my pc crashed', 'memory management in games', 'error', 'i9-14900k at 90 degrees']) q.equal(X.spot(x), null, x);
+  for (const x of ['', null, '0x', '0x' + 'f'.repeat(400), 'PROTON_' + 'A'.repeat(5000), '$(calc) %command% `x`', '\u0000\u202e0x1', '-'.repeat(3000)]) q.doesNotThrow(() => X.spot(x));
+});
+t('an answer that only half fits says so first, and the sure ones and the danger ones do not', async () => {
+  const q = require('node:assert'), w = wing9(), first = (r) => r.parts[0].text || '';
+  for (const x of ['why does the moon make my monitor purple at the edges of a window', 'my chair makes the wifi router reboot every time']) { w.clear(); const r = await w.reply(x); q.ok(r.lost || r.doubt, x + ': ' + first(r)); if (r.doubt) { q.equal(first(r), 'I am not fully sure I understood you. This is the closest thing I know.'); q.ok(r.parts[0].unsure); q.ok(r.parts.at(-1).text.length > 40, 'one thing to check'); } }
+  for (const x of ['what is xmp', 'my pc smells like burning', 'the plug on my graphics card melted', 'should i delete system32', 'how do i clean my keyboard', 'what is vsync']) { w.clear(); const r = await w.reply(x); q.ok(!r.doubt && !r.lost, x); }
+  const l = JSON.parse(fs2.readFileSync(path2.join(__dirname, 'talk.json'), 'utf8')); let n = 0; for (const [, x] of l) { w.clear(); if ((await w.reply(x)).doubt) n++; } q.ok(n < l.length * .3, `${n} of ${l.length} good answers carry the warning`);
+});
+t('the full brain can lift the doubt, and never writes over a looked-up code', async () => {
+  const q = require('node:assert'), w = wing9(); let asked = 0; const yes = async () => { asked++; return 'yes'; };
+  w.clear(); let r = await w.deep('stop code 0x133', yes, () => {}); q.match(words9(r), /DPC_WATCHDOG/); q.equal(asked, 0, 'the brain is not asked about a code');
+  w.clear(); r = await w.deep('my pc got slower after i put a new stick of memory in', yes, () => {}); q.ok(!r.doubt, 'an answer the brain approved carries no warning');
+});
+t('votes stay on this PC, hold no names, and are sent only with the words the person saw', async () => {
+  const q = require('node:assert'), V = require('../src/votes'); let file = [], sent = []; const prefs = {}, mk = () => V({ load: () => file, save: (l) => { file = structuredClone(l); }, prefs, version: '10.0.0', windows: 'Windows 11', title: (id) => (id === '?xmp' ? 'What is XMP?' : null), post: async (x) => { sent.push(x); } }), v = mk();
+  const r = v.add('my name is Bob Smith, mail bob@x.com, call 555-123-4567, why is C:\\Users\\bob\\x.txt slow at 192.168.1.20', '?xmp', false); q.ok(!/bob|smith|555|192\.168|@/i.test(JSON.stringify(file)), JSON.stringify(file)); q.ok(r.ask); q.equal(r.name, 'What is XMP?'); q.equal(sent.length, 0, 'nothing goes out by itself');
+  v.add('what is xmp', '?xmp', true); q.equal(v.view().up, 1); q.equal(v.view().down, 1); v.add('what is xmp', '?xmp', false); q.equal(v.view().up, 0, 'a second vote replaces the first'); q.ok(v.down('What is XMP?', '?xmp')); q.ok(!v.down('what is xmp', '?vsync'));
+  await v.send('what is xmp, asked by ann@b.co', '?xmp'); q.deepEqual(sent[0], { p_version: '10.0.0', p_place: 'Wingman', p_what: 'Question: what is xmp, asked by (email) | Answer: What is XMP?', p_windows: 'Windows 11', p_times: 1 });
+  prefs.slips = 'never'; q.equal(v.add('what is a psu', '?xmp', false).ask, false); await q.rejects(() => v.send('what is a psu', '?xmp'), /turned off/); q.equal(sent.length, 1);
+  for (const x of ['', null, '   ']) q.throws(() => v.add(x, '?xmp', true)); v.add('x'.repeat(9000), '<img src=x>'.repeat(50), false); q.ok(file.at(-1).q.length <= 240 && file.at(-1).from === ''); for (let i = 0; i < 300; i++) v.add('question number ' + i.toString(36) + ' here', '?xmp', false); q.ok(file.length <= 200); q.equal(mk().view().down, 200); q.deepEqual(v.drop(), { up: 0, down: 0, list: [] }); q.equal(file.length, 0);
+  // An answer that did not help last time is given with care.
+  const w = require('../src/lib/talk')({ pc: () => require('../src/lib/analyze').describe(structuredClone(D9.scan)), live: () => null, down: (x, id) => id === '?xmp' }); const y = await w.reply('tell me about xmp on my board'); if (y.from === '?xmp') q.match(y.parts[0].text, /did not help last time/);
+});

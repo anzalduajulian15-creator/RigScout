@@ -13,6 +13,9 @@ const KNOWN = {
   '8007000e': ['Out of memory', 'The program asked for more memory than was left.', ['Close browser tabs and other programs.', 'Check that Windows manages the page file by itself.']],
   '800f081f': ['Windows is missing repair files', 'Windows could not find clean copies to repair itself with.', ['Run Repair Windows itself while online.'], REP],
   '80073712': ['Windows\u2019 own files are damaged', 'A file that updates need is missing or broken.', ['Run Repair Windows itself, then Repair Windows files.'], REP],
+  '800f0922': ['A Windows update could not finish', 'One of the update\u2019s own installers failed. Usual causes are a VPN, damaged Windows files, or no room left on the small hidden partition that Windows starts from.', ['Turn off your VPN, restart, and try the update again.', 'Run Repair Windows itself, then Repair Windows files.', 'If it rolls back every time, a person should look at the size of the start partition. Do not resize it without a backup.'], REP],
+  '80073d26': ['Gaming Services did not install', 'Games from the Xbox app need a part of Windows called Gaming Services, and it is missing or damaged.', ['Install every Windows update, then restart.', 'Open the Microsoft Store, search for Gaming Services, and install it.', 'If that fails too, a person should help. Microsoft\u2019s own fix changes the registry.']],
+  '8007139f': ['Gaming Services did not install', 'Games from the Xbox app need a part of Windows called Gaming Services, and it is missing or damaged.', ['Install every Windows update, then restart.', 'Open the Microsoft Store, search for Gaming Services, and install it.']],
   '80240034': ['An update did not download', 'The download stopped before it finished.', ['Restart the PC and check for updates again.']],
   '8024402c': ['Windows Update could not find its server', 'A proxy or DNS setting is in the way.', ['Use "Find out why" on the Internet page. It checks both.'], [['page', 'net', 'Open Internet']]],
   '80072ee2': ['The connection timed out', 'Microsoft\u2019s server did not answer in time.', ['Use "Find out why" on the Internet page.', 'If the internet works, wait an hour. The server may be busy.'], [['page', 'net', 'Open Internet']]],
@@ -43,6 +46,7 @@ const WIN = [
   [/^ERROR_(COMMITMENT_LIMIT|PAGEFILE|WORKING_SET|NO_SYSTEM_RESOURCES)/, S('Windows ran out of memory to hand out.', ['Close other programs.', 'Free up space on the Windows drive, because the page file lives there.'], [['page', 'tune', 'See what uses memory']])],
 ];
 const BLUE = [
+  [/^HYPERVISOR_ERROR/, S('The part of Windows that keeps programs apart, the hypervisor, hit an error.', ['Turn off every overclock, including XMP or EXPO for one evening.', 'Install Windows updates and the newest BIOS from your motherboard maker\u2019s site.', 'Uninstall Android emulators and virtual machine programs you added lately, and test again.'])],
   [/VIDEO|DXG|TDR|GRAPHICS|DISPLAY|WATCHDOG_(LIVE|DXG)/, S('The graphics card or its driver stopped answering.', ['Install the newest graphics driver as a clean install.', 'Turn off any graphics overclock.', 'Push the card and its power cables in firmly.'], TUNE)],
   [/WHEA|MACHINE_CHECK|CLOCK_WATCHDOG|SYNTHETIC_WATCHDOG|FATAL_UNHANDLED_HARD|NMI_HARDWARE/, S('The hardware itself reported a fault.', ['Turn off every overclock, including XMP or EXPO for one evening.', 'Check your temperatures while you play.', 'Update the BIOS from your motherboard maker\u2019s site.'])],
   [/MEMORY|PFN|POOL|PAGE_FAULT|PAGE_NOT|PTE|HEAP|IRQL_NOT_LESS/, S('Memory was used wrongly. A driver or the memory sticks can cause that.', ['Run the Windows memory test and let it finish.', 'Turn off XMP or EXPO for one evening to see if it stops.', 'Think of what you installed last. Remove that driver or program.'], [['screen', 'memory', 'Run the memory test']])],
@@ -65,7 +69,13 @@ const DEV = {
 const nice = (n) => n.replace(/^(ERROR|WSA|CM_PROB|DNS_ERROR)_?/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()), hex8 = (n) => (n >>> 0).toString(16).padStart(8, '0');
 const pack = (code, kind, name, k, more = {}) => ({ code, kind, name, why: k ? k.why : null, steps: k ? k.steps : [], actions: k ? k.actions : [], ...more }), known = (c) => (KNOWN[c] ? S(KNOWN[c][1], KNOWN[c][2], KNOWN[c][3] || []) : null);
 function win32(n, code) { const w = db().win[n]; if (!w) return null; const b = BYNAME[w[0]], rule = WIN.find(([r]) => r.test(w[0])), k = b ? known(b) : rule && rule[1]; return pack(code, 'Windows error', b ? KNOWN[b][0] : /^WSA/.test(w[0]) && k ? k.why.replace(/\.$/, '') : nice(w[0]), k || null, { said: w[1], id: w[0] }); }
-function stop(n) { const s = db().stop[n]; if (!s) return null; const r = BLUE.find(([x]) => x.test(s)); return pack('0x' + n.toString(16).toUpperCase(), 'Blue screen', s.replace(/_/g, ' '), r ? r[1] : S('Windows stopped to protect your PC.', ['Install Windows updates and new drivers.', 'Undo the last thing you installed.', 'Run Repair Windows files below.'], REP), { id: s }); }
+function stop(n) { const s = db().stop[n]; if (!s) return null; const r = BLUE.find(([x]) => x.test(s)); return pack('0x' + n.toString(16).toUpperCase(), 'Blue screen', s.replace(/_/g, ' '), r ? r[1] : S('Windows stopped to protect your PC.', ['Install Windows updates and new drivers.', 'Undo the last thing you installed.', 'Run Repair Windows files below.'], REP), { id: s, rare: !r }); }
+// A stop code written out in a sentence: "KERNEL_SECURITY_CHECK_FAILURE" or "kernel security check failure". Plain words only count when the sentence is about a blue screen.
+let names = null;
+function stopNamed(text, blue) {
+  names ||= Object.entries(db().stop).map(([n, s]) => [+n, s, ' ' + s.toLowerCase().replace(/_/g, ' ') + ' ']).sort((a, b) => b[1].length - a[1].length); const raw = String(text || '').slice(0, 400), up = raw.toUpperCase(), flat = ' ' + raw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  const x = names.find(([, s, w]) => (s.includes('_') && new RegExp('(^|[^A-Z0-9_])' + s + '($|[^A-Z0-9_])').test(up)) || (blue && w.trim().includes(' ') && flat.includes(w))); return x ? stop(x[0]) : null;
+}
 // Understands "0x80070005", "80070005", "-2147024891", "error 5", "code 43", "0x9F", "DRIVER_POWER_STATE_FAILURE".
 function lookup(text) {
   const t = String(text || '').trim().slice(0, 200), out = [], add = (x) => { if (x && !out.some((o) => o.kind === x.kind && o.name === x.name)) out.push(x); }; if (!t) return out;
@@ -82,4 +92,4 @@ const vid = (id) => { const s = String(id || ''); let m = /VID[_&]([0-9A-F]{4,6}
 function nameOf(id) { const x = vid(id); if (!x) return null; const d = parts(), pad = d.pads[x.v + x.p], v = d[x.bus][x.v]; if (!v) return pad ? { maker: null, name: pad } : null; return { maker: v[0], name: pad || v[1][x.p] || null }; }
 const problem = (n) => (n && DEV[n] ? { code: n, why: DEV[n][0], steps: DEV[n][1] } : n ? { code: n, why: nice(db().dev[n] || 'Problem ' + n), steps: ['Restart the PC. If it stays, install the driver again from the maker\u2019s site.'] } : null);
 const isPad = (id) => { const x = vid(id); return !!(x && x.bus === 'usb' && parts().pads[x.v + x.p]); };
-module.exports = { lookup, nameOf, problem, isPad, vid, count: () => Object.keys(db().stop).length + Object.keys(db().win).length };
+module.exports = { lookup, stopNamed, nameOf, problem, isPad, vid, count: () => Object.keys(db().stop).length + Object.keys(db().win).length };
