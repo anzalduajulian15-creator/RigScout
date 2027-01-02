@@ -3,8 +3,13 @@
 const { readCapped } = require('./lib/guard'), { clean } = require('./lib/slips');
 const HELP = 'https://learn.microsoft.com/api/mcp?maxTokenBudget=3000', WIKI = 'https://en.wikipedia.org/w/api.php', MAX = 600000;
 const STOP = new Set('a an the and or but if so of to in on at for from with by as is are was were be been am do does did can could will would should shall may might must i me my mine you your he she it its we they them this that these those there here what which who whom whose when where why how any some not no yes just also very really please help hi hey hello thanks thank need want get got have has had im ive dont doesnt didnt cant wont isnt anyone anybody someone know think like about into out up down over than then too much many more most'.split(' '));
+// "Free up space" is not "free space".
+const PAIR = /^(free|clean|speed|set|back|boot|start|wake|tidy)$/i;
+// Pages for programmers and for companies that run servers use the same words and help nobody here.
+const WORK = /^\/(?:[a-z]{2}-[a-z]{2}\/)?(office\/vba|windows\/(win32|uwp|apps|iot|client-management|deployment)|sharepoint|power-[a-z]+|azure|sql|dynamics365|windows-hardware\/drivers|powershell|dotnet|graph|intune|mem|exchange|windows-server|system-center|microsoft-365|entra|purview|visualstudio|cpp|javascript|typescript)(\/|$)/i, TECH = /\b(powershell|cmd|command|server|sql|azure|vba|excel|registry|dism|sfc|chkdsk|visual c|runtime|driver kit|debug\w*)\b/i, MS = /\b(windows|win ?1[01]|xbox|surface|edge|office|outlook|onedrive|teams|minecraft|defender|microsoft)\b/i;
+const forUs = (q, u) => TECH.test(q) || !WORK.test(new URL(u).pathname);
 // The fewest words that still say what it is about. Names, addresses and folders are gone before this.
-const words = (q, n = 9) => { const l = clean(q).replace(/(\w)['\u2019](\w)/g, '$1$2').replace(/\((?:name|a file|email|address|id|number)\)/g, ' ').replace(/[^\p{L}\p{N}.+#-]+/gu, ' ').split(' ').map((w) => w.replace(/^[.-]+|[.-]+$/g, '')).filter((w) => w && !STOP.has(w.toLowerCase().replace(/'/g, ''))); return [...new Set(l)].slice(0, n).join(' ').slice(0, 120); };
+const words = (q, n = 9) => { const l = clean(q).replace(/(\w)['\u2019](\w)/g, '$1$2').replace(/\((?:name|a file|email|address|id|number)\)/g, ' ').replace(/[^\p{L}\p{N}.+#-]+/gu, ' ').split(' ').map((w) => w.replace(/^[.-]+|[.-]+$/g, '')).filter((w, i, a) => w && (!STOP.has(w.toLowerCase().replace(/'/g, '')) || (/^up$/i.test(w) && PAIR.test(a[i - 1] || '')))); return [...new Set(l)].slice(0, n).join(' ').slice(0, 120); };
 const text = (t, n) => { t = String(t || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/&(?:amp;)?(gt|lt|quot|#39|nbsp|amp);/g, (_m, x) => ({ gt: '>', lt: '<', quot: '"', '#39': "'", nbsp: ' ', amp: '&' })[x]).replace(/<\/?[|]?[\w ]{0,30}[|]?>/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/[*_`#|]+/g, ' ').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f]+/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + ' ...' : t; };
 // On the help forum only the part that was marked as the answer counts.
 const solved = (t) => { const i = String(t).search(/##\s*Accepted Answers?:/i); return i < 0 ? t : String(t).slice(i).replace(/^##\s*Accepted Answers?:/i, ''); };
@@ -15,12 +20,18 @@ module.exports = ({ fetch, note = () => {}, wait = 9000 }) => {
   const get = async (u, o) => { const r = await fetch(u, { redirect: 'error', credentials: 'omit', ...o, signal: AbortSignal.timeout(wait) }); if (!r.ok) throw new Error('status ' + r.status); return { r, body: await readCapped(r, MAX) }; };
   // One short talk with Microsoft's server, the way its makers describe it: hello, which tools are there, and one search.
   async function help(q) {
-    note(HELP, 'Look up an answer at Microsoft'); let session = null, id = 0;
+    note(HELP, 'Look up an answer at Microsoft'); const asked = MS.test(q) ? q : `${q} Windows 11 PC`; let out; try { out = await (await meet())(asked); } catch { met = null; out = await (await meet())(asked); }
+    let d = out.structuredContent; if (!d) { const t = (out.content || []).find((c) => c.type === 'text'); d = JSON.parse(t.text); } const l = Array.isArray(d) ? d : d.results || [], seen = new Set();
+    return l.map((x) => ({ from: 'Microsoft', title: text(x.title, 120).replace(/ - Microsoft Q&A$/, ''), text: text(solved(x.content), 900), url: site(x.contentUrl, 'learn.microsoft.com') })).filter((x) => x.url && forUs(q, x.url) && x.text.length > 60 && !seen.has(x.url.split('#')[0]) && seen.add(x.url.split('#')[0])).filter((x) => about(q, x)).slice(0, 4);
+  }
+  // The hello is said once and used for ten minutes, so a question costs one trip and not four.
+  let met = null, metAt = 0; const meet = () => { if (!met || Date.now() - metAt > 6e5) { metAt = Date.now(); met = greet(); met.catch(() => { met = null; }); } return met; };
+  async function greet() {
+    let session = null, id = 0;
     const say = async (method, params) => { const quiet = /^notifications\//.test(method), { r, body } = await get(HELP, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...(session ? { 'Mcp-Session-Id': session } : {}) }, body: JSON.stringify({ jsonrpc: '2.0', ...(quiet ? {} : { id: ++id }), method, ...(params ? { params } : {}) }) }); session = r.headers.get('mcp-session-id') || session; if (quiet) return null; const m = (/^\s*\{/.test(body) ? [body] : body.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5))).map((l) => { try { return JSON.parse(l); } catch { return null; } }).find((x) => x && x.id === id); if (!m || m.error) throw new Error('no answer'); return m.result; };
     await say('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'RigWingman', version: '10' } }); await say('notifications/initialized').catch(() => {});
     const tool = ((await say('tools/list')).tools || []).find((t) => t && t.name === 'microsoft_docs_search'); if (!tool) throw new Error('no search'); const key = Object.keys((tool.inputSchema && tool.inputSchema.properties) || {}).find((k) => /^(query|question)$/.test(k)) || 'query';
-    const out = await say('tools/call', { name: tool.name, arguments: { [key]: q } }); let d = out.structuredContent; if (!d) { const t = (out.content || []).find((c) => c.type === 'text'); d = JSON.parse(t.text); } const l = Array.isArray(d) ? d : d.results || [], seen = new Set();
-    return l.map((x) => ({ from: 'Microsoft', title: text(x.title, 120).replace(/ - Microsoft Q&A$/, ''), text: text(solved(x.content), 900), url: site(x.contentUrl, 'learn.microsoft.com') })).filter((x) => x.url && x.text.length > 60 && !seen.has(x.url.split('#')[0]) && seen.add(x.url.split('#')[0])).filter((x) => about(q, x)).slice(0, 4);
+    return (q) => say('tools/call', { name: tool.name, arguments: { [key]: q } });
   }
   async function wiki(q) {
     note(WIKI, 'Look up an answer at Wikipedia'); const u = new URL(WIKI); for (const [k, v] of Object.entries({ action: 'query', format: 'json', formatversion: 2, generator: 'search', gsrsearch: q, gsrlimit: 3, prop: 'extracts|info', exintro: 1, explaintext: 1, exlimit: 3, inprop: 'url' })) u.searchParams.set(k, v);
@@ -33,4 +44,4 @@ module.exports = ({ fetch, note = () => {}, wait = 9000 }) => {
   }
   return { find };
 };
-Object.assign(module.exports, { words, text, solved, about });
+Object.assign(module.exports, { words, text, solved, about, forUs });

@@ -36,7 +36,7 @@ nav > button svg { width: 20px; height: 20px; flex: none; color: var(--hue); } n
 nav > button[aria-current] { background: var(--hue); color: var(--on); font-weight: 600; } nav > button[aria-current] svg { color: var(--on) !important; }
 nav .foot { margin-top: auto; padding: 12px 10px 0; }
 
-main { overflow-y: auto; padding: 0 36px 48px; outline: none; }
+main { position: relative; overflow-y: auto; padding: 0 36px 48px; outline: none; }
 .head { background: var(--hue); color: var(--on); margin: 0 -36px 28px; padding: 26px 36px 22px; display: flex; justify-content: space-between; align-items: end; gap: 20px 28px; flex-wrap: wrap; }
 .head p { margin-top: 5px; font-weight: 500; } .head .soft { color: inherit; } .head .seg { border-color: var(--on); } .head .seg button { color: var(--on); } .head .seg button[aria-pressed=true] { background: var(--on); color: #fff; }
 .head .btn, .head .btn.quiet { background: var(--on); color: #fff; border-color: var(--on); } .head .btn.quiet { background: transparent; color: var(--on); } .head :focus-visible { outline-color: var(--on); }
