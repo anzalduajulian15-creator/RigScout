@@ -265,14 +265,14 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
     const near = l.filter(([id, v]) => id !== r.from && v > .6 && !/^!(hi|thx|bye|joke|how)$/.test(id)).slice(0, 3).map(([id]) => name(id)).filter(Boolean), b = pc().board, broken = r.from[0] !== '?' || /\b(crash\w*|lag\w*|stutter\w*|freez\w*|won'?t|not work\w*|doesn'?t|stopped|broken|error|no (sound|picture|signal))\b/.test(low(said));
     return { ...r, doubt: true, parts: [{ ...note(bad9 ? X.DOWN : X.SAID), unsure: true }, ...r.parts, p(X.first(said, { broken, board: !laptop() && b && b.model ? `${short(b.maker).split(/[ ,]/)[0]} ${b.model}` : null }))], chips: [...new Set([...(r.chips || []).filter((c) => /fixed|broken/i.test(c)), ...near, ...(r.chips || [])])].slice(0, 4) };
   }
-  const sure = (r) => ({ ...r, sure: true });
+  const sure = (r) => ({ ...r, sure: true }), grave = (r) => ({ ...sure(r), care: true }); // care: something serious, so he does not smile
   const reply = async (text) => weigh(await find(text), text);
   async function find(text) {
     now.did = null; now.id = null; text = String(text || '').slice(0, 400).trim(); const t = low(text); if (!/[a-z0-9?]/i.test(text)) return say(p('Say it in your own words, and I will do my best.'));
-    if (CARE.test(t)) return sure(say(p('I am really glad you said that, and I am sorry it is this heavy. I am only a PC helper, so please talk to a person right now.'), p('In the US you can call or text 988 at any hour. Elsewhere, findahelpline.com shows a number for your country. If you are in danger, call your emergency number.'), p('If someone you trust is near, tell them what you just told me.')));
-    if (SECRET.test(text)) return sure(say(p('Please do not type passwords or card numbers here or in any chat. I did not keep it. If you sent it to someone, change it now.')));
+    if (CARE.test(t)) return grave(say(p('I am really glad you said that, and I am sorry it is this heavy. I am only a PC helper, so please talk to a person right now.'), p('In the US you can call or text 988 at any hour. Elsewhere, findahelpline.com shows a number for your country. If you are in danger, call your emergency number.'), p('If someone you trust is near, tell them what you just told me.')));
+    if (SECRET.test(text)) return grave(say(p('Please do not type passwords or card numbers here or in any chat. I did not keep it. If you sent it to someone, change it now.')));
     // Fire, shock and a chip without its cooler come before everything else, also in the middle of a repair.
-    const risk = RISK.find(([re, no]) => re.test(t) && !(no && no.test(t))); if (risk) return sure(know(risk[2]));
+    const risk = RISK.find(([re, no]) => re.test(t) && !(no && no.test(t))); if (risk) return grave(know(risk[2]));
     if (now.fix && !/\?$/.test(t) && (GOOD.test(t) || (t.length < 60 && (BAD.test(t) || YES.test(t) || /\b(next|another|what else)\b/.test(t))) || (now.fix.ask && now.fix.ask.options.some((o) => slug(o) === slug(t))))) return sure(goOn(t));
     const games9 = all(), f9 = /\b(\d{2,3}) ?(fps|frames)/.exec(t), e = { ...things(text, games9), text, want: f9 ? +f9[1] : 0 }, wait = now.wait, hold = now.hold; now.wait = null;
     if (wait && (e.gpu.length || e.cpu.length || e.game || e.watts) && t.split(' ').length < 9) return sure(DO[wait]({ ...e, watts: e.watts || (hold && hold.watts) || 0 }));
