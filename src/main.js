@@ -56,7 +56,7 @@ function start() {
   ages = require('./ages')({ get, load, save, prefs: () => prefs, savePrefs, DEMO }); shop = require('./shop')({ ages, get, load, save, send, DEMO, notify: (...a) => sh.notify(...a), open: (u) => shell.openExternal(u), steamHere: () => !!(rig && rig.steamPath), list: async (force) => (await lib.list(rig ? resOf() : '1080p', force)).games.map((g) => ({ key: g.key, name: g.name, store: g.store })) }); win0.push(() => shop.look().catch(() => {}));
   gear = require('./gear')({ prefs, savePrefs, load, save, send, contacts, notify: (...a) => sh.notify(...a), PS, psArgs, DEMO, steamRoot: () => (rig && rig.steamPath ? path.normalize(rig.steamPath) : null) }); gear.start();
   clips = require('./clips')({ app, prefs, savePrefs, win: () => win, PS, psArgs, DEMO });
-  tv = require('./tv')({ prefs, savePrefs, win: () => win, send, notify: (...a) => sh.notify(...a), show: () => sh.showWindow(), PS, psArgs, DEMO }); lib = require('./library')({ onGame: (on) => { care.power.game(on); tv.game(on); gameChanged(on); }, beforePlay: () => { if (brains) brains.sleep(); return tv.ready(); }, frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
+  tv = require('./tv')({ prefs, savePrefs, win: () => win, send, notify: (...a) => sh.notify(...a), show: () => sh.showWindow(), PS, psArgs, DEMO }); lib = require('./library')({ onGame: (on, g) => { care.power.game(on); tv.game(on); gameChanged(on); if (on) rivals.begin(g).catch(() => {}); else rivals.end(); }, beforePlay: async (g) => { if (brains) brains.sleep(); await rivals.before(g).catch(() => {}); return tv.ready(); }, frames, xboxId: async () => (await online()).xbox, app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO, rig: () => rig, win: () => win, steamLibrary, fillGames, gameRow, tuned, builtIn: (n, id) => GAMES.find((g) => (id && g.appid === String(id)) || sameGame(g.name, n)), settings: () => sh.settings(), overlayOn: () => sh.overlayOn(), toggleOverlay: () => sh.toggleOverlay() });
   { let cache = null, when = 0; const base = () => { if (!cache || Date.now() - when > 20000) { cache = lib.friendBase(); when = Date.now(); } return cache; }; friends = require('./friends')({ prefs, savePrefs, send, get, base, xboxFriends: () => lib.xboxFriends(), DEMO, load, save }); }
   talk = require('./community')({ prefs, savePrefs, load, save, send, net, DEMO, notify: (...a) => { if (has('people')) sh.notify(...a); }, open: () => line9() && !!(services && services.talk) || process.env.RIGSCOUT_COMMUNITY === '1', reach: () => reach, again: () => joinIn(), onSignal: (from, m) => stream.got(from, m), mayUse: (...a) => journey.mayUse(...a), owns: (id) => !!prizes && prizes.owns(id), describe: (...a) => journey.describe(...a), playing: () => lib.now(), focused: () => !!(win && win.isFocused()) });
   cloud = require('./cloud')({ line: talk.line, saves, prefs, savePrefs, send, pcName: () => String(require('os').hostname() || 'A PC').replace(/[^\w .-]/g, '').slice(0, 40) || 'A PC', DEMO, demo: DEMO ? require('./lib/demo').cloud : null }); if (!DEMO) setInterval(() => cloud.daily().catch(() => {}), 36e5);
@@ -147,9 +147,11 @@ function track(o) {
 // Reads sensors every two seconds while someone is looking, and every six while RigWingman is out of the way.
 let paceNow = 0; const paceFile = () => path.join(app.getPath('userData'), 'pace.txt');
 function pace() { if (DEMO || process.platform !== 'win32') return; const ms = (win && win.isVisible() && !win.isMinimized() && win.isFocused()) || sh.overlayOn() || session ? 2000 : 6000; if (ms !== paceNow) { paceNow = ms; try { fs.writeFileSync(paceFile(), String(ms)); } catch { /* two seconds is the fallback */ } } }
+// In competition mode the reader starts again without its extra driver.
+let lightNow = false; function lighter(on) { if (lightNow === on) return; lightNow = on; if (sensorProc) { const p = sensorProc; p.swap = true; p.kill(); startSensors(); } }
 function startSensors(tries = 0) {
   let buf = '', failed = null;
-  const p = sensorProc = spawn(PS, psArgs('sensors.ps1', '-ParentPid', String(process.pid), '-Pace', paceFile()), { windowsHide: true });
+  const p = sensorProc = spawn(PS, psArgs('sensors.ps1', '-ParentPid', String(process.pid), '-Pace', paceFile(), ...(lightNow ? ['-Light'] : [])), { windowsHide: true });
   p.stdout.setEncoding('utf8');
   p.stdout.on('data', (d) => {
     buf += d; let i;
@@ -166,7 +168,7 @@ function startSensors(tries = 0) {
   p.stderr.on('data', (d) => { err = (err + d).slice(-600); });
   p.on('error', (e) => { failed = e.message; });
   p.on('close', () => {
-    if (quitting) return;
+    if (quitting || p.swap) return;
     live = null;
     if (tries < 2) { setTimeout(() => startSensors(tries + 1), 3000); return; }
     sensorError = failed || err.trim() || 'The sensor reader stopped.'; send('live-error', sensorError);
@@ -329,6 +331,8 @@ on('fps-allow', (yes) => frames.allow(yes !== false));
 on('repairs', () => repair.list());
 on('repair', async (id) => { const r = await repair.run(String(id)); made(`Ran a repair: ${(repair.LIST[String(id)] || {}).name || id}`, { note: 'A repair puts Windows back to normal, so there is nothing to undo.' }); return r; });
 on('services', () => (DEMO ? [{ name: 'Steam', page: 'https://store.steampowered.com/', state: 'up', text: 'Working' }, { name: 'Epic Games', page: 'https://status.epicgames.com/', state: 'part', text: 'Small problems', news: ['Sample: some players cannot sign in'] }, { name: 'Discord', page: 'https://discordstatus.com/', state: 'up', text: 'Working' }, { name: 'Cloudflare', page: 'https://www.cloudflarestatus.com/', state: 'up', text: 'Working' }] : require('./lib/status').look(get)));
+const rivals = require('./rivals')({ PS, psArgs, DEMO, on: () => sh.settings().rival !== false, fans: () => fans, sensors: lighter, send: (...a) => send(...a) });
+on('rivals', () => rivals.look());
 // What RigWingman costs this PC. Measured on a press, never in the background.
 let costing = null;
 on('cost', () => costing ||= (async () => { const C9 = require('./lib/cost'); if (DEMO || process.platform !== 'win32') return C9.sum(DEMO ? require('./lib/demo').cost : { rows: app.getAppMetrics().map((m) => ({ kind: 'app', mb: m.memory.workingSetSize / 1024, cpu: m.cpu.percentCPUUsage })) }); return C9.sum(await new Promise((ok, no) => execFile(PS, psArgs('cost.ps1', '-Id', String(process.pid)), { windowsHide: true, timeout: 60000, maxBuffer: 1e6 }, (e, out) => { try { ok(JSON.parse(out.trim().split('\n').pop())); } catch { no(new Error('Windows did not answer. Try again in a moment.')); } }))); })().finally(() => { costing = null; }));

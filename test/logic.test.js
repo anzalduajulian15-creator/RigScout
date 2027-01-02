@@ -467,6 +467,19 @@ ft('a section that is switched off is gone, and only known sections can be switc
   for (const keep of ['overview', 'temps', 'fix', 'updates', 'parts', 'speed', 'power', 'fans', 'tune', 'changes', 'guard', 'settings']) fa.ok(!used.includes(keep), keep + ' can never be switched off'); fa.ok(sects.SIZES.every((x) => x[3].every((k) => allowed.includes(k))));
   for (const k of ['people', 'awards', 'shop', 'wing']) fa.ok(main9.includes(`has('${k}')`), k + ' also stops in the background');
 });
+ft('games with an anti-cheat are known by name or by their folder', () => {
+  const R9 = require('../src/lib/rivals'); for (const [n, f, k] of [['VALORANT', [], 'vanguard'], ['Call of Duty\u00ae: Warzone\u2122', [], 'ricochet'], ['EA SPORTS FC\u2122 27', [], 'javelin'], ['EA SPORTS FC 27', [], 'javelin'], ['Rust', ['Rust.exe', 'EasyAntiCheat'], 'eac'], ['ELDEN RING', ['start_protected_game.exe'], 'eac'], ['PUBG', ['BattlEye'], 'battleye'], ['Battlefield 1', ['EAAntiCheat.GameServiceLauncher.exe'], 'javelin'], ['Stardew Valley', ['Content'], null], ['Black Mesa', [], null], ['The Battle of Polytopia', [], null], [null, null, null]]) fa.equal(R9.kindOf(n, f), k, String(n));
+  fa.deepEqual(R9.clean({ here: ['faceit', 'faceit', '__proto__', '<b>'], pawn: 1 }), { here: ['faceit'], pawn: true, live: false }); fa.ok(R9.clash({ here: ['faceit'], pawn: true })); fa.ok(!R9.clash({ here: ['faceit'], pawn: false })); fa.ok(!R9.clash(null));
+});
+ft('competition mode puts the driver down for a protected game and takes it up again', async () => {
+  const path9 = require('path'), log = [], cp = require('child_process'), real = cp.execFile, plat = Object.getOwnPropertyDescriptor(process, 'platform'); let on = true, pawn = true;
+  cp.execFile = (_a, _b, _c, cb) => setImmediate(() => cb(null, JSON.stringify({ here: ['vanguard'], pawn }))); Object.defineProperty(process, 'platform', { value: 'win32' }); delete require.cache[require.resolve('../src/rivals')];
+  try {
+    const make = () => require('../src/rivals')({ PS: 'x', psArgs: () => [], DEMO: false, on: () => on, fans: () => ({ rest: () => log.push('rest'), resume: () => log.push('resume') }), sensors: (l) => log.push(l ? 'light' : 'full'), send: () => {} }); let m = make();
+    fa.equal(await m.begin({ name: 'Stardew Valley', dir: path9.join(__dirname) }), false); fa.equal(await m.before({ name: 'VALORANT' }), true); await m.begin({ name: 'VALORANT' }); fa.deepEqual(log, ['rest', 'light'], 'once, even when Play and the watcher both report it'); fa.equal(m.view().now.game, 'VALORANT'); m.end(); m.end(); fa.deepEqual(log, ['rest', 'light', 'full', 'resume']);
+    on = false; fa.equal(await m.begin({ name: 'VALORANT' }), false); on = true; pawn = false; m = make(); fa.equal(await m.begin({ name: 'VALORANT' }), false, 'no driver, nothing to put down'); fa.equal(log.length, 4);
+  } finally { cp.execFile = real; Object.defineProperty(process, 'platform', plat); delete require.cache[require.resolve('../src/rivals')]; }
+});
 ft('what the app costs is added up honestly', () => {
   const { sum } = require('../src/lib/cost'), r = sum({ totalGB: 16, rows: [{ kind: 'app', mb: 200.4, cpu: .25 }, { kind: 'app', mb: 100, cpu: .1 }, { kind: 'temps', mb: 60, cpu: 1 }, { kind: '<b>', mb: 'x', cpu: -5 }] });
   fa.equal(r.mb, 360); fa.equal(r.share, 2.2); fa.equal(r.cpu, 1.4); fa.deepEqual(r.list.map((x) => x.kind), ['app', 'temps']); fa.deepEqual(sum(null), { mb: 0, cpu: 0, share: null, list: [] });

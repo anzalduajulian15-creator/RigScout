@@ -30,6 +30,13 @@ Check (-not ($lines[-1] | ConvertFrom-Json).error) 'sensors report no error'
 Check (@(($lines[-1] | ConvertFrom-Json).hw).Count -gt 0) 'sensors find hardware'
 Check (@(Get-ChildItem "$env:SystemRoot\Temp" -Filter 'rigscout-*').Count -eq 0) 'private temp folder is cleaned up'
 
+# Competition mode: the quiet reader leaves the processor, board and memory chips alone, and still knows how busy the PC is.
+$job = Start-Job { param($n, $p) powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $n 'sensors.ps1') -ParentPid $p -Light } -ArgumentList (Resolve-Path $native).Path, $PID
+Start-Sleep 20; $lines = @(Receive-Job $job); Stop-Job $job; $lines[-1]; $q = $lines[-1] | ConvertFrom-Json
+Check ($q.light -and @($q.hw | Where-Object { $_.type -in 'Motherboard', 'SuperIO', 'Storage' }).Count -eq 0 -and @(($q.hw | Where-Object type -eq 'Cpu').sensors).Count -eq 1 -and @(($q.hw | Where-Object type -eq 'Memory').sensors).Count -eq 2) 'the quiet reader uses no extra driver'
+$rv = RunScript 'rivals.ps1' @(); $rv; $rj = $rv | ConvertFrom-Json; Check (-not $rj.pawn -and @($rj.here).Count -eq 0) 'a PC without anti-cheats says so'
+New-Item 'HKLM:\SYSTEM\CurrentControlSet\Services\FACEIT' -Force | Out-Null; $rj = RunScript 'rivals.ps1' @() | ConvertFrom-Json; Remove-Item 'HKLM:\SYSTEM\CurrentControlSet\Services\FACEIT' -Recurse -Force; Check (@($rj.here)[0] -eq 'faceit') 'an installed anti-cheat is noticed'
+
 $net = RunScript 'network.ps1' @(); $net; $n = $net | ConvertFrom-Json
 Check ($n.type -and @($n.internet).Count -eq 25) "connection is described ($($n.type))"
 Check ($net -notmatch '\d+\.\d+\.\d+\.\d+') 'no network address leaves the script'

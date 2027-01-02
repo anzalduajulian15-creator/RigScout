@@ -89,7 +89,7 @@ module.exports = function makeLibrary(x) {
   async function play(k) {
     const g = byKey(k); if (!g) throw new Error('That game is no longer installed.'); const l = L.launch(g); if (DEMO) return { name: g.name };
     if (!l) throw new Error(`${L.STORES[g.store]} did not share how to start this game. Open it from there once, then try again.`);
-    if (process.platform !== 'win32') throw new Error('Only available on Windows.'); await x.beforePlay();
+    if (process.platform !== 'win32') throw new Error('Only available on Windows.'); await x.beforePlay(g);
     const admin = !!(x.rig() && x.rig().admin), explorer = (a) => new Promise((ok, no) => { const p = spawn(path.join(SYS, 'explorer.exe'), [a], { detached: true, stdio: 'ignore' }); p.on('error', no); p.on('spawn', () => { p.unref(); ok(); }); });
     // Going through Explorer means a game never inherits administrator rights from RigWingman.
     if (l.app) await explorer('shell:AppsFolder\\' + l.app);
@@ -101,7 +101,7 @@ module.exports = function makeLibrary(x) {
     }
     return { name: g.name };
   }
-  function begin(g) { x.onGame(true); playing = { g, at: Date.now(), seen: [] }; if (x.settings().overlayPlay && !x.overlayOn()) { playing.overlay = true; x.toggleOverlay(); } send('playing', { key: keyOf(g), name: g.name, at: playing.at }); }
+  function begin(g) { x.onGame(true, g); playing = { g, at: Date.now(), seen: [] }; if (x.settings().overlayPlay && !x.overlayOn()) { playing.overlay = true; x.toggleOverlay(); } send('playing', { key: keyOf(g), name: g.name, at: playing.at }); }
   // Totals start from the sessions already saved, then grow with each new one.
   function counted() { if (!tally) { tally = TL.from(plays.slice(1), (k) => (byKey(k) || {}).name); } return tally; }
   function end() {
