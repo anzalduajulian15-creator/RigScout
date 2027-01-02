@@ -11,7 +11,7 @@ let names = null; const all = () => (names ||= C.stops().filter(([, s]) => s.inc
 const PLAIN = /^(FILE_SYSTEM|CACHE_MANAGER|SECURITY_SYSTEM|DRIVE_EXTENDER|REGISTRY_ERROR|DATA_BUS_ERROR|MEMORY_MANAGEMENT|INSTALL_MORE_MEMORY|SETUP_FAILURE|HYPERVISOR_ERROR|PAGE_NOT_ZERO|NO_BOOT_DEVICE)$/;
 
 function read(lines) {
-  const L = (Array.isArray(lines) ? lines : []).slice(0, 80).map((x) => String(x || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300)).filter(Boolean), text = L.join('\n'), blue = /\b(stop ?code|ran into a problem|needs to restart|what failed|blue ?screen|collecting some error info|stopcode|problem has been detected)\b/i.test(text);
+  const L = (Array.isArray(lines) ? lines : []).slice(0, 160).map((x) => String(x || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300)).filter(Boolean), text = L.join('\n'), blue = /\b(stop ?code|ran into a problem|needs to restart|what failed|blue ?screen|collecting some error info|stopcode|problem has been detected)\b/i.test(text);
   if (!/[a-z0-9]{2}/i.test(text)) return { said: '', q: null, kind: null };
   const fm = /\b([a-z][a-z0-9_]{2,20})\s?[.,]\s?sys\b/i.exec(text), raw9 = fm ? fm[1].toLowerCase() : null, file = raw9 && !FILES[raw9] ? Object.keys(FILES).find((k) => k.length > 4 && shape(k) === shape(raw9)) || raw9 : raw9, out = (o) => ({ said: o.said || text.slice(0, 400), file: file ? { name: file + '.sys', what: named(file) } : null, ...o });
   // 1. The line after "Stop code:", or any line that is the name of one.

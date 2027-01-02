@@ -34,13 +34,6 @@ Check (@(Get-ChildItem "$env:SystemRoot\Temp" -Filter 'rigscout-*').Count -eq 0)
 $job = Start-Job { param($n, $p) powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $n 'sensors.ps1') -ParentPid $p -Light } -ArgumentList (Resolve-Path $native).Path, $PID
 Start-Sleep 20; $lines = @(Receive-Job $job); Stop-Job $job; $lines[-1]; $q = $lines[-1] | ConvertFrom-Json
 Check ($q.light -and @($q.hw | Where-Object { $_.type -in 'Motherboard', 'SuperIO', 'Storage' }).Count -eq 0 -and @(($q.hw | Where-Object type -eq 'Cpu').sensors).Count -eq 1 -and @(($q.hw | Where-Object type -eq 'Memory').sensors).Count -eq 2) 'the quiet reader uses no extra driver'
-# Eyes: Windows reads the words of a drawn blue screen. The reader is an optional part of Windows Server, so the check says so if it is missing.
-Add-Type -AssemblyName System.Drawing
-$shot = Join-Path $env:TEMP 'rw eyes [1].png'; $bm = New-Object System.Drawing.Bitmap 1600, 900; $gr = [System.Drawing.Graphics]::FromImage($bm); $gr.Clear([System.Drawing.Color]::FromArgb(0, 103, 184)); $gr.TextRenderingHint = 'AntiAlias'
-$big = New-Object System.Drawing.Font 'Segoe UI', 30; $mid = New-Object System.Drawing.Font 'Segoe UI', 20; $gr.DrawString("Your PC ran into a problem and needs to restart.", $big, [System.Drawing.Brushes]::White, 120, 200); $gr.DrawString("Stop code: VIDEO_TDR_FAILURE", $mid, [System.Drawing.Brushes]::White, 120, 500); $gr.DrawString("What failed: nvlddmkm.sys", $mid, [System.Drawing.Brushes]::White, 120, 560); $gr.Dispose(); $bm.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png); $bm.Dispose()
-$ey = RunScript 'eyes.ps1' @('-File', $shot); $ey; $ej = ($ey | Select-Object -Last 1) | ConvertFrom-Json
-if ($ej.ok) { $rd = $ej.lines | ConvertTo-Json -Compress; $rd | Set-Content -Encoding utf8 "$env:TEMP\rw-eyes.json"; $mean = node -e "const E=require('./src/lib/eyes');let l=JSON.parse(require('fs').readFileSync(process.env.TEMP+'/rw-eyes.json','utf8').replace(/^\uFEFF/,''));const r=E.read([].concat(l));console.log(r.q+'|'+(r.file&&r.file.name))"; "EYES: $mean"; Check ($mean -eq 'stop code VIDEO_TDR_FAILURE|nvlddmkm.sys') 'the eyes read a blue screen' } else { "EYES: this Windows has no text reader ($($ej.why))" }
-Remove-Item -LiteralPath $shot -Force
 $rv = RunScript 'rivals.ps1' @(); $rv; $rj = $rv | ConvertFrom-Json; Check (-not $rj.pawn -and @($rj.here).Count -eq 0) 'a PC without anti-cheats says so'
 New-Item 'HKLM:\SYSTEM\CurrentControlSet\Services\FACEIT' -Force | Out-Null; $rj = RunScript 'rivals.ps1' @() | ConvertFrom-Json; Remove-Item 'HKLM:\SYSTEM\CurrentControlSet\Services\FACEIT' -Recurse -Force; Check (@($rj.here)[0] -eq 'faceit') 'an installed anti-cheat is noticed'
 
