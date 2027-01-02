@@ -35,6 +35,19 @@ jobs:
       - name: Read screens
         shell: powershell
         run: ./test/eyes.ps1
+  # Hostile input against everything the window can ask for. Programs are written down instead of started, so nothing on the machine changes.
+  attack:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci
+      - name: Attack every door of the app
+        env: { WIN: '1' }
+        run: node test/attack.js
   test:
     runs-on: windows-latest
     timeout-minutes: 80
@@ -48,10 +61,6 @@ jobs:
       - run: npm test
       - name: Look something up for real
         run: node test/lookup-live.js
-      # Programs are written down instead of started, so a hostile call cannot restart the app or change the machine.
-      - name: Attack every door of the app
-        env: { WIN: '1' }
-        run: node test/attack.js
       - name: Press every button
         run: node test/monkey.js
       # The buttons open Windows tools and restart RigWingman. Close them and forget their settings, so the next checks start clean.
@@ -96,7 +105,7 @@ jobs:
         with: { name: microsoft-store, path: dist/RigWingman-Store.appx }
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
+    needs: [test, attack, eyes]
     runs-on: windows-latest
     permissions:
       contents: write
