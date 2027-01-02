@@ -231,6 +231,8 @@ module.exports = function makeLibrary(x) {
     cardData(res) { const c = card(), rows = (games || []).map((g) => row(g, res)).sort((a, b) => b.mins - a.mins); return { ...c, top: rows.slice(0, 4).filter((r) => r.mins).map((r) => ({ name: r.name, hours: hours(r.mins), cover: r.cover, store: L.STORES[r.store] })), bg: rows[0] ? rows[0].bg : [], games: rows.length }; },
     // Folders of games whose files an ordinary program may change. Games from the Xbox app are sealed by Windows.
     folders: async () => { await api.list('1080p').catch(() => {}); return (games || []).filter((g) => g.dir && g.store !== 'xbox' && !/\.exe$/i.test(g.dir) && fs.existsSync(g.dir)).map((g) => ({ name: g.name, store: g.store, dir: path.resolve(g.dir) })); },
+    // For the person's own profile page: names, hours and the last day played. Nothing else leaves this list.
+    brief: async () => { await refresh(false); return (games || []).map((g) => { const r = row(g, '1080p'); return { name: r.name, store: g.store, mins: r.mins, last: r.last }; }); },
     now: () => (playing ? { name: playing.g.name, store: playing.g.store, at: playing.at } : null),
     // Everything the achievements need to know, counted from what is on this PC.
     facts() {
