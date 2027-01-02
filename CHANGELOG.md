@@ -19,7 +19,7 @@
 - **Lighter while you play.** The app sleeps when a game covers it. Pick Everything, Games and my PC, or Just my PC. It measures its own memory and processor use for you.
 - **Competition mode:** tells you when a game's cheat protection does not like the fan or temperature driver, and steps back for that game.
 - **32 new avatars, 18 frames,** and real pictures or drawn scenes for every game.
-- **Security:** hostile input against everything the app can do, and against every function of our server, on every release. See [how we protect you](https://rigwingman.com/secure.html).
+- **Security:** hostile input against everything the app can do, and against every function of our server, on every release. RigWingman now always installs into the folder that Windows protects, and nothing it opens for you gets administrator rights. See [how we protect you](https://rigwingman.com/secure.html).
 
 ## 9.0.0
 - **Ask Wingman:** talk to RigWingman about your PC in your own words. It knows your parts, remembers what you were talking about, compares cards, tells you what a game will run like, and walks you through a fix one step at a time. It knows 583 checked answers, runs on your PC and works offline. It can read answers aloud.

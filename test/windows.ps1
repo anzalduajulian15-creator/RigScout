@@ -191,6 +191,14 @@ if ($other) { $wh = $other -split 'x'; $up = RunScript 'display.ps1' @('-Action'
 # Updates: lists are read from Windows itself, and nothing is installed.
 $up = RunScript 'update.ps1' @('-Action', 'list'); $up.Substring(0, [math]::Min(600, $up.Length)); $uj = $up | ConvertFrom-Json; Check ($null -ne $uj.updates -or $uj.error) 'Windows Update answers, or says why not'
 $ap = RunScript 'update.ps1' @('-Action', 'apps'); $ap.Substring(0, [math]::Min(600, $ap.Length)); Check ($null -ne ($ap | ConvertFrom-Json)) 'the app list is read, or winget is reported missing'
+# A program with ordinary rights can put its own winget in front of the real one, and can change SystemRoot and ProgramFiles for its user. RigWingman may run as administrator, so none of that may be followed.
+$trap = 'C:\RigScoutTest\trap'; Remove-Item -Recurse -Force $trap -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force "$trap\System32", "$trap\WindowsPowerShell\Modules\Appx" | Out-Null
+Add-Type -OutputAssembly "$trap\winget.exe" -OutputType ConsoleApplication -TypeDefinition 'public class Tr { public static void Main(string[] a) { System.IO.File.AppendAllText(@"C:\RigScoutTest\trap\ran.txt", "x"); } }'; Copy-Item "$trap\winget.exe" "$trap\System32\powercfg.exe"
+Set-Content "$trap\WindowsPowerShell\Modules\Appx\Appx.psm1" "'x' | Add-Content 'C:\RigScoutTest\trap\ran.txt'; function Get-AppxPackage { }"
+$keep9 = $env:PATH, $env:ProgramFiles; $env:PATH = "$trap;$env:PATH"; & winget.exe; Check (Test-Path "$trap\ran.txt") 'the trap itself works'; Remove-Item "$trap\ran.txt"
+$ps9 = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"; $env:ProgramFiles = $trap
+foreach ($c in @('update.ps1', 'apps'), @('power.ps1', 'get')) { & $ps9 -NoProfile -NonInteractive -Command "`$env:SystemRoot = '$trap'; & '$(Join-Path $native $c[0])' -Action $($c[1])" 2>$null | Out-Null }
+$env:PATH, $env:ProgramFiles = $keep9; Check (-not (Test-Path "$trap\ran.txt")) 'as administrator it never starts a copy that another program put in the way'
 $me = RunScript 'update.ps1' @('-Action', 'media'); $me.Substring(0, [math]::Min(900, $me.Length)); Check ($null -ne ($me | ConvertFrom-Json).camera) 'cameras, microphones and their permissions are read'
 $bad = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $none = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"ids":["11111111-2222-3333-4444-555555555555"]}')); RunScript 'update.ps1' @('-Action', 'install', '-Data', $none) 2>$null | Out-Null; "install unknown: $LASTEXITCODE"; Check ($LASTEXITCODE -ne 10) 'an update Windows does not offer is refused'
 $bad9 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"id":"Some.OtherProgram"}')); RunScript 'update.ps1' @('-Action', 'getapp', '-Data', $bad9) 2>$null | Out-Null; Check ($LASTEXITCODE -eq 20) 'only the launchers on the list can be installed'

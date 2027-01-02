@@ -1,7 +1,7 @@
 # Fan control through LibreHardwareMonitor. The PC's own automatic control comes back whenever this script ends: when RigWingman
 # closes or crashes, when a temperature cannot be read, or when you switch it off. Hot parts always win: at 85 C every fan goes to full.
 param([Parameter(Mandatory = $true)][ValidateSet('list', 'run', 'math')][string]$Action, [int]$ParentPid, [string]$Data)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 function Emit($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Depth 6 -Compress)); [Console]::Out.Flush() }
 $FLOOR = 30; $HOT = 85; $COOL = 78

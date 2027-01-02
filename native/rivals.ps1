@@ -1,5 +1,5 @@
 # Which anti-cheats live on this PC, and is the PawnIO driver here? It only looks at the list of Windows services. It changes nothing and never touches an anti-cheat.
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $at = 'HKLM:\SYSTEM\CurrentControlSet\Services\'

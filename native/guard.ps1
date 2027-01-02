@@ -1,6 +1,6 @@
 # Reports how well this PC is protected, and asks the antivirus built into Windows to scan. Never turns a protection off.
 param([Parameter(Mandatory = $true)][ValidateSet('status', 'startup', 'scan', 'cancel', 'update', 'remove')][string]$Action, [string]$Data)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $req = $null; if ($Data) { $req = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Data)) | ConvertFrom-Json }

@@ -1008,3 +1008,21 @@ t('everyday Windows questions, and names of blue screens with the last word left
   // Advice for a brand new PC, and about a program that hides, only when the question says so.
   q.doesNotMatch(await say('my computer turns on but the monitor says no signal'), /Shipping can shake/); q.doesNotMatch(await say('Task Manager freezes and games will not launch after an update'), /hidden mining/);
 });
+
+t('as administrator, nothing that is opened inherits those rights, and Windows itself says where it lives', async () => {
+  const q = require('node:assert'), EE = require('node:events'), O = require('../src/outside'), R9 = require('../src/lib/root'), ran = [], go = (f, a, o) => { const p = new EE(); p.unref = () => {}; ran.push([f, a, o]); setImmediate(() => p.emit('spawn')); return p; };
+  q.equal(R9.rootOf(['C:\\Program Files\\RigWingman\\RigWingman.exe', 'C:\\WINDOWS\\SYSTEM32\\ntdll.dll']), 'C:\\WINDOWS'); q.equal(R9.rootOf(['C:\\x\\ntdll.dll']), null); q.equal(R9.rootOf(null), null);
+  // Another program changed the setting. The running program knows better.
+  const env = { SystemRoot: 'C:\\Users\\x\\fake' }; q.equal(R9.fix(env, { getReport: () => ({ sharedObjects: ['\\\\?\\D:\\Windows\\System32\\ntdll.dll'] }) }), 'D:\\Windows'); q.equal(env.SystemRoot, 'D:\\Windows'); q.equal(R9.fix({}, { getReport() { throw new Error('no'); } }), null);
+  q.equal(O.elevated('C:\\Windows', () => ['SAM']), true); q.equal(O.elevated('C:\\Windows', () => { throw new Error('EPERM'); }), false);
+  // With ordinary rights nothing changes.
+  const plain = { openExternal: async () => 'own', openPath: async () => '' }; q.equal(O.guard(plain, { root: 'C:\\Windows', admin: false, start: go }), false); q.equal(await plain.openExternal('https://a.example/'), 'own'); q.equal(ran.length, 0);
+  const sh = { openExternal: async () => q.fail('inherits'), openPath: async () => q.fail('inherits') }; O.guard(sh, { root: 'C:\\Windows', admin: true, start: go });
+  await sh.openExternal('https://store.steampowered.com/app/620/?a=1,2&b=3'); q.equal(await sh.openPath('C:\\Users\\x\\Desktop\\Tor Browser\\Browser\\firefox.exe'), ''); await sh.openExternal('steam://install/620');
+  q.ok(ran.every(([f, , o]) => f === 'C:\\Windows\\explorer.exe' && o.windowsVerbatimArguments)); q.deepEqual(ran.map((x) => x[1][0]), ['"https://store.steampowered.com/app/620/?a=1%2C2&b=3"', '"C:\\Users\\x\\Desktop\\Tor Browser\\Browser\\firefox.exe"', '"steam://install/620"']);
+  q.notEqual(await sh.openPath('C:\\a" /select,C:\\b'), ''); q.equal(ran.length, 3); await q.rejects(sh.openExternal('not an address'));
+  // The app does this before it loads anything else, and no script follows a setting that ordinary programs can change.
+  const main = fs2.readFileSync(path2.join(__dirname, '../src/main.js'), 'utf8'); q.ok(main.indexOf("require('./lib/root').fix()") > 0 && main.indexOf("require('./lib/root').fix()") < main.indexOf("require('./lib/analyze')"));
+  const nat = path2.join(__dirname, '../native'); for (const f of fs2.readdirSync(nat).filter((x) => x.endsWith('.ps1'))) { const s = fs2.readFileSync(path2.join(nat, f), 'utf8'), at = s.indexOf('$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory)'); q.ok(at > 0 && at < 1400, f); q.ok(!/\$env:(SystemRoot|ProgramFiles|windir)/i.test(s.slice(0, at)), f); }
+  const pk = require('../package.json').build.nsis; q.equal(pk.allowToChangeInstallationDirectory, false); q.equal(pk.perMachine, true); q.match(fs2.readFileSync(path2.join(__dirname, '../build/installer.nsh'), 'utf8'), /StrCpy \$INSTDIR "\$PROGRAMFILES64/);
+});

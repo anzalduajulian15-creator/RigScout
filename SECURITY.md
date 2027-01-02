@@ -8,8 +8,10 @@ Only the newest version gets fixes.
 ## How RigWingman protects itself
 | Risk | What is done |
 |---|---|
-| Malware swapping the app's files, then waiting for administrator rights | Installs into Program Files, which ordinary programs cannot change. The app checks its own code and will not start if it was altered |
+| Malware swapping the app's files, then waiting for administrator rights | Always installs into Program Files, which ordinary programs cannot change, and moves older copies there. The app checks its own code and will not start if it was altered |
 | Another program driving RigWingman or using it to run scripts | Debugging ports, Node mode and NODE_OPTIONS are switched off in the installed app |
+| Malware changing where Windows is said to be, or putting a fake winget in the way | The Windows folder is taken from Windows itself and never from a setting, and as administrator only the protected copy of winget is used |
+| Links and programs getting administrator rights from RigWingman | As administrator, everything it opens goes through the Explorer that is already running, which has ordinary rights |
 | Fake Windows modules or temp files hijacking the scan | Scripts load modules only from Windows folders, and compile in a locked folder when running as administrator |
 | Harmful text in game names, deal posts or part names | Everything is shown as plain text under a strict content policy. Nothing from the web can run as code |
 | Harmful links in deal posts | Links open only for a short list of known sites, over HTTPS |

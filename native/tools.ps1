@@ -1,7 +1,7 @@
 # Lists and changes a small, fixed set of Windows settings. Every change here is one the user pressed a button for.
 param([Parameter(Mandatory = $true)][ValidateSet('list', 'startup', 'power', 'clean', 'close')][string]$Action, [string]$Data)
 # Only load modules that ship with Windows, never ones another program left in the user's Documents.
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $req = $null

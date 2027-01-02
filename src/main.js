@@ -1,5 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell, net: webNet, safeStorage, Menu, clipboard, ClipboardItem, globalShortcut, dialog, protocol, session: webSession } = require('electron');
 const { spawn, execFile } = require('child_process');
+// Before anything else: ask Windows where it lives, and make sure that what we open never inherits administrator rights.
+if (process.platform === 'win32') { const root = require('./lib/root').fix() || process.env.SystemRoot || 'C:\\Windows', O9 = require('./outside'); O9.guard(shell, { root, admin: O9.elevated(root) }); }
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const A = require('./lib/analyze'), { summarize } = require('./lib/sensors'), O = require('./lib/online');
 const GAMES = require('./data/games'), P = require('./lib/plan'), R = require('./lib/report'), B = require('./lib/bench'), N = require('./lib/net'), { judge } = require('./lib/netjudge'), { score } = require('./lib/score'), { everyPart } = require('./lib/parts'), T = require('./lib/tuner'), { check: driverCheck } = require('./lib/driver'), { explain: explainCrashes } = require('./lib/crashes'), { sameGame } = require('./lib/library'), { isId } = require('./lib/xbox');

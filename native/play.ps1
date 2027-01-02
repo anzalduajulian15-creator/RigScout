@@ -1,6 +1,6 @@
 # Watches for games being opened and closed. Reads a list of game folders and only ever reports a game's number.
 param([int]$ParentPid, [string]$List, [int]$Every = 6)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 $skip = 'unins|setup|install|redist|crash|report|helper|launcher|updater|bootstrap|webhelper|overlay|easyanticheat|eac|battleye|beservice|benchmark|config|editor|server|cefprocess|subprocess|dotnet|vc_?red|dxsetup|gamelaunch'
 $games = @([IO.File]::ReadAllText($List) | ConvertFrom-Json | ForEach-Object { $_ })

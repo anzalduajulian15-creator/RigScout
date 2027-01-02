@@ -1,6 +1,6 @@
 # What RigWingman itself uses right now: this app and the small helpers it started, and nothing else. Only numbers and the helpers' kinds leave this script.
 param([Parameter(Mandatory = $true)][int]$Id)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 function Mine {

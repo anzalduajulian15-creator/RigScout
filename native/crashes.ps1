@@ -1,5 +1,5 @@
 # Reads what Windows wrote down about programs and blue screens that crashed in the last 30 days. Changes nothing.
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $since = (Get-Date).AddDays(-30); $out = [ordered]@{ apps = @(); blue = @(); errors = @() }
 function Events($log, $provider, $id, $max) { try { @(Get-WinEvent -FilterHashtable @{ LogName = $log; ProviderName = $provider; Id = $id; StartTime = $since } -MaxEvents $max -ErrorAction Stop) } catch { if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*' -and $_.Exception.Message -notmatch 'provider') { $out.errors += $_.Exception.Message }; @() } }

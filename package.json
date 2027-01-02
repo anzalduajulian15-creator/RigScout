@@ -45,7 +45,7 @@
     "nsis": {
       "oneClick": false,
       "perMachine": true,
-      "allowToChangeInstallationDirectory": true,
+      "allowToChangeInstallationDirectory": false,
       "artifactName": "RigWingman-Setup.exe",
       "license": "LICENSE.txt",
       "allowElevation": true,

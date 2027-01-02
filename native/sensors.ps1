@@ -2,7 +2,7 @@
 # Light reads only what the graphics driver and Windows share, so no extra driver is used. Competition mode asks for that.
 param([Parameter(Mandatory = $true)][int]$ParentPid, [string]$Pace, [switch]$Light)
 # Only load modules that ship with Windows, never ones another program left in the user's Documents.
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 function Emit($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Depth 6 -Compress)); [Console]::Out.Flush() }

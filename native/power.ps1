@@ -1,7 +1,8 @@
 # Switches between RigWingman's own power plans. The plans you already have are never edited.
 param([Parameter(Mandatory = $true)][ValidateSet('get', 'set', 'remove')][string]$Action, [string]$Mode, [string]$Back, [switch]$All)
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
-$cfg = Join-Path $env:SystemRoot 'System32\powercfg.exe'; $balanced = '381b4222-f694-41f0-9685-ff5bb260df2e'
+$cfg = [IO.Path]::Combine([Environment]::SystemDirectory, 'powercfg.exe'); $balanced = '381b4222-f694-41f0-9685-ff5bb260df2e'
 # Name, lowest and highest processor speed in percent, boost style, and how much to favour saving energy.
 $plans = [ordered]@{
   performance = @('52696753-636f-7574-5065-72666f726d01', 'RigWingman Performance', 80, 100, 2, 0)

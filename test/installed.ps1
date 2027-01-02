@@ -57,6 +57,11 @@ $p = Start-Process -PassThru $exe -ArgumentList '--remote-debugging-port=9555'; 
 $open = $false; try { $open = [bool](Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9555/json -TimeoutSec 3) } catch { }
 Check ($p.HasExited -and -not $open) 'refuses to run with a debugging port'
 
+# A folder outside Program Files can be changed by every program, and RigWingman may run as administrator. So it does not go there, not even if it is told to.
+$own = 'C:\RigScoutTest\open'; New-Item -ItemType Directory -Force $own | Out-Null; Start-Process -Wait $setup -ArgumentList '/S', "/D=$own\RigWingman"
+Check (-not (Test-Path "$own\RigWingman")) 'it refuses a folder that other programs can change'
+Check (Test-Path $exe) 'and stays in Program Files'
+
 # Without the protections, these would turn RigWingman.exe into a general script runner.
 $mark = "$env:TEMP\rigscout-node.txt"; $js = "$env:TEMP\evil.js"; "require('fs').writeFileSync(process.env.MARK, 'x')" | Set-Content $js; $env:MARK = $mark
 $env:ELECTRON_RUN_AS_NODE = '1'; $p = Start-Process -PassThru $exe -ArgumentList $js; Start-Sleep 8; Remove-Item Env:ELECTRON_RUN_AS_NODE
