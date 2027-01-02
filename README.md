@@ -44,6 +44,7 @@ Windows may warn about an unknown publisher because the installer is not code-si
 | Deals | Recent PC part sales, plus a price watch that notifies you |
 | Tune-up | Startup apps, power plan, temporary files, and shortcuts to 14 Windows tools |
 | Speed test | Processor, graphics and drive scores to compare before and after a change |
+| Your size | Pick Everything, Games and my PC, or Just my PC, or switch single sections off. What is off does nothing in the background, and RigWingman measures its own memory and processor use for you |
 | Settings | Five themes, 60 backgrounds, a designer for your own, plus 12 dark ones for adults, shading, corners and text size, Celsius or Fahrenheit, heat alerts, an in-game overlay (Ctrl+Shift+F10), running in the background, and your own backgrounds |
 | Community | 31 communities, a question of the day, videos and shorts from YouTube and Twitch, private locked messages, profiles with 157 avatars, and streams straight to friends |
 | TV mode | Plug in a TV and RigWingman offers to fill it, sets the screen for your game and puts it back after. Works with a controller, with a keyboard on screen |

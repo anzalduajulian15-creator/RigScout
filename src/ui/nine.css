@@ -93,3 +93,5 @@ body.wingup #mate:not(:has(.matetip, .matecall)) { visibility: hidden; }
 .hcover { position: relative; } .hcover img { position: absolute; inset: 0; }
 
 .ownpic { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 8px; overflow: hidden; background: var(--lift); } .ownpic img { width: 100%; height: 100%; object-fit: cover; } .aw.fromgame:not(.got) .ownpic { opacity: .55; filter: grayscale(.6); }
+.sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; } .sizes button { display: grid; gap: 4px; align-content: start; text-align: left; background: var(--deep); color: inherit; border: 2px solid var(--edge); border-radius: 10px; padding: 12px 14px; } .sizes button:hover { border-color: var(--soft); } .sizes button[aria-pressed=true] { border-color: var(--sun); background: var(--lift); } .sizes .small { color: var(--soft); } .cost9 .mestats { margin: 0 0 10px; }
+.settings .sizes { grid-template-columns: 1fr; }

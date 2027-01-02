@@ -168,6 +168,12 @@ $cr = RunScript 'crashes.ps1' @(); $cr.Substring(0, [math]::Min(900, $cr.Length)
 if ($cs | Where-Object { $_.app -match 'FallsOver' }) { 'ok  a real crash is found' } else { 'note  Windows wrote no record of the test crash on this machine' }
 
 # TV mode: screens are read, a size the screen offers is set and put back, and one it lacks is refused.
+# What RigWingman costs: a busy helper counts, another program that was started from here does not.
+$busy = Start-Process powershell.exe -ArgumentList '-NoProfile', '-Command', '"sensors.ps1"; while ($true) { }' -PassThru -WindowStyle Hidden; $note = Start-Process notepad.exe -PassThru; Start-Sleep 2
+$c = RunScript 'cost.ps1' @('-Id', "$PID"); $c; $cj = $c | ConvertFrom-Json; Stop-Process -Id $busy.Id, $note.Id -Force
+Check (@($cj.rows).Count -ge 2 -and ($cj.rows | Measure-Object mb -Sum).Sum -gt 20 -and $cj.totalGB -gt 1) 'the app can measure its own memory'
+Check ((@($cj.rows) | Where-Object { $_.kind -eq 'temps' } | Measure-Object cpu -Sum).Sum -gt 1) 'a busy helper shows up as processor use'
+Check ($c -notmatch 'notepad|\\') 'no names or paths leave the script'
 $d = RunScript 'display.ps1' @('-Action', 'list'); $d; $dj = $d | ConvertFrom-Json; Check (-not $dj.error -and @($dj.sizes).Count -gt 0 -and $dj.now[0] -gt 0) 'screens and their sizes are read'
 $no = RunScript 'display.ps1' @('-Action', 'set', '-W', '1234', '-H', '567') | ConvertFrom-Json; Check (-not $no.done -and $no.now[0] -eq $dj.now[0]) 'a size the screen lacks is refused'
 $other = @($dj.sizes | Where-Object { $_ -ne ('{0}x{1}' -f $dj.now[0], $dj.now[1]) })[0]

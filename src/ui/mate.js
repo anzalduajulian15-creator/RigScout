@@ -1,7 +1,7 @@
 'use strict';
 // Wingman's character: a picture beside his answers, and a small call box in the corner of every page. He can be changed, held still, or switched off.
 let mateOpen = false, mateSay = null, mateFeel = 'calm', mateHot = 0, mateT = null, mateAt = null;
-const mateId = () => S.set.mate || 'bolt', mateName = () => (Mates.MATES[mateId()] || { name: 'Wingman' }).name, mateOn = () => mateId() !== 'none';
+const mateId = () => S.set.mate || 'bolt', mateName = () => (Mates.MATES[mateId()] || { name: 'Wingman' }).name, mateOn = () => mateId() !== 'none' && !offList().includes('wing');
 const matePut = async (c) => { const r = await attempt(() => call('settings', c)); if (r) S.set = r; return r; };
 const mateFace = (mood) => (mateOn() ? h('div', { cls: 'mateface' }, Mates.draw(h, mateId(), mood)) : h('img', { src: 'icon.png', alt: '', width: 34, height: 34 }));
 // Windows has voices of its own. Only those that work on the PC are used, so nothing is sent away to be read.
@@ -63,7 +63,7 @@ function wingLine() {
   return ['Your PC looks healthy. Want me to find more frames for your games?', ['How do I get more FPS?']];
 }
 function wingBar() {
-  if (!S.a) return null; const [line, ask9] = wingLine(), i = h('input', { type: 'text', maxlength: 400, placeholder: 'Ask me anything about your PC or a game', 'aria-label': 'Ask Wingman', autocomplete: 'off' }), name = mateName();
+  if (!S.a || offList().includes('wing')) return null; const [line, ask9] = wingLine(), i = h('input', { type: 'text', maxlength: 400, placeholder: 'Ask me anything about your PC or a game', 'aria-label': 'Ask Wingman', autocomplete: 'off' }), name = mateName();
   const bar = h('section', { cls: 'wingbar', 'aria-label': 'Wingman' }, mateFace('happy'), h('div', { cls: 'grow' }, h('p', null, h('b', null, `${name}: `), line), h('form', { onsubmit: (e) => { e.preventDefault(); if (i.value.trim()) askOpen(i.value); } }, i, h('button', { cls: 'btn' }, 'Ask')), h('div', { cls: 'chips' }, [...ask9, 'What should I upgrade?', 'Which games can I play?'].slice(0, 3).map((t) => h('button', { onclick: () => askOpen(t) }, t)))));
   // While he is up here, the small one in the corner steps aside.
   new IntersectionObserver((l, o) => { if (!bar.isConnected) { o.disconnect(); if (!document.querySelector('.wingbar')) document.body.classList.remove('wingup'); return; } document.body.classList.toggle('wingup', l[l.length - 1].isIntersecting); }, { threshold: .4 }).observe(bar); return bar;

@@ -460,6 +460,17 @@ ft('more than 200 games have thirty trophies each', () => {
   fa.deepEqual(Q9.STEPS.slice(0, 12).map((s) => [s.id, s.coins, s.stat, s.need]).flat().join(), 'q1,10,hours,0.5,q2,15,hours,2,q3,20,days,2,q4,25,longest,1,q5,30,hours,7,q6,45,longest,2,q7,60,days,7,q8,60,late,1,q9,75,hours,30,q10,120,hours,75,q11,160,days,40,q12,400,hours,200'); fa.equal(Q9.find('Counter-Strike 2').names[11], 'Ace of Aces');
   const shown = Q9.view(Q9.LIST[0], {}, {}), rank = { bronze: 0, silver: 1, gold: 2, platinum: 3 }; fa.equal(shown.length, 30); fa.ok(shown.every((x, i, l) => !i || rank[x.tier] >= rank[l[i - 1].tier]));
 });
+ft('a section that is switched off is gone, and only known sections can be switched', () => {
+  const fs9 = require('fs'), p9 = require('path'), src = fs9.readFileSync(p9.join(__dirname, '../src/ui/own.js'), 'utf8'), app9 = fs9.readFileSync(p9.join(__dirname, '../src/ui/app.js'), 'utf8'), sh9 = fs9.readFileSync(p9.join(__dirname, '../src/shell.js'), 'utf8'), main9 = fs9.readFileSync(p9.join(__dirname, '../src/main.js'), 'utf8');
+  const sects = new Function(src.slice(src.indexOf('const SECTS'), src.indexOf('const offList')) + 'return { SECTS, SIZES };')(), allowed = new Function(/const SECTIONS = .*;/.exec(sh9)[0] + 'return SECTIONS;')(), hubs = new Function(/const HUBS = .*;/.exec(app9)[0] + 'return HUBS;')();
+  fa.deepEqual(sects.SECTS.map((x) => x[0]).sort(), [...allowed].sort()); const pages = new Set(hubs.flatMap((x) => x[3])), used = sects.SECTS.flatMap((x) => x[3]); fa.ok(used.every((x) => pages.has(x))); fa.equal(new Set(used).size, used.length);
+  for (const keep of ['overview', 'temps', 'fix', 'updates', 'parts', 'speed', 'power', 'fans', 'tune', 'changes', 'guard', 'settings']) fa.ok(!used.includes(keep), keep + ' can never be switched off'); fa.ok(sects.SIZES.every((x) => x[3].every((k) => allowed.includes(k))));
+  for (const k of ['people', 'awards', 'shop', 'wing']) fa.ok(main9.includes(`has('${k}')`), k + ' also stops in the background');
+});
+ft('what the app costs is added up honestly', () => {
+  const { sum } = require('../src/lib/cost'), r = sum({ totalGB: 16, rows: [{ kind: 'app', mb: 200.4, cpu: .25 }, { kind: 'app', mb: 100, cpu: .1 }, { kind: 'temps', mb: 60, cpu: 1 }, { kind: '<b>', mb: 'x', cpu: -5 }] });
+  fa.equal(r.mb, 360); fa.equal(r.share, 2.2); fa.equal(r.cpu, 1.4); fa.deepEqual(r.list.map((x) => x.kind), ['app', 'temps']); fa.deepEqual(sum(null), { mb: 0, cpu: 0, share: null, list: [] });
+});
 ft('habits are counted from real sessions only', () => {
   const { habits, keep } = require('../src/lib/habits'), at = (m, d, h) => +new Date(2026, m, d, h), p = (t, mins, fps) => ({ id: 'steam:1', at: t, mins, fps });
   const h = habits([p(at(4, 1, 20), 60, 58), p(at(4, 2, 6), 40, 131), p(at(4, 3, 23), 120, null), p(at(4, 3, 12), 2, 300), p(at(6, 9, 20), 30, 80), { id: 'x', at: NaN, mins: 90 }])['steam:1'];
