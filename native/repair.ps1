@@ -1,7 +1,7 @@
 # One repair at a time, from a fixed list. Each is a tool that ships with Windows. The answer is the exit code.
 # 0 nothing was wrong, 10 fixed, 11 found but not fixed, 12 done and needs a restart, 13 needs the internet, 20 did not work.
 param([Parameter(Mandatory = $true)][ValidateSet('files', 'image', 'drive', 'network', 'dns', 'shaders', 'sound', 'update', 'explorer', 'printer', 'bluetooth', 'search', 'devices', 'store')][string]$Action)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; $sys = Join-Path $env:SystemRoot 'System32'
 function Run([string]$exe, [string[]]$list, [Text.Encoding]$enc) {
   $i = New-Object Diagnostics.ProcessStartInfo (Join-Path $sys $exe), ($list -join ' '); $i.UseShellExecute = $false; $i.CreateNoWindow = $true; $i.RedirectStandardOutput = $true; if ($enc) { $i.StandardOutputEncoding = $enc }

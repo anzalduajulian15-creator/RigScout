@@ -41,4 +41,6 @@ function people(accounts, conf = {}) {
     return { key, name: lead.name, pic: (list.find((x) => x.pic) || {}).pic || null, state: best.state, game: best.game || null, device: best.device || null, on: best.store, seen: best.seen || null, fav: list.some((x) => fav.has(x.key)), hidden: list.some((x) => hide.has(x.key)), accounts: list.map((x) => ({ key: x.key, store: x.store, name: x.name, state: x.state, mine: !!x.mine, gamertag: x.gamertag || null })) };
   }).sort((a, b) => RANK[a.state] - RANK[b.state] || b.fav - a.fav || a.name.localeCompare(b.name));
 }
-module.exports = { steamFriends, steamState, xboxPeople, steamLink, people, toId64, toAccount };
+// The same name on two services is often the same person, but not always, so this only asks.
+function twins(list, apart = []) { const no = new Set(apart), by = new Map(), out = []; for (const p of list) { if (p.hidden) continue; for (const a of p.accounts) { const n = String(a.gamertag || a.name).toLowerCase().replace(/#\d+$/, '').replace(/[^\p{L}\p{N}]/gu, ''); if (n.length < 4) continue; const q = by.get(n); if (!q) { by.set(n, p); continue; } if (q.key === p.key || q.accounts.some((x) => p.accounts.some((y) => y.store === x.store))) continue; const id = [q.key, p.key].sort().join('|'); if (!no.has(id) && !out.some((t) => t.id === id)) out.push({ id, a: q.key, b: p.key, name: p.name, stores: [q.accounts[0].store, p.accounts[0].store] }); } } return out.slice(0, 5); }
+module.exports = { twins, steamFriends, steamState, xboxPeople, steamLink, people, toId64, toAccount };

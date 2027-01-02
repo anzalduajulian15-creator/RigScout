@@ -42,6 +42,8 @@ async function test({ local, onStep }) {
   let i = pingStats(l.internet), viaKnock = false;
   // Some networks block ordinary pings. Then measure by opening connections, which cannot show lost data.
   if (i.ping == null) { i = pingStats(await knocks('1.1.1.1', 15)); viaKnock = true; if (i.loss < 100) i.loss = null; }
+  // Many routers and providers throw away pings when a few come close together. Real lost data also slows down new connections, which then wait a full second, so those are counted before anyone is told to call their provider.
+  let seenLoss = null; if (!viaKnock && i.loss > 1 && i.loss < 100) { const c = [...await knocks('1.1.1.1', 15, 90), ...await knocks('8.8.8.8', 15, 90)], bad = c.filter((v) => v == null || v > Math.max(700, (i.ping || 0) * 4)).length; seenLoss = Math.round(bad / c.length * 1000) / 10; if (seenLoss < i.loss) { notes.push('Pings are limited on this network.'); i = { ...i, loss: seenLoss }; } }
   const r = pingStats(l.router), out = { at: Date.now(), type: l.type || null, linkMbps: l.linkMbps || null, vpn: !!l.vpn, signal: l.signal ?? null, band: l.band || null, wifiHidden: !!l.wifiHidden, routerPing: r.ping, routerJitter: r.jitter, routerLoss: r.loss === 100 ? null : r.loss, ping: i.ping, jitter: i.jitter, loss: i.loss, viaKnock, down: null, up: null, loadedPing: null, used: 0 };
   step('regions'); out.regions = await regions(); const seen = out.regions.map((x) => x.ping).filter((x) => x != null); out.gamePing = seen.length ? Math.min(...seen) : null;
   if (out.ping == null && out.gamePing == null) return { ...out, notes };

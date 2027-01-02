@@ -4,7 +4,8 @@ module.exports = function makeFriends({ prefs, savePrefs, send, get, base, xboxF
   const conf = () => (prefs.friends ||= { fav: [], hidden: [], links: {}, mine: [] }), clean = (v, n) => String(v || '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
   const status = DEMO ? {} : load('friends.json', {}); let xbox = [], watching = false, busy = false, at = 0, note = null, xnote = null, done = 0, total = 0;
   const steam = () => { const mine = conf().mine.filter((x) => x.steam).map((x) => ({ key: 'steam:' + x.steam, store: 'steam', name: x.name, mine: true })), own = base().steam, have = new Set(own.map((x) => x.key)); return [...own, ...mine.filter((x) => !have.has(x.key))]; };
-  function view() {
+  const view = () => { const v = look(); return { ...v, twins: F.twins(v.people, conf().apart) }; };
+  function look() {
     if (DEMO) return { people: F.people(require('./lib/demo').friends, conf()), at: Date.now(), busy: false, steam: true, xbox: true };
     const list = [...steam().map((x) => ({ state: 'offline', ...x, ...(status[x.key] || {}), key: x.key, name: (status[x.key] && status[x.key].name) || x.name })), ...xbox, ...conf().mine.filter((x) => !x.steam).map((x) => ({ key: 'mine:' + x.id, store: x.store, name: x.name, state: 'none', mine: true }))];
     return { people: F.people(list, conf()), at, busy, done, total, note, xnote, steam: base().steamReady, xbox: base().xboxReady };
@@ -26,6 +27,7 @@ module.exports = function makeFriends({ prefs, savePrefs, send, get, base, xboxF
   return {
     get: view, watch(yes) { watching = !!yes; if (yes && Date.now() - at > 6e4) check(); }, check() { at = 0; watching = true; check(); return view(); },
     star: (k) => toggle('fav', String(k)), hide: (k) => toggle('hidden', String(k)),
+    apart(id) { id = String(id); if (!F.twins(view().people, conf().apart).some((t) => t.id === id)) return view(); conf().apart = [...(conf().apart || []), id].slice(-200); savePrefs(); return view(); },
     join(a, b) { a = String(a); b = String(b); if (a === b || !known(a) || !known(b)) throw new Error('Pick two different friends.'); const c = conf(); for (const [k, v] of Object.entries(c.links)) if (v === a) c.links[k] = b; delete c.links[b]; c.links[a] = b; savePrefs(); return view(); },
     split(k) { const c = conf(), p = view().people.find((x) => x.key === String(k)); if (p) for (const x of p.accounts) delete c.links[x.key]; savePrefs(); return view(); },
     async add({ store, name }) {

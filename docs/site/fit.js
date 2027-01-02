@@ -211,11 +211,12 @@ defs["games"] = (module, require) => {
 // name | steam id | min gpu | rec gpu | min cpu | rec cpu | min ram | rec ram | GB | fps the recommended spec aims for
 module.exports = `
 Fortnite||hd 4000|gtx 960|i3-3225|i5-7300|8|16|40|60
+Call of Duty: Warzone|1962663|gtx 1060|rtx 3060|i5-6600|i7-6700k|8|12|110|100
 Valorant||hd 4000|gtx 1050 ti|i3-4150|i5-9400|4|8|40|144
 Minecraft (Java)||hd 4000|gtx 750 ti|i3-3210|i5-4690|4|8|4|60
 League of Legends||hd 4600|gtx 560|i3-3225|i5-3300|4|8|16|60
 Roblox||hd 4000|gt 1030|i3-3225|i5-6500|4|8|5|60
-Counter-Strike 2|730|gtx 760|gtx 1660|i5-3450|i5-9600|8|16|85|120
+Counter-Strike 2|730|uhd 630|gtx 1660|i5-3450|i5-9600|8|16|85|120
 Apex Legends|1172470|gtx 960|gtx 970|i3-6300|i5-3570|6|8|75|60
 Marvel Rivals|2767030|gtx 1060|rtx 2060 super|i5-6600|i5-10400|16|16|70|60
 Overwatch|2357570|gtx 660|gtx 1060|i3-3225|i7-4770|6|8|50|60
@@ -225,7 +226,8 @@ Dota 2|570|gt 730|gtx 750 ti|i3-3225|i5-4460|4|8|60|60
 Rust|252490|gtx 1050|rtx 3060|i7-3770|i7-4790|12|16|40|60
 Helldivers 2|553850|gtx 1050 ti|rtx 2060|i7-4790|i7-9700|8|16|150|60
 Palworld|1623730|gtx 1050|rtx 2070|i5-3570|i9-9900|16|32|40|60
-Grand Theft Auto V|3240220|gtx 1630|rtx 3060|i7-4770|i5-9600|8|16|105|60
+Grand Theft Auto V Legacy|271590|uhd 630|gtx 660|i3-3225|i5-3470|4|8|120|60
+Grand Theft Auto V Enhanced|3240220|gtx 1630|rtx 3060|i7-4770|i5-9600|8|16|105|60
 Red Dead Redemption 2|1174180|gtx 770|gtx 1060|i5-2500|i7-4770|8|12|150|30
 Elden Ring|1245620|gtx 1060|gtx 1070|i5-8400|i7-8700|12|16|60|60
 Cyberpunk 2077|1091500|gtx 1060|rtx 2060 super|i7-6700|i7-12700|12|16|70|60
@@ -354,7 +356,7 @@ const { EXACT, NEAR } = require('../data/cpus');
 const RES = { '1080p': 0, '1440p': 1, '4K': 2 };
 const clean = (s) => String(s || '').toLowerCase().replace(/\((r|tm|c)\)|[®™©]/g, ' ')
   .replace(/\b(rtx|gtx|gt|rx|r9|r7|hd|uhd)[\s-]*(\d)/g, '$1 $2').replace(/(\d{3,4})(ti|xtx|xt|super|gre)\b/g, '$1 $2')
-  .replace(/\bti super\b/g, 'ti super').replace(/(\d+)\s*gb\b/g, '$1gb').replace(/[^a-z0-9]+/g, ' ').trim();
+  .replace(/(\d{3,4}) ?ti ?super\b/g, '$1 ti super').replace(/(\d+)\s*gb\b/g, '$1gb').replace(/[^a-z0-9]+/g, ' ').trim();
 const KEYS = Object.keys(GPUS).sort((a, b) => b.length - a.length);
 
 // Every card named in a piece of text, in the order it is mentioned.
@@ -456,7 +458,7 @@ module.exports = {
   shutdowns: f('30 min', 'Some care', ['Think back: a power cut or a held power button counts, and is harmless.', 'Record a session on Temps while you play. If a part passes its limit, fix the heat first.', 'Plug the PC straight into the wall, not a power strip.', 'If it only dies under load and temperatures are fine, the power supply is the likely cause.'], [['page', 'temps', 'Record a session'], ['screen', 'events', 'Open Event Viewer']]),
   'device-driver': f('10 min', 'Easy', ['Open Device Manager and look for a yellow triangle.', 'Right-click it and choose Update driver, then Search automatically.', 'If nothing is found, look in Windows Update under Advanced options, Optional updates.'], [['page', 'devices', 'See which device and why'], ['screen', 'devices', 'Open Device Manager'], ['screen', 'update', 'Open Windows Update']]),
   win10: f('1 to 2 hours', 'Easy', ['Back up your files.', 'Open Windows Update. If your PC qualifies, it offers Windows 11 there.', 'If it says no, your processor may be too old, or a security chip called TPM may be switched off in the BIOS.'], [['screen', 'update', 'Open Windows Update'], ['link', 'https://www.microsoft.com/windows/windows-11', 'About Windows 11']]),
-  uptime: f('2 min', 'Easy', ['Save your work.', 'Choose Restart, not Shut down. Shut down keeps part of Windows running in the background.'], []),
+  uptime: f('2 min', 'Easy', ['Save your work.', 'Choose Restart, not Shut down. Shut down keeps part of Windows running in the background.'], [['screen', 'restart', 'Restart my PC']]),
 };
 
 };
@@ -469,7 +471,7 @@ const known = (v) => { const s = str(v, ''); return /^(none|unknown|undefined|no
 function scan(raw) {
   const r = obj(raw), y = obj(r.system), c = obj(r.cpu), b = obj(r.board), m = obj(r.ram), e = obj(r.events);
   return {
-    admin: r.admin === true, errors: (Array.isArray(r.errors) ? r.errors : []).map((x) => str(x)).filter(Boolean), steamPath: str(r.steamPath),
+    admin: r.admin === true, errors: (Array.isArray(r.errors) ? r.errors : []).map((x) => str(x)).filter(Boolean), steamPath: str(r.steamPath), fastPort: typeof r.fastPort === 'boolean' ? r.fastPort : null,
     system: { maker: str(y.maker), model: str(y.model), os: str(y.os), build: str(y.build), uptimeHours: num(y.uptimeHours), laptop: y.laptop === true },
     cpu: { name: str(c.name, 'Unknown processor'), cores: num(c.cores), threads: num(c.threads), clockMHz: num(c.clockMHz), socket: str(c.socket) }, board: { maker: str(b.maker), model: str(b.model), bios: str(b.bios), biosDate: date(b.biosDate) },
     gpus: list(r.gpus).map((g) => ({ name: str(g.name, 'Unknown graphics card'), vramGB: num(g.vramGB, 0), driver: str(g.driver), driverDate: date(g.driverDate), width: num(g.width), height: num(g.height), hz: num(g.hz) })),
@@ -547,6 +549,8 @@ function balance(s, res) {
   const fps = Math.round(systemFps(g, c, res));
   const out = { known: true, limiter, gap, fps, gpuFps: Math.round(gf), cpuFps: Math.round(cf), est: !!(g.est || c.est) };
   if (gap < 0.15) return { ...out, limiter: null, title: 'Well balanced', text: `At ${res} your processor and graphics card are closely matched. Neither one is wasting the other.` };
+  if (limiter === 'gpu' && g.integrated) return { ...out, title: 'Your graphics are built into the processor', text: s.system && s.system.laptop ? 'That is fine for light and older games. In a laptop it cannot be swapped, so for big games use low settings at 720p, or play them from the cloud.' : 'That is fine for light and older games. Adding a graphics card would change this PC more than anything else.' };
+  if (limiter === 'gpu' && s.system && s.system.laptop) return { ...out, title: 'Your graphics chip sets the pace', text: 'That is normal in a gaming laptop. It cannot be swapped, so lower the graphics settings for more frames, and always play plugged in.' };
   if (limiter === 'gpu') return { ...out, title: 'Your graphics card sets the pace', text: gap < 0.5
     ? `That is how a healthy gaming PC behaves at ${res}. Lowering graphics settings will raise your frame rate.`
     : `At ${res} your processor could handle far more frames than the graphics card can draw. A faster graphics card would help most.` };
@@ -634,12 +638,15 @@ function gameVerdict(game, s, res) {
   else if (game.recRam && s.ram.totalGB < game.recRam * 0.9) notes.push(`It recommends ${game.recRam} GB of memory. You may see stutter with ${s.ram.totalGB} GB.`);
   if (game.gb && s.volumes.length && free(s) < game.gb) notes.push(`It needs ${game.gb} GB free. Your roomiest drive has ${free(s)} GB.`);
   let level, label;
-  if (!okGpu || !okCpu || !okRam) { level = 'no'; label = 'Below minimum'; }
+  // Official minimums are written for a smooth picture. A PC a little below them often still runs the game small and plain, so that is said instead of a flat no.
+  const close = !okRam ? false : g.fps[0] >= (mg ? mg.fps[0] * .4 : 0) && (!mc || c.score >= mc.score * .7) && !(mg && /^rtx|^arc/.test(mg.key || ''));
+  if ((!okGpu || !okCpu) && close) { level = 'try'; label = 'Worth a try at 720p'; notes.length = 0; notes.push(`Your ${!okGpu ? 'graphics are' : 'processor is'} a little below the official minimum. It can still run at 1280 x 720 with everything on Low, but do not expect it to be smooth all the time.`); if (game.gb && s.volumes.length && free(s) < game.gb) notes.push(`It needs ${game.gb} GB free. Your roomiest drive has ${free(s)} GB.`); }
+  else if (!okGpu || !okCpu || !okRam) { level = 'no'; label = 'Below minimum'; }
   else if (Math.min(limGpu, limCpu) >= 1.6) { level = 'max'; label = 'Maximum settings'; }
   else if (Math.min(limGpu, limCpu) >= 0.95) { level = 'high'; label = 'High settings'; }
   else if (Math.min(limGpu, limCpu) >= 0.6) { level = 'med'; label = 'Medium settings'; }
   else { level = 'low'; label = 'Low settings'; }
-  return { level, label, fps: level === 'no' ? null : Math.min(fps, 300), limiter, notes, card: Math.round((game.target || 60) * limGpu), chip: Math.round((game.target || 60) * limCpu) };
+  return { level, label, fps: level === 'no' || level === 'try' ? null : Math.min(fps, 300), limiter, notes, card: Math.round((game.target || 60) * limGpu), chip: Math.round((game.target || 60) * limCpu) };
 }
 
 function upgrades(s, res, budget) {
@@ -763,6 +770,7 @@ function everyPart(s, live, res, up, own = {}, hot = {}) {
   else if (slow) add('disk', 'Storage', drives, 'buy', 'Windows runs from a hard drive. Moving it to an SSD is the change you will feel most.', { buy: [one, two] });
   else if (worn) add('disk', 'Storage', drives, 'soon', `${worn.name} has used ${worn.wear}% of its rated life. Keep a backup and plan to replace it.`, { buy: [one, two] });
   else if (sys && sys.freeGB / sys.sizeGB < .1) add('disk', 'Storage', drives, 'free', `Only ${sys.freeGB} GB is free on your Windows drive. Remove games you have finished before you buy space.`, { page: 'tune', buy: [two] });
+  else if (sys && sys.sizeGB < 300 && sys.freeGB < 80) add('disk', 'Storage', drives, 'wait', `It is healthy but small. ${Math.round(sys.freeGB)} GB free holds one or two big games, because many need over 100 GB. ${lap ? 'A bigger drive is the one upgrade that makes sense in most laptops. An external SSD works too, without opening anything.' : 'A second drive gives you room.'}`, { buy: [one, two] });
   else add('disk', 'Storage', drives, 'keep', s.disks.some((d) => /hdd/i.test(d.media)) ? 'Healthy. Keep the games you play most on the SSD, because the hard drive loads slower.' : 'Healthy, with room to spare.');
 
   const board = [s.board.maker, s.board.model].filter(Boolean).join(' ') || 'Not listed', end = c && !lap && first === chips && !CPU_SHOP[c.socket], cap = c && g && cpuCap(c.score) < g.fps[RES[res]] * .85;
@@ -781,9 +789,10 @@ function everyPart(s, live, res, up, own = {}, hot = {}) {
   else add('psu', 'Power supply', `${psu} W`, 'keep', `Enough for your parts, which need about ${now} W.`, { ask: true });
 
   const most = (...v) => { const x = v.filter((y) => y != null); return x.length ? Math.max(...x) : null; }, tc = most(live && live.cpuTemp, hot.cpu), tg = most(live && live.gpuTemp, hot.gpu), lc = tempLevel('cpu', tc), lg = tempLevel('gpu', tg), fans = (live && live.fans) || [];
-  if (tc == null) add('cool', 'Processor cooler', 'No temperature yet', 'ask', 'RigWingman needs the processor temperature to judge it. The Temps page shows how to turn that on.', { page: 'temps' });
-  else if (lc === 'bad') add('cool', 'Processor cooler', `Up to ${Math.round(tc)}\u00b0C`, 'free', 'Too hot. Clean out the dust first and check the fan spins, because that is free. If it stays hot, a better cooler is a cheap fix.', { page: 'fix', buy: lap ? [] : [{ name: `${c && c.socket && c.socket !== 'old' ? c.socket + ' ' : ''}tower CPU cooler`, usd: null, note: 'Check its height against your case. New thermal paste is usually in the box.' }] });
-  else add('cool', 'Processor cooler', `Up to ${Math.round(tc)}\u00b0C`, 'keep', lc === 'warn' ? 'A little warm, but safe. Clean out the dust when you can.' : 'It keeps your processor cool.');
+  if (tc == null && lap) add('cool', 'Cooling', 'Built in', 'keep', 'If the fan is loud or the keyboard gets hot, blow the dust out of the vents with canned air while the laptop is off, and play on a hard table instead of a bed.');
+  else if (tc == null) add('cool', 'Processor cooler', 'No temperature yet', 'ask', 'RigWingman needs the processor temperature to judge it. The Temps page shows how to turn that on.', { page: 'temps' });
+  else if (lc === 'bad') add('cool', lap ? 'Cooling' : 'Processor cooler', `Up to ${Math.round(tc)}\u00b0C`, 'free', 'Too hot. Clean out the dust first and check the fan spins, because that is free. If it stays hot, a better cooler is a cheap fix.', { page: 'fix', buy: lap ? [] : [{ name: `${c && c.socket && c.socket !== 'old' ? c.socket + ' ' : ''}tower CPU cooler`, usd: null, note: 'Check its height against your case. New thermal paste is usually in the box.' }] });
+  else add('cool', lap ? 'Cooling' : 'Processor cooler', `Up to ${Math.round(tc)}\u00b0C`, 'keep', lc === 'warn' ? 'A little warm, but safe. Clean out the dust when you can.' : 'It keeps your processor cool.');
   if (!lap) add('fans', 'Case fans', fans.length ? `${fans.length} fan${fans.length > 1 ? 's' : ''} reporting` : 'None reporting', lc === 'bad' && lg === 'bad' ? 'buy' : 'keep', lc === 'bad' && lg === 'bad' ? 'Your processor and graphics card both run too hot, so hot air is stuck in the case. Clean it, then add fans at the front.' : tc == null && tg == null ? 'Nothing suggests a problem.' : 'Air is moving well enough. More fans would only add noise.', { buy: lc === 'bad' && lg === 'bad' ? [{ name: '120mm PWM case fan 2 pack', usd: null, note: 'Point them so air comes in the front and leaves at the back.' }] : [] });
   const rank = { soon: 0, free: 1, buy: 2, ask: 3, wait: 4, keep: 5, fixed: 6 }; return { when: WHEN, list: out.sort((a, b) => rank[a.state] - rank[b.state]), need: now };
 }
@@ -800,7 +809,7 @@ const worth = (x) => ({ ...x, value: x.usd && x.gain > 0 ? Math.round(x.gain / x
 // The scan in short. Also made from two menus on the website, where there is no scan.
 function facts(s) {
   const c = s.cpu && s.cpu.match, g = s.gpu && s.gpu.match, sticks = (s.ram && s.ram.sticks) || [], sock = c && c.socket && KIND[c.socket] ? c.socket : null;
-  return { laptop: !!(s.system && s.system.laptop), cpu: c || null, gpu: g || null, cpuName: s.cpu && s.cpu.name, gpuName: s.gpu && s.gpu.name, sock, kind: (s.ram && s.ram.kind) || (sock && KIND[sock].length === 1 ? KIND[sock][0] : null), ram: (s.ram && s.ram.totalGB) || 0, soldered: sticks.some((x) => [27, 28, 29, 30, 35].includes(+x.type)), board: s.board ? [s.board.maker, s.board.model].filter(Boolean).join(' ') : '', hdd: !!(s.bootDisk && /hdd/i.test(s.bootDisk.media)) };
+  return { laptop: !!(s.system && s.system.laptop), cpu: c || null, gpu: g || null, cpuName: s.cpu && s.cpu.name, gpuName: s.gpu && s.gpu.name, sock, kind: (s.ram && s.ram.kind) || (sock && KIND[sock].length === 1 ? KIND[sock][0] : null), ram: (s.ram && s.ram.totalGB) || 0, soldered: sticks.some((x) => [27, 28, 29, 30, 35].includes(+x.type)), board: s.board ? [s.board.maker, s.board.model].filter(Boolean).join(' ') : '', hdd: !!(s.bootDisk && /hdd/i.test(s.bootDisk.media)), nvme: !!(s.bootDisk && /nvme/i.test(`${s.bootDisk.bus} ${s.bootDisk.name}`)) };
 }
 function every(s, res = '1080p', own = {}) {
   const f = facts(s), now = f.cpu && f.gpu ? systemFps(f.gpu, f.cpu, res) : null, out = { laptop: f.laptop, sock: f.sock, res, when: M.WHEN, now: now ? Math.round(now) : null, groups: [] }, have = +own.psu || 0;
@@ -813,7 +822,7 @@ function every(s, res = '1080p', own = {}) {
     const other = ['AM5', 'LGA1851', 'LGA1700'].filter((k) => k !== f.sock); if (f.cpu) add('platform', 'New motherboard, processor and memory', 'These need a new motherboard, and DDR5 memory if yours is older. The price is for the processor alone.', M.CPU.filter((x) => other.includes(x.socket) && matchCpu(x.name) && matchCpu(x.name).score > f.cpu.score * 1.1).map((x) => { const m = matchCpu(x.name); return { name: x.name, brand: BRAND(x.name), usd: x.usd, socket: x.socket, gain: f.gpu && now ? pct(systemFps(f.gpu, m, res), now) : pct(m.score, f.cpu.score), power: pct(m.score, f.cpu.score) }; }));
   }
   if (!f.soldered) { const kinds = f.kind ? [f.kind] : ['DDR5', 'DDR4'], lap = f.laptop ? ' SO-DIMM laptop' : ''; add('ram', 'Memory', `${f.kind ? `Only ${f.kind} fits. ` : ''}Buy one kit of two sticks instead of mixing.${f.laptop ? ' Laptops take the short kind, called SO-DIMM.' : ''} Prices are at record highs, so buy only what you need.`, kinds.filter((k) => M.RAM[k]).flatMap((k) => M.RAM[k].filter(([gb]) => gb > f.ram).map(([gb, usd]) => ({ name: `${gb}GB (2x${gb / 2}GB) ${k}${lap} memory kit`, usd: f.laptop ? null : usd, gain: 0, note: gb === 16 ? 'The least for new games.' : gb === 32 ? 'Room for games, streaming and a browser.' : 'For heavy editing. Games do not need it.' })))); }
-  add('disk', 'Storage', 'NVMe needs an M.2 slot on the motherboard. A 2.5-inch SATA drive fits almost any PC.', M.SSD.map(([name, , usd, slot]) => ({ name, usd, gain: 0, note: f.hdd ? 'Moving Windows off your hard drive is the change you will feel most.' : slot === 'm2' ? 'Needs a free M.2 slot, size 2280.' : 'Needs a free SATA cable and power plug.' })));
+  add('disk', 'Storage', f.laptop ? 'Most laptops have one M.2 slot, so the new drive takes the place of the old one. Look up your model\u2019s service manual for the length, most often 2280. An external SSD on a USB port needs no tools.' : 'NVMe needs an M.2 slot on the motherboard. A 2.5-inch SATA drive fits almost any PC.', M.SSD.filter((x) => !(f.laptop && f.nvme && x[3] !== 'm2')).map(([name, , usd, slot]) => ({ name, usd, gain: 0, note: f.hdd ? 'Moving Windows off your hard drive is the change you will feel most.' : slot === 'm2' ? (f.laptop ? 'M.2 slot. Check the length for your model first.' : 'Needs a free M.2 slot, size 2280.') : 'Needs a free SATA cable and power plug.' })));
   if (!f.laptop) { const need = wattsFor(f.gpu); add('psu', 'Power supply', `Your parts need about ${need} W. Use only the cables that come with the new one, and never open a power supply.`, [550, 650, 750, 850, 1000, 1200].filter((w) => w >= need && w > have).map((w) => ({ name: `${w}W 80 Plus Gold power supply`, usd: null, gain: 0, note: (() => { const top = M.GPU.filter((x) => x.usd && x.psu <= w && GPUS[x.key]).sort((a, b) => GPUS[b.key].fps[0] - GPUS[a.key].fps[0])[0]; return top ? `Enough for cards up to the ${top.name}.` : ''; })() }))); }
   return out;
 }

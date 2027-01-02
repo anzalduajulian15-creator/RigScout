@@ -1,7 +1,7 @@
 {
   "name": "rigscout",
   "productName": "RigWingman",
-  "version": "9.0.0",
+  "version": "10.0.0",
   "description": "PC health, temps, bottlenecks, game checks and upgrade deals in plain English",
   "main": "src/main.js",
   "author": "anzalduajulian15-creator",
@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "demo": "electron . --demo",
-    "test": "node --test test/logic.test.js test/community.test.js test/vault.test.js",
+    "test": "node --test test/logic.test.js test/community.test.js test/vault.test.js test/launch.test.js",
     "dist": "electron-builder --win nsis --x64",
     "store": "electron-builder --win appx --publish never"
   },
@@ -45,7 +45,7 @@
     "nsis": {
       "oneClick": false,
       "perMachine": true,
-      "allowToChangeInstallationDirectory": true,
+      "allowToChangeInstallationDirectory": false,
       "artifactName": "RigWingman-Setup.exe",
       "license": "LICENSE.txt",
       "allowElevation": true,
@@ -91,6 +91,9 @@
     "node-llama-cpp": "3.22.5"
   },
   "overrides": {
-    "tar": "8.2.4"
+    "tar": "8.2.4",
+    "minimatch@9": "11.0.33",
+    "minimatch@10": "11.0.33",
+    "semver@7": "7.8.6"
   }
 }

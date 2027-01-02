@@ -1,7 +1,7 @@
 # Screens for TV mode: what is plugged in, which sizes the main screen can show, and changing them for one game.
 # Changes are never saved to Windows, so a restart always brings your own settings back.
 param([Parameter(Mandatory = $true)][ValidateSet('list', 'set', 'reset')][string]$Action, [ValidateRange(0, 16384)][int]$W = 0, [ValidateRange(0, 16384)][int]$H = 0, [ValidateRange(0, 1000)][int]$Hz = 0, [ValidateSet('', 'external', 'extend', 'clone', 'internal')][string]$Show = '')
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $me = New-Object Security.Principal.WindowsPrincipal ([Security.Principal.WindowsIdentity]::GetCurrent()); $private = $null
 try {

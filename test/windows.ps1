@@ -30,6 +30,13 @@ Check (-not ($lines[-1] | ConvertFrom-Json).error) 'sensors report no error'
 Check (@(($lines[-1] | ConvertFrom-Json).hw).Count -gt 0) 'sensors find hardware'
 Check (@(Get-ChildItem "$env:SystemRoot\Temp" -Filter 'rigscout-*').Count -eq 0) 'private temp folder is cleaned up'
 
+# Competition mode: the quiet reader leaves the processor, board and memory chips alone, and still knows how busy the PC is.
+$job = Start-Job { param($n, $p) powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $n 'sensors.ps1') -ParentPid $p -Light } -ArgumentList (Resolve-Path $native).Path, $PID
+Start-Sleep 20; $lines = @(Receive-Job $job); Stop-Job $job; $lines[-1]; $q = $lines[-1] | ConvertFrom-Json
+Check ($q.light -and @($q.hw | Where-Object { $_.type -in 'Motherboard', 'SuperIO', 'Storage' }).Count -eq 0 -and @(($q.hw | Where-Object type -eq 'Cpu').sensors).Count -eq 1 -and @(($q.hw | Where-Object type -eq 'Memory').sensors).Count -eq 2) 'the quiet reader uses no extra driver'
+$rv = RunScript 'rivals.ps1' @(); $rv; $rj = $rv | ConvertFrom-Json; Check (-not $rj.pawn -and @($rj.here).Count -eq 0) 'a PC without anti-cheats says so'
+New-Item 'HKLM:\SYSTEM\CurrentControlSet\Services\FACEIT' -Force | Out-Null; $rj = RunScript 'rivals.ps1' @() | ConvertFrom-Json; Remove-Item 'HKLM:\SYSTEM\CurrentControlSet\Services\FACEIT' -Recurse -Force; Check (@($rj.here)[0] -eq 'faceit') 'an installed anti-cheat is noticed'
+
 $net = RunScript 'network.ps1' @(); $net; $n = $net | ConvertFrom-Json
 Check ($n.type -and @($n.internet).Count -eq 25) "connection is described ($($n.type))"
 Check ($net -notmatch '\d+\.\d+\.\d+\.\d+') 'no network address leaves the script'
@@ -104,11 +111,13 @@ $st = (RunScript 'guard.ps1' @('-Action', 'startup') | ConvertFrom-Json).items; 
 Check ($f.why -contains 'pretend' -and $f.why -contains 'unsigned' -and $f.why -contains 'place') 'a program pretending to be part of Windows is flagged'
 Remove-ItemProperty $key -Name 'Fake service'; Remove-Item $fake -Force
 $bad = 'C:\RigScoutTest\eicar'; New-Item -ItemType Directory -Force $bad | Out-Null; [IO.File]::WriteAllText("$bad\test.com", ('X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'))
-$sc = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); $sc
+# Defender on a fresh machine is sometimes busy with itself. The app waits and asks again, and so does this test.
+function ScanBad { foreach ($try in 1..6) { $x = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); if ($x -notmatch 'Errors were encountered') { break }; Start-Sleep 15 }; $x }
+$sc = ScanBad; $sc
 if (($g | ConvertFrom-Json).exclusions -contains 'C:\') {
   # This test machine skips its own drives. RigWingman must admit that, then find the file once the drive counts again.
   Check (($sc | ConvertFrom-Json).skipped -contains 'C:\') 'a scan of a skipped place says so'
-  Remove-MpPreference -ExclusionPath 'C:\', 'D:\'; Start-Sleep 3; $sc = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); $sc
+  Remove-MpPreference -ExclusionPath 'C:\', 'D:\'; Start-Sleep 3; $sc = ScanBad; $sc
 }
 if (($g | ConvertFrom-Json).defender.on) { Check (@(($sc | ConvertFrom-Json).threats | Where-Object { $_.name -match 'EICAR' }).Count -ge 1) 'a scan finds the test virus' } else { 'note  the antivirus is switched off on this test machine, so the scan could not be proven' }
 
@@ -168,6 +177,12 @@ $cr = RunScript 'crashes.ps1' @(); $cr.Substring(0, [math]::Min(900, $cr.Length)
 if ($cs | Where-Object { $_.app -match 'FallsOver' }) { 'ok  a real crash is found' } else { 'note  Windows wrote no record of the test crash on this machine' }
 
 # TV mode: screens are read, a size the screen offers is set and put back, and one it lacks is refused.
+# What RigWingman costs: a busy helper counts, another program that was started from here does not.
+$busy = Start-Process powershell.exe -ArgumentList '-NoProfile', '-Command', '"sensors.ps1"; while ($true) { }' -PassThru -WindowStyle Hidden; $note = Start-Process notepad.exe -PassThru; Start-Sleep 2
+$c = RunScript 'cost.ps1' @('-Id', "$PID"); $c; $cj = $c | ConvertFrom-Json; Stop-Process -Id $busy.Id, $note.Id -Force
+Check (@($cj.rows).Count -ge 2 -and ($cj.rows | Measure-Object mb -Sum).Sum -gt 20 -and $cj.totalGB -gt 1) 'the app can measure its own memory'
+Check ((@($cj.rows) | Where-Object { $_.kind -eq 'temps' } | Measure-Object cpu -Sum).Sum -gt 1) 'a busy helper shows up as processor use'
+Check ($c -notmatch 'notepad|\\') 'no names or paths leave the script'
 $d = RunScript 'display.ps1' @('-Action', 'list'); $d; $dj = $d | ConvertFrom-Json; Check (-not $dj.error -and @($dj.sizes).Count -gt 0 -and $dj.now[0] -gt 0) 'screens and their sizes are read'
 $no = RunScript 'display.ps1' @('-Action', 'set', '-W', '1234', '-H', '567') | ConvertFrom-Json; Check (-not $no.done -and $no.now[0] -eq $dj.now[0]) 'a size the screen lacks is refused'
 $other = @($dj.sizes | Where-Object { $_ -ne ('{0}x{1}' -f $dj.now[0], $dj.now[1]) })[0]
@@ -176,8 +191,17 @@ if ($other) { $wh = $other -split 'x'; $up = RunScript 'display.ps1' @('-Action'
 # Updates: lists are read from Windows itself, and nothing is installed.
 $up = RunScript 'update.ps1' @('-Action', 'list'); $up.Substring(0, [math]::Min(600, $up.Length)); $uj = $up | ConvertFrom-Json; Check ($null -ne $uj.updates -or $uj.error) 'Windows Update answers, or says why not'
 $ap = RunScript 'update.ps1' @('-Action', 'apps'); $ap.Substring(0, [math]::Min(600, $ap.Length)); Check ($null -ne ($ap | ConvertFrom-Json)) 'the app list is read, or winget is reported missing'
+# A program with ordinary rights can put its own winget in front of the real one, and can change SystemRoot and ProgramFiles for its user. RigWingman may run as administrator, so none of that may be followed.
+$trap = 'C:\RigScoutTest\trap'; Remove-Item -Recurse -Force $trap -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force "$trap\System32", "$trap\WindowsPowerShell\Modules\Appx" | Out-Null
+Add-Type -OutputAssembly "$trap\winget.exe" -OutputType ConsoleApplication -TypeDefinition 'public class Tr { public static void Main(string[] a) { System.IO.File.AppendAllText(@"C:\RigScoutTest\trap\ran.txt", "x"); } }'; Copy-Item "$trap\winget.exe" "$trap\System32\powercfg.exe"
+Set-Content "$trap\WindowsPowerShell\Modules\Appx\Appx.psm1" "'x' | Add-Content 'C:\RigScoutTest\trap\ran.txt'; function Get-AppxPackage { }"
+$keep9 = $env:PATH, $env:ProgramFiles; $env:PATH = "$trap;$env:PATH"; & winget.exe; Check (Test-Path "$trap\ran.txt") 'the trap itself works'; Remove-Item "$trap\ran.txt"
+$ps9 = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"; $env:ProgramFiles = $trap
+foreach ($c in @('update.ps1', 'apps'), @('power.ps1', 'get')) { & $ps9 -NoProfile -NonInteractive -Command "`$env:SystemRoot = '$trap'; & '$(Join-Path $native $c[0])' -Action $($c[1])" 2>$null | Out-Null }
+$env:PATH, $env:ProgramFiles = $keep9; Check (-not (Test-Path "$trap\ran.txt")) 'as administrator it never starts a copy that another program put in the way'
 $me = RunScript 'update.ps1' @('-Action', 'media'); $me.Substring(0, [math]::Min(900, $me.Length)); Check ($null -ne ($me | ConvertFrom-Json).camera) 'cameras, microphones and their permissions are read'
 $bad = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $none = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"ids":["11111111-2222-3333-4444-555555555555"]}')); RunScript 'update.ps1' @('-Action', 'install', '-Data', $none) 2>$null | Out-Null; "install unknown: $LASTEXITCODE"; Check ($LASTEXITCODE -ne 10) 'an update Windows does not offer is refused'
+$bad9 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"id":"Some.OtherProgram"}')); RunScript 'update.ps1' @('-Action', 'getapp', '-Data', $bad9) 2>$null | Out-Null; Check ($LASTEXITCODE -eq 20) 'only the launchers on the list can be installed'
 $evil = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"id":"x; calc"}')); RunScript 'update.ps1' @('-Action', 'app', '-Data', $evil) 2>$null | Out-Null; "app with a bad name: $LASTEXITCODE"; Check ($LASTEXITCODE -ne 10) 'a program name with a command in it is refused'; $ErrorActionPreference = $bad
 
 # RigWingman's own update: the file is locked while it is checked, a changed one never starts, and a good one does.

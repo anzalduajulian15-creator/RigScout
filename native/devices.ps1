@@ -1,6 +1,6 @@
 # Lists the devices people play with, reads sound and mouse settings, and changes only what the user pressed a button for.
 param([Parameter(Mandatory = $true)][ValidateSet('list', 'input', 'setinput', 'enable', 'radio', 'bluetooth')][string]$Action, [string]$Data)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $req = $null; if ($Data) { $req = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Data)) | ConvertFrom-Json }
 $native = @'

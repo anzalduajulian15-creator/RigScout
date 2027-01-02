@@ -11,6 +11,10 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
 
   // ---- Security ----
   let scan = null, last = null, stopped = false;
+  // Defender refuses for a moment while it updates itself or starts up. Then the same scan works a few seconds later, so wait and ask again before giving up.
+  const BUSY = /errors were encountered|0x80508023|0x800106ba|already in progress/i, defend = async (o, time, go = () => true) => {
+    for (let n = 0; ; n++) { const from = Date.now(); try { return await run('guard.ps1', ['-Action', 'scan', ...pack(o)], time); } catch (e) { if (!BUSY.test(e.message)) throw e; if (n < 2 && go() && Date.now() - from < 30000) { await pause(module.exports.wait * (n + 1)); if (go()) continue; } throw new Error('Microsoft Defender could not scan right now. It may be updating or busy with another scan. Wait a minute, then try again.'); } }
+  };
   const guard = {
     async status() { const s = DEMO ? structuredClone(demo.guard) : await run('guard.ps1', ['-Action', 'status']); for (const k of ['products', 'threats']) s[k] = [].concat(s[k] || []); if (s.exclusions) s.exclusions = [].concat(s.exclusions); return { ...J.judge(s), scan: scan && { kind: scan.kind, at: scan.at }, result: last }; },
     async startup() { const r = DEMO ? demo.startup : await run('guard.ps1', ['-Action', 'startup'], 180000), items = [].concat(r.items || []); return { count: items.length, odd: J.startup(items) }; },
@@ -20,7 +24,7 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
       else if (kind === 'path') target = String(folder || ''); else if (!['quick', 'full'].includes(kind)) throw new Error('Unknown scan');
       scan = { kind, at: Date.now() }; stopped = false; send('guard', { scan });
       (async () => {
-        let r; try { r = DEMO ? (await pause(1500), { threats: [], seconds: 94 }) : await run('guard.ps1', ['-Action', 'scan', ...pack(target ? { kind: 'file', path: target } : { kind })], 12 * 36e5); } catch (e) { r = { error: e.message, threats: [] }; }
+        let r; try { r = DEMO ? (await pause(1500), { threats: [], seconds: 94 }) : await defend(target ? { kind: 'file', path: target } : { kind }, 12 * 36e5, () => !stopped); } catch (e) { r = { error: e.message, threats: [] }; }
         const found = [].concat(r.threats || []); last = { at: Date.now(), kind, target, seconds: r.seconds || Math.round((Date.now() - scan.at) / 1000), found, skipped: [].concat(r.skipped || []).slice(0, 5), error: stopped ? 'You stopped this scan.' : r.error || null }; scan = null; if (!last.error && !found.length && !last.skipped.length) { prefs.cleanScans = (prefs.cleanScans || 0) + 1; savePrefs(); } send('guard', { scan: null, result: last });
         if (!last.error && (found.length || !win() || !win().isFocused())) notify(found.length ? `${found.length} threat${found.length > 1 ? 's' : ''} found` : 'Scan finished', found.length ? 'Open RigWingman to see what Windows did about it.' : 'No threats found.', 'guard');
       })();
@@ -28,7 +32,7 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
     },
     cancel() { if (!scan) return false; stopped = true; return DEMO ? true : run('guard.ps1', ['-Action', 'cancel']).then(() => true); },
     // Checks one file before it is used. Another antivirus may be in charge, so a scan that cannot run does not count as a threat.
-    async file(p) { let r; try { r = await run('guard.ps1', ['-Action', 'scan', ...pack({ kind: 'file', path: p })], 180000); } catch { return false; } if ([].concat(r.threats || []).length) throw new Error('Microsoft Defender found a threat in this file, so nothing was added.'); return true; },
+    async file(p) { let r; try { r = await defend({ kind: 'file', path: p }, 180000); } catch { return false; } if ([].concat(r.threats || []).length) throw new Error('Microsoft Defender found a threat in this file, so nothing was added.'); return true; },
     update: () => (DEMO ? pause(600) : run('guard.ps1', ['-Action', 'update'], 600000)).then(() => true), remove: () => run('guard.ps1', ['-Action', 'remove'], 600000).then(() => true),
   };
 
@@ -69,3 +73,4 @@ module.exports = function makeCare({ prefs, savePrefs, send, notify, win, PS, ps
   // The boost script undoes everything by itself once RigWingman is gone.
   return { guard, power, boost, stop() { if (prefs.boostOpen) { delete prefs.boostOpen; savePrefs(); } if (proc && proc.stdin) { try { proc.stdin.end('off\n'); } catch { /* it also watches for RigWingman closing */ } } if (autoFrom && isWin && !DEMO) { try { spawn(PS, psArgs('power.ps1', '-Action', 'set', '-Mode', autoFrom, ...(prefs.ownPlan ? ['-Back', prefs.ownPlan] : [])), { windowsHide: true, detached: true, stdio: 'ignore' }).unref(); } catch { /* the plan can be changed back by hand */ } } } };
 };
+module.exports.wait = 6000;

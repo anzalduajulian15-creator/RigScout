@@ -9,7 +9,7 @@ function grade(d) {
   const ids = [].concat((d.content_descriptors && d.content_descriptors.ids) || []).map(Number), r = d.ratings || {}, es = String((r.esrb && r.esrb.rating) || '').toLowerCase().replace(/[^a-z0-9]/g, ''), pe = parseInt(r.pegi && r.pegi.rating, 10), need = parseInt(d.required_age, 10) || 0;
   const age = OLD[es] ?? (pe > 0 ? pe : null), why = [2, 1, 4, 5].filter((i) => ids.includes(i)).map((i) => WHY[i]).slice(0, 2);
   const level = ids.includes(3) || es === 'ao' || LEWD.test(String(d.name || '')) ? 'never' : need >= 17 || ids.includes(4) || (age ? age > 13 : why.length > 0) ? 'mature' : 'teen';
-  return { level, label: NAME[es] || (pe > 0 ? `PEGI ${pe}` : need >= 17 ? `${need}+` : null), why: level === 'mature' ? why.join(' and ') : '', shots: ids.includes(4) || level === 'never' ? [] : [].concat(d.screenshots || []).map((s) => [String((s && s.path_thumbnail) || ''), String((s && s.path_full) || '')]).filter((p) => p.every((u) => PIC.test(u))).slice(0, 8) };
+  const head = String(d.header_image || ''); return { level, pic: level !== 'never' && PIC.test(head) ? head : null, label: NAME[es] || (pe > 0 ? `PEGI ${pe}` : need >= 17 ? `${need}+` : null), why: level === 'mature' ? why.join(' and ') : '', shots: ids.includes(4) || level === 'never' ? [] : [].concat(d.screenshots || []).map((s) => [String((s && s.path_thumbnail) || ''), String((s && s.path_full) || '')]).filter((p) => p.every((u) => PIC.test(u))).slice(0, 8) };
 }
 module.exports = function makeAges({ get, load, save, prefs, savePrefs, DEMO }) {
   const HALF = 182 * 864e5, KEEP = 45 * 864e5; let cache = null, late = null;

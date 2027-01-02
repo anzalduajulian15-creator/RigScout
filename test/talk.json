@@ -1,210 +1,125 @@
 [
-[
-"?xmp",
-"what is xmp on my pc"
-],
-[
-"?bottleneck",
-"how do i tell my gpu is the bottleneck"
-],
-[
-"?vsync",
-"what causes lines across the screen when playing"
-],
-[
-"?goodfps",
-"is 60 fps smooth or bad for games"
-],
-[
-"?rammix",
-"does ram matter if its faster than my gpu"
-],
-[
-"?ssdtype",
-"hard drive vs ssd which one is faster"
-],
-[
-"?vram",
-"what does vram mean and how much do i need"
-],
-[
-"?paste",
-"how often do i need to change my cpu paste"
-],
-[
-"?airflow",
-"how do i set up airflow in my pc"
-],
-[
-"?psuopen",
-"is my power supply dangerous and dangerous?"
-],
-[
-"?overclock",
-"can i just make my parts run faster"
-],
-[
-"?socket",
-"which cpu socket is it for my motherboard"
-],
-[
-"?x3d",
-"why do some gamer cards have extra memory"
-],
-[
-"?hags",
-"what is that thing about my gpu doing work on its own?"
-],
-[
-"?ddu",
-"how do i clean my graphics card driver"
-],
-[
-"?secureboot",
-"what does secure boot do exactly"
-],
-[
-"?backup",
-"how many copies of my stuff should i save"
-],
-[
-"?bloat",
-"why do my programs start automatically when i boot up"
-],
-[
-"?phishing",
-"how do i know if a website is trying to steal my account"
-],
-[
-"?password",
-"should i use the same password on every site"
-],
-[
-"?ping",
-"what is ping and why does it matter in games"
-],
-[
-"?wifiband",
-"which wifi band is best for gaming"
-],
-[
-"?steamrefund",
-"can i get a refund for a game"
-],
-[
-"?cheats",
-"why cant u just give me cheats"
-],
-[
-"?findmod",
-"how do i find the mod that's crashing the game"
-],
-[
-"?movegame",
-"how do i move my steam game to another drive"
-],
-[
-"?dpi",
-"what dpi settings should i use for aiming"
-],
-[
-"?record",
-"how do i record my screen on windows"
-],
-[
-"?laptophot",
-"how do i keep my laptop cool"
-],
-[
-"?whenbuy",
-"if the pc works fine why buy a new one"
-],
-[
-"?worth",
-"how much can i expect to pay for this pc"
-],
-[
-"?hdr",
-"what is hdr on my display"
-],
-[
-"?testpsu",
-"how do i know if my pc power supply is broken"
-],
-[
-"?coilwhine",
-"why is my graphics card making a shaking noise?"
-],
-[
-"?age",
-"can rigwingman stop kids from playing adult games"
-],
-[
-"?free",
-"is rigwingman legit and do they sell anything"
-],
-[
-"?console",
-"which one is better playing games on a console or a pc"
-],
-[
-"?turnoff",
-"how often should i shut down my pc"
-],
-[
-"flicker",
-"why are there lines on my screen"
-],
-[
-"hot",
-"how do i fix my laptop overheating"
-],
-[
-"nostart",
-"my laptop won't turn on any help"
-],
-[
-"gamecrash",
-"why is my game crashing"
-],
-[
-"startup",
-"why does windows take so long to load"
-],
-[
-"search",
-"why is windows search not finding files"
-],
-[
-"login",
-"why can't i sign into my windows"
-],
-[
-"drive",
-"my drive is broken what should i do"
-],
-[
-"cpu",
-"what app is using all my cpu power"
-],
-[
-"crackle",
-"my speakers crackle sometimes, what do i do"
-],
-[
-"lag",
-"my internet keeps lagging and ping is high"
-],
-[
-"bluetooth",
-"why isnt my bluetooth working anymore"
-],
-[
-"printer",
-"how to fix when my printer isnt printing"
-],
-[
-"device",
-"my computer says its broken how do i fix it"
-]
+ ["?xmp", "what is xmp on my pc"],
+ ["?bottleneck", "how do i tell my gpu is the bottleneck"],
+ ["?vsync", "what causes lines across the screen when playing"],
+ ["?goodfps", "is 60 fps smooth or bad for games"],
+ ["?rammix", "does ram matter if its faster than my gpu"],
+ ["?ssdtype", "hard drive vs ssd which one is faster"],
+ ["?vram", "what does vram mean and how much do i need"],
+ ["?paste", "how often do i need to change my cpu paste"],
+ ["?airflow", "how do i set up airflow in my pc"],
+ ["?psuopen", "is my power supply dangerous and dangerous?"],
+ ["?overclock", "can i just make my parts run faster"],
+ ["?socket", "which cpu socket is it for my motherboard"],
+ ["?x3d", "why do some gamer cards have extra memory"],
+ ["?hags", "what is that thing about my gpu doing work on its own?"],
+ ["?ddu", "how do i clean my graphics card driver"],
+ ["?secureboot", "what does secure boot do exactly"],
+ ["?backup", "how many copies of my stuff should i save"],
+ ["?bloat", "why do my programs start automatically when i boot up"],
+ ["?phishing", "how do i know if a website is trying to steal my account"],
+ ["?password", "should i use the same password on every site"],
+ ["?ping", "what is ping and why does it matter in games"],
+ ["?wifiband", "which wifi band is best for gaming"],
+ ["?steamrefund", "can i get a refund for a game"],
+ ["?cheats", "why cant u just give me cheats"],
+ ["?findmod", "how do i find the mod that's crashing the game"],
+ ["?movegame", "how do i move my steam game to another drive"],
+ ["?dpi", "what dpi settings should i use for aiming"],
+ ["?record", "how do i record my screen on windows"],
+ ["?laptophot", "how do i keep my laptop cool"],
+ ["?whenbuy", "if the pc works fine why buy a new one"],
+ ["?worth", "how much can i expect to pay for this pc"],
+ ["?hdr", "what is hdr on my display"],
+ ["?testpsu", "how do i know if my pc power supply is broken"],
+ ["?coilwhine", "why is my graphics card making a shaking noise?"],
+ ["?age", "can rigwingman stop kids from playing adult games"],
+ ["?free", "is rigwingman legit and do they sell anything"],
+ ["?console", "which one is better playing games on a console or a pc"],
+ ["?turnoff", "how often should i shut down my pc"],
+ ["flicker", "why are there lines on my screen"],
+ ["hot", "how do i fix my laptop overheating"],
+ ["nostart", "my laptop won't turn on any help"],
+ ["gamecrash", "why is my game crashing"],
+ ["startup", "why does windows take so long to load"],
+ ["search", "why is windows search not finding files"],
+ ["login", "why can't i sign into my windows"],
+ ["drive", "my drive is broken what should i do"],
+ ["cpu", "what app is using all my cpu power"],
+ ["crackle", "my speakers crackle sometimes, what do i do"],
+ ["lag", "my internet keeps lagging and ping is high"],
+ ["bluetooth", "why isnt my bluetooth working anymore"],
+ ["printer", "how to fix when my printer isnt printing"],
+ ["device", "my computer says its broken how do i fix it"],
+ ["?downloadram", "my friend says i need to download more ram is that real"],
+ ["?whatssd", "what is the difference between ssd and hdd in simple words"],
+ ["?monitorfirst", "what should i buy first a monitor or a graphics card"],
+ ["?whatcpu", "what is a cpu in simple words"],
+ ["?howwin11", "how do i get windows for free"],
+ ["?whatssd", "does a ssd give more fps"],
+ ["?downloadram", "a website says i can download 16gb ram for free"],
+ ["?whatgpu", "explain graphics card like im five"],
+ ["?whatcpu", "whats a processor for"],
+ ["?whatram", "what is the point of ram"],
+ ["?whatpsu", "what does the power supply actually do"],
+ ["?whatdriver", "what are drivers on a computer"],
+ ["?whatfps", "what do people mean by fps"],
+ ["?whatthrottle", "what does it mean when my laptop is throttling"],
+ ["?whatip", "somebody on call of duty said he has my ip"],
+ ["?whatgamemode", "should game mode be on or off"],
+ ["?whatbluetooth", "how can i tell if my computer has bluetooth"],
+ ["?installsteam", "how do i put steam on my laptop"],
+ ["?uninstallgame", "how do i get rid of a game i dont play"],
+ ["?steamname", "i want a different name on steam"],
+ ["?changetag", "how do i get a new gamertag"],
+ ["?steampass", "i cant remember my steam login"],
+ ["?guardsteam", "how do i make my steam account safer"],
+ ["?xpcfriend", "can my friend on ps5 play with me on pc"],
+ ["?mccross", "my son has minecraft on switch can he play with me on pc"],
+ ["?mcmods", "where do i put minecraft mods"],
+ ["?updaterestart", "my pc restarted for an update in the middle of a match"],
+ ["?howupdate", "check for windows updates"],
+ ["?howwin11", "can my pc get windows 11"],
+ ["?cleanscreen", "there are fingerprints all over my monitor"],
+ ["?wifipass", "my guest wants my wifi password where do i find it"],
+ ["?lowerping", "my ping is 150 how do i get it down"],
+ ["?stuck60", "i bought a 165hz monitor but it only shows 60"],
+ ["?capslock", "my keyboard only types capital letters"],
+ ["?winkey", "i keep hitting the windows key in games"],
+ ["?howshot", "how can i take a picture of my screen"],
+ ["?taskmgr", "how do i close a program that is frozen"],
+ ["?deskpicture", "put a photo of my kids as my background"],
+ ["?btmic", "my airpods sound terrible in discord calls"],
+ ["?secondscreen", "use my old laptop as an extra monitor"],
+ ["?laptoptv", "how do i hook my pc up to the television"],
+ ["?blackblink", "screen goes black for two seconds then comes back"],
+ ["?passonpc", "how much is game pass and how do i get it"],
+ ["?monitorfirst", "upgrade my monitor or my gpu first"],
+ ["?prebuiltorbuild", "is it better to build a pc or buy one ready made"],
+ ["?pccost", "how much should i spend on a gaming pc"],
+ ["?pclife", "how many years will my pc last"],
+ ["?devicehandheld", "legion go vs rog ally"],
+ ["?bestkeyboard", "recommend me a keyboard for gaming"],
+ ["?cheapheadset", "good cheap headset for gaming"],
+ ["?lapstorage", "how do i get more space on my laptop"],
+ ["?blurrygame", "everything in my game looks fuzzy"],
+ ["?remoteplay", "can i play my playstation on this laptop"],
+ ["?chess", "lets play a game together"],
+ ["?notchatgpt", "is this chatgpt"],
+ ["?plugged", "is it bad to charge my laptop all night"],
+ ["?quietmic", "my friends say my mic is really low"],
+ ["?mouselag", "my wireless mouse keeps lagging"],
+ ["?slowprograms", "whats using all my cpu"],
+ ["?nocooler", "the fan and cooler came off my card can i still play"],
+ ["?longcord", "is a 20 foot extension cord ok for a gaming pc"],
+ ["?meltedplug", "my 12vhpwr cable has burn marks"],
+ ["?smokefire", "smoke is coming out of my laptop"],
+ ["?badcord", "my charger cable has a bare wire"],
+ ["?warmcord", "my power strip feels hot"],
+ ["?nvmenoboot", "pc does not boot since i added an m.2 drive"],
+ ["?datause", "what eats all my internet data"],
+ ["?occrash", "games crash since i overclocked my graphics card"],
+ ["?deckgames", "will hogwarts legacy run on a steam deck"],
+ ["?takecooler", "how do i get the heatsink off my graphics card"],
+ ["?gooddeal", "is 900 a fair price for this gaming laptop"]
 ]

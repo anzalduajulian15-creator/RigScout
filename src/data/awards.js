@@ -57,7 +57,13 @@ const RAW = [['Creatures', [...start, ['Wolf', 3], ['Shark', 5], ['Panda', 8], [
   ['Anime', [['Tempest'], ['Yuzu'], ['Blade Monk', 8], ['Echo', 5], ['Ravage', 16], ['Sora Bloom'], ['Gearshift', 11], ['Mist Walker', 14], ['Firecracker', 3], ['Starless', 22]]],
   ['Bold', [['Madame Venom'], ['Scarlet Ace', 6], ['Duchess Noir', 12], ['Kitsune Queen', 20], ['Siren', 9], ['Hellion', 15], ['Midnight Shift'], ['Baron Vice', 4], ['Gilded Thorn', 18], ['Wicked Star', 7]]],
   ['Heroes', [['Solar Flare'], ['Night Heron'], ['Volta', 5], ['Evergreen', 8], ['Riptide', 3], ['Crimson Vow', 14], ['The Lookout', 19], ['Comet Kid'], ['Iron Lantern', 23], ['Paper Crane', 10]]],
-  ['Glamour', [['Valentina'], ['Saoirse'], ['Imani'], ['Yuki', 4], ['Priya', 6], ['Freya', 8], ['Zara'], ['Luc\u00eda', 3], ['Celeste', 13], ['Jolie', 10]]]];
+  ['Glamour', [['Valentina'], ['Saoirse'], ['Imani'], ['Yuki', 4], ['Priya', 6], ['Freya', 8], ['Zara'], ['Luc\u00eda', 3], ['Celeste', 13], ['Jolie', 10]]],
+  // New art styles, drawn by tools/avatars-ten.js, in the same order.
+  ['Crew', [['Bolt the Wingman'], ['Ace the Wingman'], ['Juno the Wingman'], ['Miso the Wingman'], ['Gus the Wingman'], ['Ember the Wingman']]],
+  ['Pixels', [['Slimebit'], ['Bit Knight', 3], ['Pixel Mage', 6], ['Cartridge'], ['Coal', 2], ['Pixel Pup'], ['Spare Battery', 4], ['Bit Skull', 9]]],
+  ['Neon', [['Neon Fox', 5], ['Open Late', 2], ['Night Drive', 7], ['Glow Cat'], ['Live Wire', 11], ['One Rose', 14]]],
+  ['Folded paper', [['Paper Fox'], ['Paper Wolf', 4], ['Paper Owl', 2], ['Paper Panda'], ['Paper Lion', 12], ['Paper Stag', 18]]],
+  ['Paper cut', [['Cut Peaks'], ['Cut Waves'], ['Cut Forest', 3], ['Cut Orbit', 10], ['Cut Dunes', 5], ['Cut City', 8]]]];
 let nth = 0; const AVATARS = RAW.flatMap(([kind, l]) => l.map(([name, level = 1, award = null, supporter = false]) => ({ id: 'a' + String(++nth).padStart(2, '0'), name, kind, level, award, supporter, file: `a${String(nth).padStart(2, '0')}.${['Portraits', 'Powers'].includes(kind) ? 'webp' : 'svg'}` })));
 // Emotes for chat, written as :name:. Free ones first, then earned, then supporters.
 const EMOTES = [['gg'], ['gl'], ['hi'], ['lol'], ['sad'], ['love'], ['fire'], ['yes'], ['no'], ['gamer'], ['wow', 3], ['cool', 5], ['angry', 7], ['think', 9], ['sleepy', 11], ['rip', 13], ['party', 15], ['coffee', 17], ['pizza', 20], ['rocket', 24], ['bomb', 28], ['shield', 32], ['sword', 36], ['potion', 40], ['gem', 48], ['crown', 70], ['dragon', 100], ['galaxy', 200], ['lag', 1, 'rig.net'], ['ping', 1, 'rig.lowping'], ['clutch', 1, 'steam.rare.1'], ['noob', 1, 'rig.sessions.1'], ['trophy', 1, 'all.steps.100'], ['perfect', 1, 'all.perfect.1'], ['ghosted', 1, 'rig.owl'], ['squad', 1, 'social.friends.5'], ['thanks', 1, null, true], ['royal', 1, null, true], ['sparkle', 1, null, true], ['heartgold', 1, null, true]].map(([id, level = 1, award = null, supporter = false]) => ({ id, level, award, supporter }));
@@ -69,6 +75,9 @@ const PRIZES = [...STICKERS.map(([id, name, coins]) => ({ id: 'st-' + id, kind: 
   ...[['candlelit', 'Candle library', 300], ['submarine', 'Deep submarine', 300], ['skyisland', 'Sky islands', 450], ['crystal', 'Crystal cave', 450], ['galleon', 'Ghost galleon', 600], ['clockwork', 'Clockwork', 600], ['dragonlair', 'Dragon lair', 900], ['mechbay', 'Mech bay', 900]].map(([ref, name, coins]) => ({ id: 'sc-' + ref, kind: 'scene', ref, name, coins })),
   ...[['circuitry', 'Circuitry', 350], ['parchment', 'Parchment', 350], ['bloodstone', 'Bloodstone', 500], ['starlight', 'Starlight', 700]].map(([ref, name, coins]) => ({ id: 'kb-' + ref, kind: 'keyboard', ref, name, coins })),
   ...[['confetti', 'Confetti when you earn a trophy', 250], ['fireworks', 'Fireworks when you earn a trophy', 600], ['coinrain', 'Coin rain when you earn a trophy', 400]].map(([ref, name, coins]) => ({ id: 'fx-' + ref, kind: 'effect', ref, name, coins }))];
+// Frames around your avatar. Some are free, some come with your level, some are in the prize shop, and one comes with every season.
+const FRAMES = [['none', 'No frame'], ['thin', 'Clean line'], ['neon', 'Neon'], ['bronze', 'Bronze', 5], ['silver', 'Silver', 15], ['golden', 'Gold', 30], ['prism', 'Prism', 60], ['royal', 'Royal', 120], ['circuit', 'Circuit', 0, 250], ['bubbles', 'Bubbles', 0, 300], ['petals', 'Petals', 0, 350], ['glitch', 'Glitch', 0, 400], ['flames', 'Flames', 0, 500], ['orbit', 'Orbit', 0, 600], ['frost', 'Frostlight', 0, 0, 0], ['bloom', 'In Bloom', 0, 0, 1], ['tide', 'High Tide', 0, 0, 2], ['ember', 'Emberfall', 0, 0, 3]].map(([id, name, level = 0, coins = 0, season = null]) => ({ id, name, level, coins, season }));
+for (const f of FRAMES) if (f.coins) PRIZES.push({ id: 'fr-' + f.id, kind: 'frame', ref: f.id, name: f.name, coins: f.coins });
 for (const p of PRIZES) if (p.kind === 'keyboard') KEYS.push({ id: p.ref, name: p.name, level: 1, award: null, supporter: false, prize: p.id });
 // Level 500 takes years. The server uses the same sum.
 const TOP = 500, levelOf = (xp) => Math.min(TOP, 1 + Math.floor(Math.pow(Math.max(0, xp) / 24, 0.62) + 1e-9)), xpFor = (l) => (l <= 1 ? 0 : Math.ceil(Math.pow(l - 1, 1 / 0.62) * 24 - 1e-6));
@@ -76,4 +85,4 @@ const RANKS = [[1, 'Rookie'], [10, 'Regular'], [25, 'Veteran'], [50, 'Elite'], [
 // What someone has earned, given what RigWingman can count.
 const earned = (stats) => list.filter((a) => (stats[a.stat] || 0) >= a.need).map((a) => a.id);
 const isOpen = (x, level, has, supporter, owns) => (x.prize ? !!(owns && owns(x.prize)) : x.supporter ? !!supporter : level >= x.level && (!x.award || !!has(x.award)));
-module.exports = { list, AVATARS, EMOTES, KEYS, STICKERS, PRIZES, TOP, levelOf, xpFor, rankOf, earned, isOpen, XP };
+module.exports = { list, AVATARS, EMOTES, KEYS, STICKERS, PRIZES, FRAMES, TOP, levelOf, xpFor, rankOf, earned, isOpen, XP };

@@ -1,7 +1,8 @@
 # Streams one JSON line of live sensor values every two seconds, or less often while nobody is looking. Reads only; never changes fan or clock settings.
-param([Parameter(Mandatory = $true)][int]$ParentPid, [string]$Pace)
+# Light reads only what the graphics driver and Windows share, so no extra driver is used. Competition mode asks for that.
+param([Parameter(Mandatory = $true)][int]$ParentPid, [string]$Pace, [switch]$Light)
 # Only load modules that ship with Windows, never ones another program left in the user's Documents.
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 function Emit($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Depth 6 -Compress)); [Console]::Out.Flush() }
@@ -38,8 +39,8 @@ public static class RigLoader {
 '@
   $asm = [RigLoader]::Start($PSScriptRoot)
   $pc = [Activator]::CreateInstance($asm.GetType('LibreHardwareMonitor.Hardware.Computer'))
-  $pc.IsCpuEnabled = $true; $pc.IsGpuEnabled = $true; $pc.IsMemoryEnabled = $true
-  $pc.IsMotherboardEnabled = $true; $pc.IsStorageEnabled = $true
+  $pc.IsGpuEnabled = $true; $pc.IsCpuEnabled = -not $Light; $pc.IsMemoryEnabled = -not $Light
+  $pc.IsMotherboardEnabled = -not $Light; $pc.IsStorageEnabled = -not $Light
   $pc.Open()
   if ($private) { try { [IO.Directory]::Delete($private, $true) } catch { } }
 } catch {
@@ -72,7 +73,11 @@ try {
         [ordered]@{ type = $type; name = $hw.Name; sensors = $all }
       } catch { }
     })
-    Emit ([ordered]@{ driver = $driver; hw = $list })
+    if ($Light) {
+      try { $u = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -Property PercentProcessorTime; $list += [ordered]@{ type = 'Cpu'; name = 'Processor'; sensors = @([ordered]@{ t = 'Load'; n = 'CPU Total'; v = [double]$u.PercentProcessorTime }) } } catch { }
+      try { $o = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize, FreePhysicalMemory; $all = [double]$o.TotalVisibleMemorySize; $busy = $all - [double]$o.FreePhysicalMemory; $list += [ordered]@{ type = 'Memory'; name = 'Memory'; sensors = @([ordered]@{ t = 'Load'; n = 'Memory'; v = [math]::Round($busy / $all * 100, 2) }, [ordered]@{ t = 'Data'; n = 'Memory Used'; v = [math]::Round($busy / 1MB, 2) }) } } catch { }
+    }
+    Emit ([ordered]@{ driver = $driver; light = [bool]$Light; hw = $list })
     $i++
     $gap = 2000; if ($Pace) { try { $n = 0; if ([int]::TryParse([IO.File]::ReadAllText($Pace).Trim(), [ref]$n)) { $gap = [math]::Min(10000, [math]::Max(2000, $n)) } } catch { } }
     # Short naps, so a change of pace is noticed quickly.

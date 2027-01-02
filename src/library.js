@@ -1,12 +1,12 @@
 // The game library: finds games, starts them, records each session, and keeps the gamer card.
 const { shell, dialog, nativeImage, protocol, safeStorage } = require('electron');
 const { spawn, execFile } = require('child_process'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const L = require('./lib/library'), A = require('./lib/analyze'), { readCapped } = require('./lib/guard'), TL = require('./lib/tally'), GS = require('./lib/gameset'), X = require('./lib/xbox'), FR = require('./lib/friends');
+const L = require('./lib/library'), A = require('./lib/analyze'), { readCapped } = require('./lib/guard'), TL = require('./lib/tally'), HB = require('./lib/habits'), GS = require('./lib/gameset'), X = require('./lib/xbox'), FR = require('./lib/friends');
 const SYS = process.env.SystemRoot || 'C:\\Windows';
 
 module.exports = function makeLibrary(x) {
   const { app, prefs, savePrefs, load, save, send, get, net, PS, psArgs, DEMO } = x, demo = DEMO ? require('./lib/demo').library : null;
-  const artDir = path.join(app.getPath('userData'), 'art'), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+  const { pictureFrom } = require('./lib/guard'), artDir = path.join(app.getPath('userData'), 'art'), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
   let level = null, signing = null, games = null, stores = [], errors = [], found = 0, busy = null, me = null, times = {}, ach = {}, playing = null, watcher = null, watched = '';
   let plays = DEMO ? demo.plays : load('plays.json', []), xbox = DEMO ? demo.xbox : load('xbox.json', null);
   let tally = DEMO ? {} : load('tally.json', null);
@@ -61,18 +61,36 @@ module.exports = function makeLibrary(x) {
     }
     return null;
   }
+  // One small copy of each picture is kept on the drive, so it is only made once. The folder never holds more than 800.
+  const smallDir = path.join(app.getPath('userData'), 'small'); let swept = false, making = 0; const queue = [], tidy = require('./lib/tidy');
+  async function small(from, width, stamp = 0) {
+    const f = path.join(smallDir, crypto.createHash('sha256').update(`${width}|${stamp}|${from}`).digest('hex').slice(0, 32)), give = (n) => new Response(n, { headers: { 'Content-Type': n[0] === 0x89 ? 'image/png' : 'image/jpeg', 'Cache-Control': 'max-age=86400' } });
+    try { const st = await fs.promises.stat(f); if (Date.now() - st.mtimeMs < 30 * 864e5) return give(await fs.promises.readFile(f)); } catch { /* not made yet */ }
+    // Four at a time. Each one is large for the moment it is open.
+    while (making >= 4) await new Promise((ok) => queue.push(ok)); making++; try {
+    let n; if (/^https:/.test(from)) { const r = await net.fetch(from, { credentials: 'omit', signal: AbortSignal.timeout(15000) }); if (!r.ok || !pictureFrom(r.url || from) || +r.headers.get('content-length') > 8e6) return new Response(null, { status: 404 }); n = Buffer.from(await r.arrayBuffer()); } else n = await fs.promises.readFile(from);
+    if (n.length > 8e6) return new Response(null, { status: 404 }); const i = nativeImage.createFromBuffer(n), z = i.getSize(); if (i.isEmpty() || z.width * z.height > 3e7) return new Response(null, { status: 404 });
+    const s = z.width > width ? i.resize({ width, quality: 'good' }) : i, out = n[0] === 0x89 ? s.toPNG() : s.toJPEG(84);
+    fs.promises.mkdir(smallDir, { recursive: true }).then(() => fs.promises.writeFile(f, out)).then(sweepSmall).catch(() => {}); return give(out);
+    } finally { making--; const next = queue.shift(); if (next) next(); tidy.soon(); }
+  }
+  async function sweepSmall() { if (swept) return; swept = true; setTimeout(() => { swept = false; }, 6e5).unref?.(); const l = await fs.promises.readdir(smallDir); if (l.length <= 800) return; const t = []; for (const n of l) try { t.push([n, (await fs.promises.stat(path.join(smallDir, n))).mtimeMs]); } catch { /* gone already */ } for (const [n] of t.sort((a, b) => a[1] - b[1]).slice(0, l.length - 600)) await fs.promises.rm(path.join(smallDir, n), { force: true }); }
   // The window asks for a picture by game, never by file name, and only known games are answered.
   protocol.handle('rigart', async (req) => {
     const none = () => new Response(null, { status: 404 });
     try {
-      const [, kind, raw] = new URL(req.url).pathname.split('/'), k = decodeURIComponent(raw || ''); let f = null;
+      const at9 = new URL(req.url), [, kind, raw] = at9.pathname.split('/'), wide = at9.searchParams.get('w') === '240' ? 240 : 360, k = decodeURIComponent(raw || ''); let f = null;
       if (kind === 'me' || kind === 'xbox') f = artFile(kind); else if (kind === 'look') { if (!['head', 'page', 'card'].includes(k)) return none(); f = artFile('look:' + k); } else if (kind === 'steam' && me && steamRoot()) f = path.join(steamRoot(), 'config', 'avatarcache', me.id + '.png');
       // A still from YouTube for a shared video, fetched here so the window itself never contacts YouTube.
       else if (kind === 'vid') { if (!/^[\w-]{11}$/.test(k) || DEMO) return none(); const r = await net.fetch(`https://i.ytimg.com/vi/${k}/mqdefault.jpg`, { credentials: 'omit', signal: AbortSignal.timeout(8000) }), n = Buffer.from(await r.arrayBuffer()); return r.ok && n.length < 2e5 && n[0] === 0xff && n[1] === 0xd8 ? new Response(n, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=86400' } }) : none(); }
+      // Pictures from the stores, made small here. The window keeps every picture it has shown, so small ones keep a long evening of browsing light.
+      else if (kind === 'mod') { if (!/^[\w.-]{3,260}\.png$/.test(k) || DEMO) return none(); return await small(require('./lib/thunder').shelf() + k, 104); }
+      else if (kind === 'small') return DEMO || !pictureFrom(k) ? none() : await small(k, wide);
       else { const g = byKey(k); if (!g) return none(); f = kind === 'bg' ? artFile(k) : NAMES[kind] && steamId(g) ? steamArt(steamId(g), kind) : null; }
       // Last resort: the picture that came with the game itself.
       if (kind === 'icon') { const g = byKey(k), at = g && (g.store === 'xbox' ? g.exe : /\.exe$/i.test(g.exe || '') ? path.isAbsolute(g.exe) ? g.exe : path.join(g.dir || '', g.exe) : null); if (!at || !fs.existsSync(at)) return none(); const i = /\.(png|jpe?g)$/i.test(at) ? nativeImage.createFromPath(at) : await nativeImage.createThumbnailFromPath(at, { width: 256, height: 256 }); return i.isEmpty() ? none() : new Response(i.toPNG(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=3600' } }); }
       if (!f) return none(); const st = await fs.promises.stat(f); if (!st.isFile() || st.size > 12e6) return none();
+      if (kind === 'cover') return await small(f, wide, st.mtimeMs);
       return new Response(await fs.promises.readFile(f), { headers: { 'Content-Type': /\.png$/.test(f) ? 'image/png' : 'image/jpeg', 'Cache-Control': 'max-age=3600' } });
     } catch { return none(); }
   });
@@ -89,7 +107,7 @@ module.exports = function makeLibrary(x) {
   async function play(k) {
     const g = byKey(k); if (!g) throw new Error('That game is no longer installed.'); const l = L.launch(g); if (DEMO) return { name: g.name };
     if (!l) throw new Error(`${L.STORES[g.store]} did not share how to start this game. Open it from there once, then try again.`);
-    if (process.platform !== 'win32') throw new Error('Only available on Windows.'); await x.beforePlay();
+    if (process.platform !== 'win32') throw new Error('Only available on Windows.'); await x.beforePlay(g);
     const admin = !!(x.rig() && x.rig().admin), explorer = (a) => new Promise((ok, no) => { const p = spawn(path.join(SYS, 'explorer.exe'), [a], { detached: true, stdio: 'ignore' }); p.on('error', no); p.on('spawn', () => { p.unref(); ok(); }); });
     // Going through Explorer means a game never inherits administrator rights from RigWingman.
     if (l.app) await explorer('shell:AppsFolder\\' + l.app);
@@ -101,7 +119,7 @@ module.exports = function makeLibrary(x) {
     }
     return { name: g.name };
   }
-  function begin(g) { x.onGame(true); playing = { g, at: Date.now(), seen: [] }; if (x.settings().overlayPlay && !x.overlayOn()) { playing.overlay = true; x.toggleOverlay(); } send('playing', { key: keyOf(g), name: g.name, at: playing.at }); }
+  function begin(g) { x.onGame(true, g); playing = { g, at: Date.now(), seen: [] }; if (x.settings().overlayPlay && !x.overlayOn()) { playing.overlay = true; x.toggleOverlay(); } send('playing', { key: keyOf(g), name: g.name, at: playing.at }); }
   // Totals start from the sessions already saved, then grow with each new one.
   function counted() { if (!tally) { tally = TL.from(plays.slice(1), (k) => (byKey(k) || {}).name); } return tally; }
   function end() {
@@ -125,7 +143,7 @@ module.exports = function makeLibrary(x) {
   const keep = (v) => { if (v) prefs.xboxPass = safeStorage.encryptString(v).toString('base64'); else delete prefs.xboxPass; savePrefs(); }, pass = () => { try { return prefs.xboxPass ? safeStorage.decryptString(Buffer.from(prefs.xboxPass, 'base64')) : null; } catch { return null; } };
   async function fromMicrosoft(access) {
     const r = await X.profile(ask, access), account = L.xboxAccount(r.profile); if (!account) throw new Error('Xbox answered without a profile. Try again.');
-    xbox = { at: Date.now(), ...account, titles: L.xboxTitles(r.titles), pic: false }; const url = L.setting(r.profile, 'gamedisplaypicraw');
+    xbox = { at: Date.now(), ...account, titles: L.xboxTitles(r.titles), pic: false }; const url = L.xboxArt(L.setting(r.profile, 'gamedisplaypicraw'));
     try { const u = new URL(url); if (u.protocol === 'https:' && /(^|\.)xboxlive\.com$/.test(u.hostname)) { const b = Buffer.from(await (await net.fetch(u.href, { credentials: 'omit' })).arrayBuffer()), i = b.length < 5e6 ? nativeImage.createFromBuffer(b) : null; if (i && !i.isEmpty()) { fs.mkdirSync(artDir, { recursive: true }); fs.writeFileSync(artFile('xbox'), i.resize({ width: 256, quality: 'best' }).toJPEG(88)); xbox.pic = Date.now(); } } } catch { /* the card works without a picture */ }
     save('xbox.json', xbox); send('library-changed');
   }
@@ -158,11 +176,11 @@ module.exports = function makeLibrary(x) {
     const header = base.image ? [base.image] : [];
     // A settled session is the best guide, so skip very short ones.
     const real = ses.find((p) => p.fps && p.mins >= 3); Object.assign(base, x.tuned({ ...base, name: g.name }, res, real && { fps: real.fps, limit: real.limit }));
-    return { ...base, name: g.name, key: k, store: g.store, steam: sid, mins, last: Math.max((t && t.last) || 0, ses[0] ? ses[0].at : 0, (xt && xt.last) || 0), ach: g.store === 'steam' ? ach[g.id] || null : null, gs: xt ? { got: xt.score, of: xt.max } : null, sessions: ses.slice(0, 20), custom: !!custom, bg: [...(custom ? [custom] : []), ...(DEMO ? [] : [...steam('library_hero.jpg'), ...header, ...(g.store === 'gog' ? [(gogArt[g.id] || {}).bg].filter(Boolean) : [])])], icon: !DEMO && g.exe && g.store !== 'riot' ? `rigart://a/icon/${encodeURIComponent(k)}` : null, cover: DEMO ? [] : [...steam('library_600x900.jpg'), ...header, ...[(gogArt[g.id] || {}).cover].filter(Boolean)], ready: !!L.launch(g), mine: g.store === 'other' };
+    return { ...base, name: L.realName(g.name), key: k, store: g.store, steam: sid, mins, last: Math.max((t && t.last) || 0, ses[0] ? ses[0].at : 0, (xt && xt.last) || 0), ach: g.store === 'steam' ? ach[g.id] || null : null, gs: xt ? { got: xt.score, of: xt.max } : null, sessions: ses.slice(0, 20), custom: !!custom, bg: [...(custom ? [custom] : []), ...(DEMO ? [] : [...steam('library_hero.jpg'), ...header, ...(g.store === 'gog' ? [(gogArt[g.id] || {}).bg].filter(Boolean) : [])])], icon: !DEMO && g.exe && g.store !== 'riot' ? `rigart://a/icon/${encodeURIComponent(k)}` : null, cover: DEMO ? [] : [...steam('library_600x900.jpg'), ...header, ...[(gogArt[g.id] || {}).cover].filter(Boolean)], ready: !!L.launch(g), mine: g.store === 'other' };
   }
   function card() {
     const p = prefs.profile || (DEMO ? demo.profile : {}), sum = (o, f) => Object.values(o).reduce((n, v) => n + f(v), 0), tiles = [];
-    if (me) tiles.push({ store: 'steam', level: DEMO ? demo.level : level, pic: DEMO ? null : 'rigart://a/steam/me', who: me.name, value: sum(ach, (v) => v.got), what: 'achievements', more: `${Math.round(sum(times, (v) => v.mins) / 60).toLocaleString('en-US')} hours played` });
+    if (me) tiles.push({ store: 'steam', level: DEMO ? demo.level : level, pic: DEMO ? null : 'rigart://a/steam/me', who: me.name, ...steamScore(sum(ach, (v) => v.got), Math.round(sum(times, (v) => v.mins) / 60)) });
     if (xbox) tiles.push({ store: 'xbox', pic: xbox.pic ? `rigart://a/xbox/me?${xbox.pic}` : null, who: xbox.name, value: xbox.score, what: 'Gamerscore', more: `${xbox.titles.length.toLocaleString('en-US')} games played` });
     for (const [i, s] of (p.scores || []).entries()) tiles.push({ ...s, typed: i });
     // Every other launcher on this PC gets a card too, with what RigWingman can count by itself.
@@ -170,8 +188,14 @@ module.exports = function makeLibrary(x) {
     for (const s of stores) { if (s === 'other' || have.has(s) || have.has(L.STORES[s].toLowerCase())) continue; const own = (games || []).filter((g) => g.store === s), mins = own.reduce((n, g) => n + played(keyOf(g)).reduce((a, y) => a + y.mins, 0), 0); tiles.push({ store: s, auto: true, who: '', value: own.length, what: own.length === 1 ? 'game installed' : 'games installed', more: mins ? `${Math.round(mins / 6) / 10} hours tracked` : '' }); }
     return { name: p.name || (me && me.name) || 'Player 1', motto: p.motto || '', colour: p.colour || 'gpu', pic: DEMO ? demo.pic : p.pic ? `rigart://a/me/me?${p.picv || 0}` : me ? 'rigart://a/steam/me' : null, hasPic: !!p.pic, tiles, signed: !!prefs.xboxPass, xboxKey: !!prefs.xboxKey || (DEMO && !!xbox) };
   }
+  // Steam writes achievements to this PC only after a game's page was opened there. Until then the hours say more than a zero.
+  const steamScore = (got, hrs) => (got || !hrs ? { value: got, what: 'achievements', more: `${hrs.toLocaleString('en-US')} hours played` } : { value: hrs, what: 'hours played', more: 'Open a game\u2019s page in Steam once to count its achievements' });
   const COLOURS = ['gpu', 'cpu', 'ram', 'disk', 'board', 'cool', 'sun', 'good'], profile = () => (prefs.profile ||= DEMO ? structuredClone(demo.profile) : {});
   const api = {
+    // What the connection steps need to know: which launchers are here and who is signed in.
+    async state(force) { await refresh(force && Date.now() - found > 7000); if (force && !DEMO) { try { readSteam(); } catch { /* Steam is writing the file */ } } return { stores, games: games.map((g) => ({ store: g.store })), steam: me ? me.name || 'you' : '', steamId: me ? String(me.id || '') : '', xbox: xbox ? xbox.name || 'you' : '', canSign: DEMO || !!(await x.xboxId().catch(() => null)) }; },
+    names: () => (games || []).map((g) => g.name),
+    away() { const here = new Set((games || []).filter((g) => g.store === 'steam').map((g) => String(g.id))); return Object.entries(times).filter(([id, t]) => !here.has(id) && t.mins >= 10).map(([id, t]) => ({ id, mins: t.mins, last: t.last })).sort((a, b) => b.last - a.last); },
     async list(res, force) { await refresh(!!force); if (!DEMO && (prefs.xboxKey || prefs.xboxPass) && xbox && Date.now() - xbox.at > 6 * 36e5) { xbox.at = Date.now(); refreshXbox().catch(() => {}); }
       const rows = games.map((g) => row(g, res)), have = new Set(rows.map((r) => L.plain(r.name)));
       const console_ = xbox ? xbox.titles.filter((t) => !have.has(L.plain(t.name))).sort((a, b) => b.last - a.last).slice(0, 60) : [];
@@ -199,12 +223,16 @@ module.exports = function makeLibrary(x) {
       await readXbox(key); prefs.xboxKey = safeStorage.encryptString(key).toString('base64'); savePrefs();
     },
     xboxFriends, friendBase, signIn, signCancel() { if (signing) signing.off = true; signing = null; },
-    recapData(res) {
-      const r = require('./lib/recap').recap(plays, (k) => (byKey(k) || {}).name || ((tally || {})[k] || {}).name); if (!r) throw new Error('Play a game with RigWingman open for a minute or more, then come back. Your month is made from your saved sessions.');
-      const span = (m) => (m < 60 ? `${m} min` : `${Math.round(m / 6) / 10} h`), top = r.games.slice(0, 4), big = r.mins >= 60; return { name: card().name, hours: big ? Math.round(r.mins / 60) : r.mins, unit: big ? (Math.round(r.mins / 60) === 1 ? 'hour of gaming' : 'hours of gaming') : 'minutes of gaming', type: r.type, games: top.map((g) => { const f = byKey(g.id); return { name: g.name, share: g.mins / top[0].mins, time: span(g.mins), cover: f ? row(f, res).cover : [] }; }), facts: [[span(r.longest), 'longest session'], [String(r.days), r.days === 1 ? 'day played' : 'days played'], r.fps ? [`${r.fps.value} fps`, r.fps.name] : [String(r.count), r.count === 1 ? 'session' : 'sessions']] };
+    recapData(res, whole) {
+      const RC = require('./lib/recap'), year = whole ? RC.yearOf() : null, r = RC.recap(plays, (k) => (byKey(k) || {}).name || ((tally || {})[k] || {}).name, Date.now(), year); if (!r && year) throw new Error(`RigWingman saw no game of yours in ${year} yet. It counts from the day you installed it.`); if (!r) throw new Error('Play a game with RigWingman open for a minute or more, then come back. Your month is made from your saved sessions.');
+      const span = (m) => (m < 60 ? `${m} min` : `${Math.round(m / 6) / 10} h`), top = r.games.slice(0, 4), big = r.mins >= 60; const best = year && (() => { const m = Array(12).fill(0); for (const p of plays) if (p && p.mins > 0 && new Date(p.at).getFullYear() === year) m[new Date(p.at).getMonth()] += p.mins; const i = m.indexOf(Math.max(...m)); return new Date(year, i, 1).toLocaleDateString('en-US', { month: 'long' }); })(); return { year, name: card().name, hours: big ? Math.round(r.mins / 60) : r.mins, unit: big ? (Math.round(r.mins / 60) === 1 ? 'hour of gaming' : 'hours of gaming') : 'minutes of gaming', type: r.type, games: top.map((g) => { const f = byKey(g.id); return { name: g.name, share: g.mins / top[0].mins, time: span(g.mins), cover: f ? row(f, res).cover : [] }; }), facts: [[span(r.longest), 'longest session'], [String(r.days), r.days === 1 ? 'day played' : 'days played'], year ? [best, 'biggest month'] : r.fps ? [`${r.fps.value} fps`, r.fps.name] : [String(r.count), r.count === 1 ? 'session' : 'sessions']] };
     },
     forget() { plays = []; save('plays.json', plays); tally = {}; save('tally.json', tally); },
     cardData(res) { const c = card(), rows = (games || []).map((g) => row(g, res)).sort((a, b) => b.mins - a.mins); return { ...c, top: rows.slice(0, 4).filter((r) => r.mins).map((r) => ({ name: r.name, hours: hours(r.mins), cover: r.cover, store: L.STORES[r.store] })), bg: rows[0] ? rows[0].bg : [], games: rows.length }; },
+    // Folders of games whose files an ordinary program may change. Games from the Xbox app are sealed by Windows.
+    folders: async () => { await api.list('1080p').catch(() => {}); return (games || []).filter((g) => g.dir && g.store !== 'xbox' && !/\.exe$/i.test(g.dir) && fs.existsSync(g.dir)).map((g) => ({ name: g.name, store: g.store, dir: path.resolve(g.dir) })); },
+    // For the person's own profile page: names, hours and the last day played. Nothing else leaves this list.
+    brief: async () => { await refresh(false); return (games || []).map((g) => { const r = row(g, '1080p'); return { name: r.name, store: g.store, mins: r.mins, last: r.last }; }); },
     now: () => (playing ? { name: playing.g.name, store: playing.g.store, at: playing.at } : null),
     // Everything the achievements need to know, counted from what is on this PC.
     facts() {
@@ -215,7 +243,8 @@ module.exports = function makeLibrary(x) {
       for (const t of xbox ? xbox.titles : []) put(GS.keyOf({ name: t.name }), { name: t.name, ...(t.max > 0 ? { pct: Math.floor(t.score / t.max * 100) } : {}) });
       for (const g of games || []) put(g.store === 'steam' ? 's' + g.id : GS.keyOf({ name: g.name }), { name: g.name, ...(g.store === 'steam' ? { appid: g.id } : {}) });
       for (const [k, t] of Object.entries(tally)) if (k !== '*') put(k.startsWith('steam:') ? 's' + k.slice(6) : GS.keyOf({ name: t.name }), { name: t.name, days: t.days, longest: t.longest / 60, hours: t.mins / 60 });
-      const late = {}; for (const p of plays) { const h = new Date(p.at + p.mins * 6e4).getHours(); if (h < 5 && p.mins >= 10) late[p.id] = (late[p.id] || 0) + 1; } for (const [k, n] of Object.entries(late)) put(k.startsWith('steam:') ? 's' + k.slice(6) : GS.keyOf({ name: (byKey(k) || {}).name || (tally[k] || {}).name }), { late: n });
+      for (const [k, h] of Object.entries(HB.habits(plays))) { if (!DEMO && tally[k]) tally[k].best = HB.keep(tally[k].best, h); put(k.startsWith('steam:') ? 's' + k.slice(6) : GS.keyOf({ name: (byKey(k) || {}).name || (tally[k] || {}).name }), h); }
+      for (const [k, t] of Object.entries(tally)) if (k !== '*' && t.best) put(k.startsWith('steam:') ? 's' + k.slice(6) : GS.keyOf({ name: t.name }), { ...t.best, plays: Math.max(t.plays || 0, t.best.plays || 0) });
       const val = Object.values, by = (f) => { const m = new Map(); for (const p of plays) { const d = new Date(p.at).toDateString(); if (!m.has(d)) m.set(d, new Set()); m.get(d).add(f(p)); } return [...m.values()].reduce((n, s) => Math.max(n, s.size), 0); }, mins = (s) => Math.floor(Object.entries(tally).filter(([k]) => k.startsWith(s + ':')).reduce((n, [, t]) => n + t.mins, 0) / 60), endHour = (p) => new Date(p.at + p.mins * 6e4).getHours(), T = xbox ? xbox.titles : [];
       return { games: [...sets.values()].filter((g) => GS.KEY.test(g.key)), steamId: me && !DEMO ? me.id : null, steamGames: Object.entries(ach).map(([id, a]) => ({ id, got: a.got, of: a.of })), stats: { steamAch: val(ach).reduce((n, a) => n + a.got, 0), steamHours: Math.floor(val(times).reduce((n, t) => n + t.mins, 0) / 60), steamPlayed: val(times).filter((t) => t.mins > 0).length, steamPerfect: val(ach).filter((a) => a.of > 1 && a.got === a.of).length, steamLevel: level || 0, gamerscore: xbox ? xbox.score : 0, xboxPlayed: T.length, xboxFull: T.filter((t) => t.max > 0 && t.score >= t.max).length, ...Object.fromEntries(Object.keys(L.STORES).map((s) => ['h_' + s, mins(s)])), sessions: Math.max(plays.length, total.plays || 0), stores: new Set((games || []).map((g) => g.store)).size, installed: (games || []).length, days: Math.max(total.days || 0, new Set(plays.map((p) => new Date(p.at).toDateString())).size), longest: plays.reduce((n, p) => Math.max(n, p.mins), total.longest || 0), night: plays.filter((p) => endHour(p) >= 2 && endHour(p) < 5).length, early: plays.filter((p) => { const h = new Date(p.at).getHours(); return h >= 5 && h < 8; }).length, coolRun: plays.filter((p) => p.mins >= 60 && p.gpuTemp != null && p.gpuTemp < 65).length, fullTilt: plays.filter((p) => p.mins >= 60 && p.gpuLoad >= 95).length, dayGames: by((p) => p.id), dayStores: by((p) => p.id.split(':')[0]), backgrounds: Object.keys(prefs.bgv || {}).length } };
     },

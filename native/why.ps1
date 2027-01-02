@@ -1,6 +1,6 @@
 # Collects proof of why the internet does not work, or puts one named setting right. Never reads the Wi-Fi name or password.
 param([Parameter(Mandatory = $true)][ValidateSet('look', 'adapter', 'services', 'renew', 'dns', 'dnsauto', 'proxy', 'clock')][string]$Action)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; $sys = Join-Path $env:SystemRoot 'System32'
 $ie = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
 function Best { $r = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1; if ($r) { return $r.InterfaceIndex }; $a = Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Select-Object -First 1; if ($a) { $a.ifIndex } }

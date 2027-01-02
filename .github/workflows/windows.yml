@@ -6,8 +6,62 @@ on:
   pull_request:
 permissions:
   contents: read
+# A newer push to the same pull request replaces the run of the older one. Releases and the main branch always run to the end.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # Outside actions are pinned to exact commits, so a hijacked version tag cannot change this build.
 jobs:
+  # The real lists of Steam, Modrinth and Thunderstore. It needs no Windows, so the answer is there after a minute.
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - name: Top games and mods from the real services
+        run: node test/live.js
+  # The text reader of Windows on drawn screens and photos.
+  eyes:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - name: Read screens
+        shell: powershell
+        run: ./test/eyes.ps1
+  # An installer to try by hand while the long test still runs. It is never released.
+  early:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: try-it, path: dist/RigWingman-Setup.exe, retention-days: 5 }
+  # Hostile input against everything the window can ask for. Programs are written down instead of started, so nothing on the machine changes.
+  attack:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci
+      - name: Attack every door of the app
+        env: { WIN: '1' }
+        run: node test/attack.js
   test:
     runs-on: windows-latest
     timeout-minutes: 80
@@ -19,6 +73,8 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev
       - run: npm test
+      - name: Look something up for real
+        run: node test/lookup-live.js
       - name: Press every button
         run: node test/monkey.js
       # The buttons open Windows tools and restart RigWingman. Close them and forget their settings, so the next checks start clean.
@@ -34,8 +90,6 @@ jobs:
       - name: Gear, internet faults and offline mode
         shell: powershell
         run: ./test/gear.ps1
-      - name: Top games and mods from the real services
-        run: node test/live.js
       - name: Power modes with Windows approval
         run: node test/approve.js
       - name: Build installer
@@ -65,7 +119,7 @@ jobs:
         with: { name: microsoft-store, path: dist/RigWingman-Store.appx }
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
+    needs: [test, attack, eyes]
     runs-on: windows-latest
     permissions:
       contents: write
@@ -89,5 +143,7 @@ jobs:
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "RigWingman ${GITHUB_REF_NAME#v}" --notes-file notes.md
           gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
           gh release upload "$GITHUB_REF_NAME" out/RigWingman-Setup.exe out/SHA256.txt --clobber
+          # A version named in launch/launch.json waits as a pre-release. It becomes the newest one when its pull request is merged (see launch.yml).
+          if [ "$(jq -r 'select(.hold) | .version' launch/launch.json)" = "${GITHUB_REF_NAME#v}" ]; then gh release edit "$GITHUB_REF_NAME" --prerelease; exit 0; fi
           # Only now does it become the newest version, so the download link never points to a release without an installer.
           gh release edit "$GITHUB_REF_NAME" --prerelease=false --latest

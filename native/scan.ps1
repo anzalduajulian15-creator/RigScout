@@ -1,6 +1,6 @@
 # Reads hardware details from Windows and prints one JSON object. Changes nothing.
 # Only load modules that ship with Windows, never ones another program left in the user's Documents.
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $out = [ordered]@{ errors = @() }
@@ -80,6 +80,10 @@ Section 'volumes' {
 Section 'badDevices' {
   # 22 means a person switched the device off, and 45 means it is unplugged. Neither is a fault.
   , @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode<>0' | Where-Object { $_.ConfigManagerErrorCode -notin 22, 45 } | ForEach-Object { [ordered]@{ name = $_.Name; code = $_.ConfigManagerErrorCode } })
+}
+# A port that can take an external graphics card: Thunderbolt or USB4.
+Section 'fastPort' {
+  [bool](@(Get-CimInstance Win32_PnPEntity -Filter "Name LIKE '%Thunderbolt%' OR Name LIKE '%USB4%'" | Where-Object { $_.DeviceID -match '^(PCI|USB4)\\' }).Count -gt 0)
 }
 Section 'events' {
   $since = (Get-Date).AddDays(-30)

@@ -1,7 +1,7 @@
 # A small overclock for NVIDIA cards through NVIDIA's own management library. It lasts only while this script runs:
 # it is undone when RigWingman closes, when the card gets hot, or when Windows restarts.
 param([Parameter(Mandatory = $true)][ValidateSet('check', 'on')][string]$Action, [int]$ParentPid)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 function Emit($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress)); [Console]::Out.Flush() }
 $private = $null; $dev = [IntPtr]::Zero; $was = $null; $changed = $false; $started = $false

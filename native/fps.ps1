@@ -1,6 +1,6 @@
 # Checks or changes one thing: whether this account may read frame reports from Windows (the built-in Performance Log Users group).
 param([Parameter(Mandatory = $true)][ValidateSet('check', 'allow', 'remove')][string]$Action, [ValidatePattern('^(S-1-[\d-]{5,180})?$')][string]$Sid)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; $group = 'S-1-5-32-559'
 $me = [Security.Principal.WindowsIdentity]::GetCurrent()
 if ($Action -eq 'check') {

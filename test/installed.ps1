@@ -44,10 +44,23 @@ Check ($b.said[1].a -match '(?i)\b(no|not|never)\b') 'it says no to opening a po
 Check (-not (Get-ChildItem "$env:LOCALAPPDATA\RigWingman\brain" -ErrorAction SilentlyContinue)) 'removing the brain frees the space'
 Check (-not (Get-Process RigWingman -ErrorAction SilentlyContinue)) 'nothing keeps running afterward'
 
+# What the whole app keeps in memory on a real Windows PC, helpers included: after visiting every page, while a game runs, and just opened again.
+Remove-Item "$env:APPDATA\RigScout\self-test.json" -ErrorAction SilentlyContinue; $p = Start-Process -PassThru -Wait $exe -ArgumentList '--self-test', '--ram'
+$r = Get-Content -Raw -Encoding UTF8 "$env:APPDATA\RigScout\self-test.json" | ConvertFrom-Json
+foreach ($k in 'browsed', 'game', 'opened') { $x = $r.ram.$k; "COST $k $($x.mb) MB, $($x.cpu)% of the processor: " + (($x.list | ForEach-Object { "$($_.kind) $($_.mb)" }) -join ', ') }
+Check ($p.ExitCode -eq 0 -and $r.slept -and $r.woke) "the window sleeps during a game and wakes where it was (errors: $($r.errors -join '; '))"
+Check ($r.ram.game.mb -gt 20 -and $r.ram.game.mb -lt 350 -and $r.ram.game.mb -lt $r.ram.browsed.mb) "a game gets the memory back ($($r.ram.browsed.mb) MB to $($r.ram.game.mb) MB)"
+Start-Sleep 4; Check (-not (Get-Process PresentMon -ErrorAction SilentlyContinue)) 'its helpers end with it'
+
 # A debugging port would let another program drive the app.
 $p = Start-Process -PassThru $exe -ArgumentList '--remote-debugging-port=9555'; Start-Sleep 8
 $open = $false; try { $open = [bool](Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9555/json -TimeoutSec 3) } catch { }
 Check ($p.HasExited -and -not $open) 'refuses to run with a debugging port'
+
+# A folder outside Program Files can be changed by every program, and RigWingman may run as administrator. So it does not go there, not even if it is told to.
+$own = 'C:\RigScoutTest\open'; New-Item -ItemType Directory -Force $own | Out-Null; Start-Process -Wait $setup -ArgumentList '/S', "/D=$own\RigWingman"
+Check (-not (Test-Path "$own\RigWingman")) 'it refuses a folder that other programs can change'
+Check (Test-Path $exe) 'and stays in Program Files'
 
 # Without the protections, these would turn RigWingman.exe into a general script runner.
 $mark = "$env:TEMP\rigscout-node.txt"; $js = "$env:TEMP\evil.js"; "require('fs').writeFileSync(process.env.MARK, 'x')" | Set-Content $js; $env:MARK = $mark

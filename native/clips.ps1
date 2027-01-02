@@ -1,6 +1,6 @@
 # Reads whether Windows is keeping the last moments of play, or copies one clip so it can be pasted. Changes no settings.
 param([Parameter(Mandatory = $true)][ValidateSet('state', 'copy')][string]$Action, [string]$Data)
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 if ($Action -eq 'copy') { try { Set-Clipboard -LiteralPath ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Data))); exit 0 } catch { exit 1 } }
 $k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' -ErrorAction SilentlyContinue

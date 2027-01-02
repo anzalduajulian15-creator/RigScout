@@ -2,11 +2,12 @@
 // name | steam id | min gpu | rec gpu | min cpu | rec cpu | min ram | rec ram | GB | fps the recommended spec aims for
 module.exports = `
 Fortnite||hd 4000|gtx 960|i3-3225|i5-7300|8|16|40|60
+Call of Duty: Warzone|1962663|gtx 1060|rtx 3060|i5-6600|i7-6700k|8|12|110|100
 Valorant||hd 4000|gtx 1050 ti|i3-4150|i5-9400|4|8|40|144
 Minecraft (Java)||hd 4000|gtx 750 ti|i3-3210|i5-4690|4|8|4|60
 League of Legends||hd 4600|gtx 560|i3-3225|i5-3300|4|8|16|60
 Roblox||hd 4000|gt 1030|i3-3225|i5-6500|4|8|5|60
-Counter-Strike 2|730|gtx 760|gtx 1660|i5-3450|i5-9600|8|16|85|120
+Counter-Strike 2|730|uhd 630|gtx 1660|i5-3450|i5-9600|8|16|85|120
 Apex Legends|1172470|gtx 960|gtx 970|i3-6300|i5-3570|6|8|75|60
 Marvel Rivals|2767030|gtx 1060|rtx 2060 super|i5-6600|i5-10400|16|16|70|60
 Overwatch|2357570|gtx 660|gtx 1060|i3-3225|i7-4770|6|8|50|60
@@ -16,7 +17,8 @@ Dota 2|570|gt 730|gtx 750 ti|i3-3225|i5-4460|4|8|60|60
 Rust|252490|gtx 1050|rtx 3060|i7-3770|i7-4790|12|16|40|60
 Helldivers 2|553850|gtx 1050 ti|rtx 2060|i7-4790|i7-9700|8|16|150|60
 Palworld|1623730|gtx 1050|rtx 2070|i5-3570|i9-9900|16|32|40|60
-Grand Theft Auto V|3240220|gtx 1630|rtx 3060|i7-4770|i5-9600|8|16|105|60
+Grand Theft Auto V Legacy|271590|uhd 630|gtx 660|i3-3225|i5-3470|4|8|120|60
+Grand Theft Auto V Enhanced|3240220|gtx 1630|rtx 3060|i7-4770|i5-9600|8|16|105|60
 Red Dead Redemption 2|1174180|gtx 770|gtx 1060|i5-2500|i7-4770|8|12|150|30
 Elden Ring|1245620|gtx 1060|gtx 1070|i5-8400|i7-8700|12|16|60|60
 Cyberpunk 2077|1091500|gtx 1060|rtx 2060 super|i7-6700|i7-12700|12|16|70|60

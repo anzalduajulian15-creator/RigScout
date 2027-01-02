@@ -211,11 +211,12 @@ defs["games"] = (module, require) => {
 // name | steam id | min gpu | rec gpu | min cpu | rec cpu | min ram | rec ram | GB | fps the recommended spec aims for
 module.exports = `
 Fortnite||hd 4000|gtx 960|i3-3225|i5-7300|8|16|40|60
+Call of Duty: Warzone|1962663|gtx 1060|rtx 3060|i5-6600|i7-6700k|8|12|110|100
 Valorant||hd 4000|gtx 1050 ti|i3-4150|i5-9400|4|8|40|144
 Minecraft (Java)||hd 4000|gtx 750 ti|i3-3210|i5-4690|4|8|4|60
 League of Legends||hd 4600|gtx 560|i3-3225|i5-3300|4|8|16|60
 Roblox||hd 4000|gt 1030|i3-3225|i5-6500|4|8|5|60
-Counter-Strike 2|730|gtx 760|gtx 1660|i5-3450|i5-9600|8|16|85|120
+Counter-Strike 2|730|uhd 630|gtx 1660|i5-3450|i5-9600|8|16|85|120
 Apex Legends|1172470|gtx 960|gtx 970|i3-6300|i5-3570|6|8|75|60
 Marvel Rivals|2767030|gtx 1060|rtx 2060 super|i5-6600|i5-10400|16|16|70|60
 Overwatch|2357570|gtx 660|gtx 1060|i3-3225|i7-4770|6|8|50|60
@@ -225,7 +226,8 @@ Dota 2|570|gt 730|gtx 750 ti|i3-3225|i5-4460|4|8|60|60
 Rust|252490|gtx 1050|rtx 3060|i7-3770|i7-4790|12|16|40|60
 Helldivers 2|553850|gtx 1050 ti|rtx 2060|i7-4790|i7-9700|8|16|150|60
 Palworld|1623730|gtx 1050|rtx 2070|i5-3570|i9-9900|16|32|40|60
-Grand Theft Auto V|3240220|gtx 1630|rtx 3060|i7-4770|i5-9600|8|16|105|60
+Grand Theft Auto V Legacy|271590|uhd 630|gtx 660|i3-3225|i5-3470|4|8|120|60
+Grand Theft Auto V Enhanced|3240220|gtx 1630|rtx 3060|i7-4770|i5-9600|8|16|105|60
 Red Dead Redemption 2|1174180|gtx 770|gtx 1060|i5-2500|i7-4770|8|12|150|30
 Elden Ring|1245620|gtx 1060|gtx 1070|i5-8400|i7-8700|12|16|60|60
 Cyberpunk 2077|1091500|gtx 1060|rtx 2060 super|i7-6700|i7-12700|12|16|70|60
@@ -256,7 +258,7 @@ const { EXACT, NEAR } = require('../data/cpus');
 const RES = { '1080p': 0, '1440p': 1, '4K': 2 };
 const clean = (s) => String(s || '').toLowerCase().replace(/\((r|tm|c)\)|[®™©]/g, ' ')
   .replace(/\b(rtx|gtx|gt|rx|r9|r7|hd|uhd)[\s-]*(\d)/g, '$1 $2').replace(/(\d{3,4})(ti|xtx|xt|super|gre)\b/g, '$1 $2')
-  .replace(/\bti super\b/g, 'ti super').replace(/(\d+)\s*gb\b/g, '$1gb').replace(/[^a-z0-9]+/g, ' ').trim();
+  .replace(/(\d{3,4}) ?ti ?super\b/g, '$1 ti super').replace(/(\d+)\s*gb\b/g, '$1gb').replace(/[^a-z0-9]+/g, ' ').trim();
 const KEYS = Object.keys(GPUS).sort((a, b) => b.length - a.length);
 
 // Every card named in a piece of text, in the order it is mentioned.
@@ -358,7 +360,7 @@ module.exports = {
   shutdowns: f('30 min', 'Some care', ['Think back: a power cut or a held power button counts, and is harmless.', 'Record a session on Temps while you play. If a part passes its limit, fix the heat first.', 'Plug the PC straight into the wall, not a power strip.', 'If it only dies under load and temperatures are fine, the power supply is the likely cause.'], [['page', 'temps', 'Record a session'], ['screen', 'events', 'Open Event Viewer']]),
   'device-driver': f('10 min', 'Easy', ['Open Device Manager and look for a yellow triangle.', 'Right-click it and choose Update driver, then Search automatically.', 'If nothing is found, look in Windows Update under Advanced options, Optional updates.'], [['page', 'devices', 'See which device and why'], ['screen', 'devices', 'Open Device Manager'], ['screen', 'update', 'Open Windows Update']]),
   win10: f('1 to 2 hours', 'Easy', ['Back up your files.', 'Open Windows Update. If your PC qualifies, it offers Windows 11 there.', 'If it says no, your processor may be too old, or a security chip called TPM may be switched off in the BIOS.'], [['screen', 'update', 'Open Windows Update'], ['link', 'https://www.microsoft.com/windows/windows-11', 'About Windows 11']]),
-  uptime: f('2 min', 'Easy', ['Save your work.', 'Choose Restart, not Shut down. Shut down keeps part of Windows running in the background.'], []),
+  uptime: f('2 min', 'Easy', ['Save your work.', 'Choose Restart, not Shut down. Shut down keeps part of Windows running in the background.'], [['screen', 'restart', 'Restart my PC']]),
 };
 
 };
@@ -371,7 +373,7 @@ const known = (v) => { const s = str(v, ''); return /^(none|unknown|undefined|no
 function scan(raw) {
   const r = obj(raw), y = obj(r.system), c = obj(r.cpu), b = obj(r.board), m = obj(r.ram), e = obj(r.events);
   return {
-    admin: r.admin === true, errors: (Array.isArray(r.errors) ? r.errors : []).map((x) => str(x)).filter(Boolean), steamPath: str(r.steamPath),
+    admin: r.admin === true, errors: (Array.isArray(r.errors) ? r.errors : []).map((x) => str(x)).filter(Boolean), steamPath: str(r.steamPath), fastPort: typeof r.fastPort === 'boolean' ? r.fastPort : null,
     system: { maker: str(y.maker), model: str(y.model), os: str(y.os), build: str(y.build), uptimeHours: num(y.uptimeHours), laptop: y.laptop === true },
     cpu: { name: str(c.name, 'Unknown processor'), cores: num(c.cores), threads: num(c.threads), clockMHz: num(c.clockMHz), socket: str(c.socket) }, board: { maker: str(b.maker), model: str(b.model), bios: str(b.bios), biosDate: date(b.biosDate) },
     gpus: list(r.gpus).map((g) => ({ name: str(g.name, 'Unknown graphics card'), vramGB: num(g.vramGB, 0), driver: str(g.driver), driverDate: date(g.driverDate), width: num(g.width), height: num(g.height), hz: num(g.hz) })),
@@ -449,6 +451,8 @@ function balance(s, res) {
   const fps = Math.round(systemFps(g, c, res));
   const out = { known: true, limiter, gap, fps, gpuFps: Math.round(gf), cpuFps: Math.round(cf), est: !!(g.est || c.est) };
   if (gap < 0.15) return { ...out, limiter: null, title: 'Well balanced', text: `At ${res} your processor and graphics card are closely matched. Neither one is wasting the other.` };
+  if (limiter === 'gpu' && g.integrated) return { ...out, title: 'Your graphics are built into the processor', text: s.system && s.system.laptop ? 'That is fine for light and older games. In a laptop it cannot be swapped, so for big games use low settings at 720p, or play them from the cloud.' : 'That is fine for light and older games. Adding a graphics card would change this PC more than anything else.' };
+  if (limiter === 'gpu' && s.system && s.system.laptop) return { ...out, title: 'Your graphics chip sets the pace', text: 'That is normal in a gaming laptop. It cannot be swapped, so lower the graphics settings for more frames, and always play plugged in.' };
   if (limiter === 'gpu') return { ...out, title: 'Your graphics card sets the pace', text: gap < 0.5
     ? `That is how a healthy gaming PC behaves at ${res}. Lowering graphics settings will raise your frame rate.`
     : `At ${res} your processor could handle far more frames than the graphics card can draw. A faster graphics card would help most.` };
@@ -536,12 +540,15 @@ function gameVerdict(game, s, res) {
   else if (game.recRam && s.ram.totalGB < game.recRam * 0.9) notes.push(`It recommends ${game.recRam} GB of memory. You may see stutter with ${s.ram.totalGB} GB.`);
   if (game.gb && s.volumes.length && free(s) < game.gb) notes.push(`It needs ${game.gb} GB free. Your roomiest drive has ${free(s)} GB.`);
   let level, label;
-  if (!okGpu || !okCpu || !okRam) { level = 'no'; label = 'Below minimum'; }
+  // Official minimums are written for a smooth picture. A PC a little below them often still runs the game small and plain, so that is said instead of a flat no.
+  const close = !okRam ? false : g.fps[0] >= (mg ? mg.fps[0] * .4 : 0) && (!mc || c.score >= mc.score * .7) && !(mg && /^rtx|^arc/.test(mg.key || ''));
+  if ((!okGpu || !okCpu) && close) { level = 'try'; label = 'Worth a try at 720p'; notes.length = 0; notes.push(`Your ${!okGpu ? 'graphics are' : 'processor is'} a little below the official minimum. It can still run at 1280 x 720 with everything on Low, but do not expect it to be smooth all the time.`); if (game.gb && s.volumes.length && free(s) < game.gb) notes.push(`It needs ${game.gb} GB free. Your roomiest drive has ${free(s)} GB.`); }
+  else if (!okGpu || !okCpu || !okRam) { level = 'no'; label = 'Below minimum'; }
   else if (Math.min(limGpu, limCpu) >= 1.6) { level = 'max'; label = 'Maximum settings'; }
   else if (Math.min(limGpu, limCpu) >= 0.95) { level = 'high'; label = 'High settings'; }
   else if (Math.min(limGpu, limCpu) >= 0.6) { level = 'med'; label = 'Medium settings'; }
   else { level = 'low'; label = 'Low settings'; }
-  return { level, label, fps: level === 'no' ? null : Math.min(fps, 300), limiter, notes, card: Math.round((game.target || 60) * limGpu), chip: Math.round((game.target || 60) * limCpu) };
+  return { level, label, fps: level === 'no' || level === 'try' ? null : Math.min(fps, 300), limiter, notes, card: Math.round((game.target || 60) * limGpu), chip: Math.round((game.target || 60) * limCpu) };
 }
 
 function upgrades(s, res, budget) {

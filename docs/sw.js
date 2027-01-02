@@ -1,6 +1,6 @@
 'use strict';
 // Lets rigwingman.com work on a phone without internet. It keeps copies of public pages only. The account page, sign-in and messages are never kept.
-const NAME = 'rw-9b', PAGES = ['./', 'ask.html', 'site/ask-page.js', 'site/ask-brain.js', 'fix.html', 'can-i-run-it.html', 'fit.html', 'learn.html', 'linux.html', 'tor.html', 'top-games.html', 'site/pages.css', 'site/oxanium.woff2', 'site/barlow-400.woff2', 'site/barlow-600.woff2', 'site/icon.png', 'site/app.js', 'site/home.js', 'site/fix.js', 'site/check.js', 'site/fit.js', 'site/learn.js', 'site/linux.js', 'site/scenes/skyline.svg'];
+const NAME = 'rw-10a', PAGES = ['./', 'ask.html', 'site/ask-page.js', 'site/ask-brain.js', 'fix.html', 'can-i-run-it.html', 'fit.html', 'learn.html', 'linux.html', 'tor.html', 'secure.html', 'top-games.html', 'site/pages.css', 'site/oxanium.woff2', 'site/barlow-400.woff2', 'site/barlow-600.woff2', 'site/icon.png', 'site/app.js', 'site/home.js', 'site/fix.js', 'site/check.js', 'site/fit.js', 'site/learn.js', 'site/linux.js', 'site/scenes/skyline.svg'];
 const at = (p) => new URL(p, registration.scope).href, KEEP = new Set(PAGES.map(at));
 addEventListener('install', (e) => { e.waitUntil(caches.open(NAME).then((c) => c.addAll(PAGES.map(at))).then(() => skipWaiting())); });
 addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((n) => n !== NAME && !n.startsWith('rw-ask-')).map((n) => caches.delete(n)))).then(() => clients.claim())); });

@@ -1,5 +1,5 @@
 # Describes the connection in use and pings the router and the internet. Never reads the network's name or address.
-$env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
+$env:SystemRoot = [IO.Path]::GetDirectoryName([Environment]::SystemDirectory); $env:ProgramFiles = [Environment]::GetFolderPath('ProgramFiles'); $env:PSModulePath = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules"
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $out = [ordered]@{ type = $null; linkMbps = $null; vpn = $false; signal = $null; band = $null; wifiHidden = $false; router = @(); internet = @(); error = $null }
