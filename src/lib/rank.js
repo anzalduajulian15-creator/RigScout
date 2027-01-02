@@ -13,6 +13,10 @@ const ONLY = [
   [/^\?(xmp|memcontext|ocram|loadline|above4g|cstates|pboscalar)$/, /\b(rams?|memory|sticks?|xmp|expo|docp|ddr\d?|mhz|mt\/?s|bios|uefi|am5|pbo|scalar|llc|load.?line|c-?states?|4g|resizable|rebar|overclock\w*|volt\w*|training|timings?)\b/],
   [/^\?mc[a-z0-9]+$/, /\b(minecraft|mine ?craft|mc|java|bedrock|realms?|forge|neoforge|fabric|optifine|sodium|shaders?|mojang|curseforge|modrinth|mod ?packs?|creepers?|servers?|mods?|worlds?)\b/],
   [/^\?(meltedplug|burnsmell|swollen|smokefire|badcord|longcord|warmcord)$/, /\b(melt\w*|burn\w*|brown|smell\w*|smok\w*|fire|flame\w*|swell\w*|swollen|bulg\w*|puff\w*|hot|warm|scorch\w*|char(red)?|plugs?|connectors?|pins?|cables?|cords?|wires?|chargers?|outlets?|strips?|protectors?|extension|battery|batteries|power)\b/],
+  // Advice for a brand new PC is no help to someone whose old one went dark.
+  [/^\?newnopicture$/, /\b(new|bought|built|build|first|arrived)\b/],
+  [/^\?hidefreeze$/, /\b(open\w*|closed|running)\b.*\btask ?manager|\btask ?manager\b.*\b(open\w*|closed|running)\b/],
+  [/^\?offnoise$/, /\b(off|shut|sleep\w*|always|all the time|constant\w*|background|idle|sputter\w*|crackl\w*|humm?\w*)\b/],
 ]; const offTopic = (id, t) => ONLY.some(([a, b]) => a.test(id) && !b.test(t));
 // Some words name the thing itself. A question about Bluetooth wants an answer about Bluetooth, however alike another sentence sounds.
 const THING = [/\bblue ?tooth\b/, /\bprint(er|ers|ing)?\b/, /\b(passwords?|pin|locked out|sign(ed)? in|log(ged)? ?in)\b/, /\b(wi-?fi|wlan)\b/, /\b(web ?cams?|camera)\b/, /\b(mics?|microphones?)\b/, /\b(head(phones?|sets?)|ear(buds?|phones?)|airpods|speakers?|sound|audio)\b/, /\b(controllers?|game ?pads?|joy ?sticks?|dualsense|dualshock)\b/, /\bkeyboards?\b/, /\b(mouse|mice)\b/, /\b(charg(er|ers|ing|es?)|batter(y|ies))\b/, /\bbitlocker\b/, /\b(external|outside|usb|flash|thumb) ?(hard )?(drives?|disks?|sticks?)\b/, /\bminecraft\b/, /\bvpn\b/, /\bdiscord\b/, /\b(router|modem)\b/, /\b(xbox app|(microsoft|windows) store|game pass)\b/, /\b(one ?drive|cloud)\b/, /\b(ethernet|lan cable)\b/, /\btouch ?pad|trackpad\b/, /\b(hdr)\b/, /\bvirus(es)?|malware|hacked\b/];
