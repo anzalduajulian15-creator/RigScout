@@ -730,3 +730,9 @@ t('shared names: off until you turn one on, only real ones can be marked as sure
   db.push({ owner: pal, place: 'steam', name: 'Pal', ref: '76561198000000002' }, { owner: pal, place: 'epic', name: 'PalEpic' }, { owner: pal, place: 'xbox', name: 'Pal & Co' }, { owner: pal, place: 'riot', name: 'evil"/x' }, { owner: pal, place: 'calc', name: 'x' }); await q.rejects(k.add(pal, 'steam')); const l = await k.of(pal); q.deepEqual(l.map((x) => x.place), ['steam', 'epic', 'xbox']); await q.rejects(k.of('x')); await q.rejects(k.add(pal, 'riot'));
   await k.add(pal, 'steam'); await k.add(pal, 'epic'); await k.add(pal, 'xbox'); q.deepEqual(opened, ['steam://openurl/https://steamcommunity.com/profiles/76561198000000002', 'com.epicgames.launcher://', 'https://www.xbox.com/play/user/Pal%20%26%20Co']); q.deepEqual(copied, ['Pal', 'PalEpic', 'Pal & Co']);
 });
+
+t('the same name on two services is offered as one friend, once, and never joined without a yes', () => {
+  const q = require('node:assert'), F = require('../src/lib/friends'), A = (store, key, name, more = {}) => ({ store, key, name, state: 'online', ...more });
+  const l = [A('steam', 'steam:1', 'ZaborkOne'), A('xbox', 'xbox:1', 'Zabork One#123', { gamertag: 'ZaborkOne' }), A('steam', 'steam:2', 'Al'), A('xbox', 'xbox:2', 'Al'), A('steam', 'steam:3', 'samename'), A('steam', 'steam:4', 'SameName')];
+  const p = F.people(l, {}), w = F.twins(p); q.equal(p.length, 6); q.equal(w.length, 1); q.deepEqual(w[0].stores.sort(), ['steam', 'xbox']); q.equal(F.twins(p, [w[0].id]).length, 0); const j = F.people(l, { links: { [w[0].b]: w[0].a } }); q.equal(j.length, 5); q.equal(F.twins(j).length, 0);
+});

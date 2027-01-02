@@ -623,7 +623,7 @@ on('friends-watch', (yes) => friends.watch(yes));
 on('friends-check', () => friends.check());
 on('friends-star', (k) => friends.star(k));
 on('friends-hide', (k) => friends.hide(k));
-on('friends-join', (a, b) => friends.join(a, b));
+on('friends-apart', (id) => friends.apart(id)); on('friends-join', (a, b) => friends.join(a, b));
 on('friends-split', (k) => friends.split(k));
 on('friends-add', (f) => friends.add(f || {}));
 on('friends-remove', (k) => friends.remove(k));

@@ -162,7 +162,7 @@ module.exports = function makeLibrary(x) {
   }
   function card() {
     const p = prefs.profile || (DEMO ? demo.profile : {}), sum = (o, f) => Object.values(o).reduce((n, v) => n + f(v), 0), tiles = [];
-    if (me) tiles.push({ store: 'steam', level: DEMO ? demo.level : level, pic: DEMO ? null : 'rigart://a/steam/me', who: me.name, value: sum(ach, (v) => v.got), what: 'achievements', more: `${Math.round(sum(times, (v) => v.mins) / 60).toLocaleString('en-US')} hours played` });
+    if (me) tiles.push({ store: 'steam', level: DEMO ? demo.level : level, pic: DEMO ? null : 'rigart://a/steam/me', who: me.name, ...steamScore(sum(ach, (v) => v.got), Math.round(sum(times, (v) => v.mins) / 60)) });
     if (xbox) tiles.push({ store: 'xbox', pic: xbox.pic ? `rigart://a/xbox/me?${xbox.pic}` : null, who: xbox.name, value: xbox.score, what: 'Gamerscore', more: `${xbox.titles.length.toLocaleString('en-US')} games played` });
     for (const [i, s] of (p.scores || []).entries()) tiles.push({ ...s, typed: i });
     // Every other launcher on this PC gets a card too, with what RigWingman can count by itself.
@@ -170,6 +170,8 @@ module.exports = function makeLibrary(x) {
     for (const s of stores) { if (s === 'other' || have.has(s) || have.has(L.STORES[s].toLowerCase())) continue; const own = (games || []).filter((g) => g.store === s), mins = own.reduce((n, g) => n + played(keyOf(g)).reduce((a, y) => a + y.mins, 0), 0); tiles.push({ store: s, auto: true, who: '', value: own.length, what: own.length === 1 ? 'game installed' : 'games installed', more: mins ? `${Math.round(mins / 6) / 10} hours tracked` : '' }); }
     return { name: p.name || (me && me.name) || 'Player 1', motto: p.motto || '', colour: p.colour || 'gpu', pic: DEMO ? demo.pic : p.pic ? `rigart://a/me/me?${p.picv || 0}` : me ? 'rigart://a/steam/me' : null, hasPic: !!p.pic, tiles, signed: !!prefs.xboxPass, xboxKey: !!prefs.xboxKey || (DEMO && !!xbox) };
   }
+  // Steam writes achievements to this PC only after a game's page was opened there. Until then the hours say more than a zero.
+  const steamScore = (got, hrs) => (got || !hrs ? { value: got, what: 'achievements', more: `${hrs.toLocaleString('en-US')} hours played` } : { value: hrs, what: 'hours played', more: 'Open a game\u2019s page in Steam once to count its achievements' });
   const COLOURS = ['gpu', 'cpu', 'ram', 'disk', 'board', 'cool', 'sun', 'good'], profile = () => (prefs.profile ||= DEMO ? structuredClone(demo.profile) : {});
   const api = {
     // What the connection steps need to know: which launchers are here and who is signed in.

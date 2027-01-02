@@ -118,7 +118,7 @@ function bladeBody() {
   const g = libOpen && lib.games.find((x) => x.key === libOpen); if (g) return gameView(g);
   const here = lib.games.filter((x) => libStore === 'all' || x.store === libStore), hits = here.filter((x) => x.name.toLowerCase().includes(libQ.toLowerCase())), t = lib.card.tiles.find((x) => x.store === libStore), mins = here.reduce((n, x) => n + x.mins, 0);
   hits.sort((a, b) => (libSort === 'last' ? b.last - a.last || b.mins - a.mins : libSort === 'mins' ? b.mins - a.mins : 0) || a.name.localeCompare(b.name));
-  const away = (libStore === 'xbox' || libStore === 'all') && libStore !== 'all' ? lib.elsewhere.filter((x) => x.name.toLowerCase().includes(libQ.toLowerCase())) : [];
+  const away = libStore === 'xbox' || (libStore === 'all' && !here.length) ? lib.elsewhere.filter((x) => x.name.toLowerCase().includes(libQ.toLowerCase())) : [];
   const sides = libStore !== 'other' && h('div', { cls: 'seg', role: 'group', 'aria-label': 'What to show', style: 'margin-top:10px' }, [[false, 'My games'], [true, 'Shop']].map(([v, n]) => h('button', { 'aria-pressed': String(libShop === v), onclick: () => { libShop = v; shopQ = ''; render(); } }, n))); if (libShop && sides) return [h('div', { cls: 'bhead' }, h('div', null, h('h2', null, libStore === 'all' ? 'Shop every store' : `Shop ${lib.names[libStore]}`), sides)), shopBody()];
   return [h('div', { cls: 'bhead' }, h('div', null, h('h2', null, libStore === 'all' ? 'All games' : lib.names[libStore]), h('p', { cls: 'soft' }, [t && `Signed in as ${t.who}`, `${here.length} installed`, mins >= 60 && time(mins)].filter(Boolean).join(', ')), sides),
     h('div', { cls: 'row' }, h('input', { type: 'search', placeholder: 'Find a game', 'aria-label': 'Find a game', value: libQ, oninput: (e) => { libQ = e.target.value; const b = $('#blade'); b.replaceChildren(...bladeBody().flat(9).filter(Boolean)); const i = b.querySelector('input'); i.focus(); i.setSelectionRange(libQ.length, libQ.length); } }),
@@ -126,7 +126,7 @@ function bladeBody() {
     hits.length ? h('div', { cls: 'tiles' }, hits.map(tile)) : h('p', { cls: 'soft', style: 'margin-top:20px' }, libQ ? 'No game here has that name.' : EMPTY[libStore] || `Install a game from ${lib.names[libStore]} and it shows up here.`),
     !here.length && !libQ && h('div', { cls: 'row', style: 'margin-top:14px' }, h('button', { cls: 'btn', onclick: () => linkBox(libStore === 'all' || libStore === 'other' ? null : libStore) }, 'Connect my games'), h('button', { cls: 'btn quiet', onclick: () => { libShop = true; render(); } }, 'Find a game to install'), h('button', { cls: 'btn quiet', onclick: () => show('cloud') }, 'Play without installing')), ['all', 'steam'].includes(libStore) && awayStrip(),
     !libQ && !(libStore === 'other') && newsStrip(libStore),
-    away.length > 0 && h('section', null, h('h3', null, 'Played on your Xbox account'), h('div', { cls: 'away' }, away.map((x) => h('div', null, h('b', null, x.name), h('span', { cls: 'soft small' }, `${x.score.toLocaleString('en-US')} of ${x.max.toLocaleString('en-US')} Gamerscore`), h('div', { cls: 'bar' }, h('i', { style: `width:${x.max ? Math.min(100, x.score / x.max * 100) : 0}%` }))))))];
+away.length > 0 && xboxPast(away)];
 }
 function gameView(g) {
   const v = g.verdict, now = lib.playing && lib.playing.key === g.key, best = g.ach ? [g.ach.got, g.ach.of, 'Achievements'] : g.gs ? [g.gs.got, g.gs.of, 'Gamerscore'] : null, num = (t, b, s) => h('div', { cls: 'res' }, h('span', { cls: 'soft' }, t), h('b', null, b), s);

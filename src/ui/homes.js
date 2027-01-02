@@ -20,7 +20,7 @@ function homesPage() {
       h('div', { cls: 'row' }, typed && h('button', { cls: 'btn', onclick: () => homeEdit(k) }, has(k) ? 'Edit' : 'Set up my page'), k === 'xbox' && !signed && h('button', { cls: 'btn', onclick: () => linkBox('xbox') }, 'Connect my Xbox'))),
       h('div', { cls: 'hnums' }, nums.filter(Boolean).map(([n, w]) => h('div', null, h('b', null, String(n)), h('span', null, w)))),
       games.length > 0 && h('section', null, h('h3', null, 'My games'), h('div', { cls: 'hgames' }, games.slice(0, 24).map(gt))), typed && typed.games.length > 0 && h('section', null, h('h3', null, 'My games'), h('div', { cls: 'hlist' }, typed.games.map((g) => h('span', { style: `--p:var(--${paint(g)})` }, g)))),
-      els.length > 0 && h('section', null, h('h3', null, 'Played on your console'), h('div', { cls: 'hlist' }, els.slice(0, 30).map((g) => h('span', { style: `--p:var(--${paint(g.name)})` }, g.name, g.max > 0 && h('small', null, `${g.score} of ${g.max}`))))),
+      els.length > 0 && xboxPast(els),
       (homeTop[k] || []).length > 0 && h('section', null, h('h3', null, `Popular on ${HOME[k][0]}`), h('div', { cls: 'hlist' }, homeTop[k].map((g, i) => h('button', { onclick: () => go(g.link) }, `${i + 1}. ${g.name}`)))),
       (homeNews[k] || []).length > 0 && h('section', null, h('h3', null, 'News'), h('div', { cls: 'hnews' }, homeNews[k].map((n) => h('button', { onclick: () => go(n.link) }, h('b', null, n.title), h('span', { cls: 'small' }, `${n.source}, ${when2(n.date)}`))))),
       h('footer', { cls: 'row' }, (LINKS[k] || []).map(([n, u]) => h('button', { cls: 'link', onclick: () => go(u) }, n)))),
