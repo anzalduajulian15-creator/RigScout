@@ -29,8 +29,8 @@ const CPUS = [...new Set([...P.CPU_NAMES, ...MARKET.CPU.map((c) => c.name)])].ma
 function cpusIn(text) { const t = ` ${slug(text).replace(/\b(\d{4,5}) (x3d|x|kf|k|f)\b/g, '$1$2')
   .replace(/\bi([3579]) ?(\d{4,5})/g, 'i$1 $2').replace(/\b(\d{5})(kf|f)\b/g, (m, n, s) => (CK.some(([k]) => k === m) ? m : n + (s === 'kf' ? 'k' : ''))).replace(/\b\d{4} (mhz|mt)\b/g, '')} `, out = []; for (const [k, n] of CK.sort((a, b) => b[0].length - a[0].length)) if (t.includes(` ${k} `) && !out.some((o) => o.includes(n)) && !GP.some(([g]) => g.replace(/\D*/, '') === k && /\b(rtx|gtx|rx)\b/.test(t) && !/ryzen|core|i\d/.test(t))) out.push(n); return out; }
 function things(text, games) {
-  const t = low(text), m = /\$ ?(\d[\d,]{1,5})|\b(\d[\d,]{1,5}) ?(?:\$|dollars?|bucks|usd)\b|\b(?:budget|under|spend|below|max)(?: of| is)? (\d{3,4})\b(?! ?(?:p|hz|w|ti|super|xt|mhz|fps))/.exec(t), g = gameIn(text, games), w = /\b(\d{3,4}) ?(?:w|watts?)\b/.exec(t), r = /\b(1080p?|full ?hd|1440p?|2k|qhd|4k|2160p?|uhd(?! ?\d))\b/.exec(t.replace(/(?:rtx|gtx) ?1080/g, ''));
-  const gpu = gpusIn(text), usd = m ? +(m[1] || m[2] || m[3]).replace(/,/g, '') : 0;
+  const t = low(text), m = /\$ ?(\d[\d,]{1,5})|\b(\d[\d,]{1,5}) ?(?:\$|dollars?|bucks|usd)\b|\b(?:budget|under|spend|below|max)(?: of| is)? (\d{3,4})\b(?! ?(?:p|hz|w|ti|super|xt|mhz|fps))|\b(\d{3,5}) (?:or|and) (?:under|less|below)\b/.exec(t), g = gameIn(text, games), w = /\b(\d{3,4}) ?(?:w|watts?)\b/.exec(t), r = /\b(1080p?|full ?hd|1440p?|2k|qhd|4k|2160p?|uhd(?! ?\d))\b/.exec(t.replace(/(?:rtx|gtx) ?1080/g, ''));
+  const gpu = gpusIn(text), usd = m ? +(m[1] || m[2] || m[3] || m[4]).replace(/,/g, '') : 0;
   return { gpu: gpu.filter((x) => String(usd) !== x.key.replace(/\D/g, '') || /\$|dollar|buck/.test(t) === false), cpu: cpusIn(text), game: g && g.g, usd: m && !(m[3] && gpu.some((x) => x.key.includes(m[3]))) ? usd : 0, watts: w ? +w[1] : 0, res: r ? (/1080|full/.test(r[1]) ? '1080p' : /1440|2k|qhd/.test(r[1]) ? '1440p' : '4K') : null };
 }
 
@@ -295,6 +295,7 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
     if (e.usd && !has && !e.game && /\b(good|fair|great|decent|bad|nice) (deal|price)\b|\boverpriced\b|\bworth (it|the (price|money))\b|\bthoughts on this\b/.test(t)) return know('gooddeal');
     if (/\b(good|fair|great|decent|bad|nice) (deal|price)\b|\boverpriced\b/.test(t) && /\b(pc|laptop|computer|build|prebuilt|desktop|rig)\b/.test(t)) return know('gooddeal');
     // A question with an answer of its own, such as how to undervolt a card, is not a question about buying it.
+    if (has && /\b(stuck|won'?t|not) (at|boost\w*|go(ing)? (above|over|higher))\b/.test(t) && top[0][0] === '?') return know(top[0].slice(1));
     if (!bad && !e.game && e.gpu.length + e.cpu.length === 1 && /^(is|are|how good is|whats? (do )?you think (of|about)) (the |an? )?/.test(t) && /\b(good|bad|decent|strong|weak|worth( it)?|enough)\W*$/.test(t)) return DO.gain(e);
     if (!bad && has && top[0][0] === '?' && top[1] >= .84 && !e.watts) return know(top[0].slice(1));
     if (!bad && has && !e.game) { if (/\b(cost|price|how much (is|are|does)|cheap)\b/.test(t) && !/faster|better|fps/.test(t)) return DO.price(e); if (e.watts || /\b(fit|fits|compatible|work with|works with|work in|support\w*|watts?|power|psu|enough|put|install|motherboard|handle)\b/.test(t)) return DO.fit(e); if (/\b(what is|what's|tell me about)\b/.test(t) || /\b(faster|better|worth|upgrade|gain|more fps|good|get|buy|difference|improve|should)\b/.test(t) || few) return DO.gain(e); }
