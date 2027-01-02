@@ -25,7 +25,7 @@ function gameFromSteam(id, d, builtIn) {
   };
 }
 const KINDS = [
-  ['Laptop', /\blaptop\b|\bnotebook\b/i], ['Prebuilt PC', /prebuilt|gaming pc\b|gaming desktop/i],
+  ['Laptop', /\blaptop\b|\bnotebook\b/i], ['Prebuilt PC', /prebuilt|gaming pc\b|gaming desktop|\bmac (mini|studio)\b|\bmini[- ]?pc\b|\bdesktop( pc| computer)?:/i],
   ['Monitor', /\bmonitor\b|\boled display\b|\bultrawide\b/i],
   ['Graphics card', /\b(rtx|gtx|rx)\s*\d{4}|graphics card|\bgpu\b|radeon|geforce|\barc b\d/i],
   ['Processor', /\bryzen\b|\bcore (ultra|i[3579])|\bcpu\b|processor/i],

@@ -14,16 +14,23 @@ const BLUE = [[/^0x0*(116|117|119|141|10e|ea)$/i, 'The graphics card or its driv
 const tidy = (s) => String(s || '').replace(/\.exe$/i, ''), hex = (s) => String(s || '').toLowerCase().replace(/^0x/, '').padStart(8, '0');
 // Programs that are part of Windows or run in the background only confuse people here.
 const DULL = /^(svchost|explorer|dwm|runtimebroker|searchhost|searchapp|shellexperiencehost|startmenuexperiencehost|backgroundtaskhost|wermgr|werfault|taskhostw|sihost|dllhost|conhost|powershell|msedgewebview2|widgets|textinputhost|applicationframehost|systemsettings|rigscout|presentmon)$/i;
+const PLACE = /[\\/](steamapps|epic games|xboxgames|riot games|gog galaxy|gog games|ubisoft game launcher|ea games|battle\.net|games?)[\\/]/i, MENDS = 'Update the program, or uninstall it and install it again.';
+const plain = (t) => t.replace(/\bThe game\u2019s\b/g, 'The program\u2019s').replace(/\b([Tt])he game\b/g, '$1he program').replace(/\ba game\b/g, 'a program').replace(/many games/g, 'many programs');
 function explain(raw, nameOf = () => null) {
   const all = [].concat(raw.apps || []).filter((x) => x && x.app && !DULL.test(tidy(x.app))), by = new Map();
   for (const x of all) { const k = tidy(x.app).toLowerCase(); if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
   const apps = [...by.values()].map((l) => {
     l.sort((a, b) => b.at - a.at); const fell = l.filter((x) => x.kind === 'crash'), count = {}; for (const x of fell) count[x.module] = (count[x.module] || 0) + 1;
     const mod = Object.keys(count).sort((a, b) => count[b] - count[a])[0] || '', game = nameOf(l[0].path, l[0].app), hit = WHY.find(([r]) => r.test(mod)), own = tidy(mod).toLowerCase() === tidy(l[0].app).toLowerCase(), base = { name: game || tidy(l[0].app), game: !!game, times: l.length, last: l[0].at, module: mod || null, extra: fell.length ? CODES[hex(fell[0].code)] || null : null };
+    if (!game && !PLACE.test(String(l[0].path || ''))) {
+      if (l.length < 2) return null; if (base.extra) base.extra = plain(base.extra); if (!fell.length) return { ...base, kind: 'freeze', why: 'It stopped answering', steps: ['Close it, and open it again.', MENDS, 'If the whole PC slows down, check memory and drive use on Tune-up.'], actions: [['page', 'tune', 'Open Tune-up']] };
+      if (hit) return { ...base, kind: hit[1], why: plain(hit[2]), steps: [...new Set(hit[3].map((s) => (s === FILES || s.includes('from its folder in the game') ? MENDS : plain(s))))], actions: hit[4] || [] };
+      return { ...base, kind: 'program', why: own ? 'The fault is in the program itself' : 'A part that the program uses failed', steps: [MENDS, 'In Windows Settings, open Installed apps, press the three dots next to it and look for Advanced options, then Repair.', 'If it happens with more programs, run Repair Windows files below.'], actions: [['screen', 'apps', 'Open Installed apps']] };
+    }
     if (!fell.length) return { ...base, kind: 'freeze', why: 'It stopped answering', steps: ['Give it a minute next time, since some games freeze while they load.', FILES, 'If the whole PC slows down, check memory and drive use on Tune-up.'], actions: [['page', 'tune', 'Open Tune-up']] };
     if (hit) return { ...base, kind: hit[1], why: hit[2], steps: hit[3], actions: hit[4] || [] };
     return { ...base, kind: own ? 'game' : 'part', why: own ? 'The fault is in the game itself' : 'One of the game\u2019s own files failed', steps: [FILES, 'Install the newest game update.', 'Remove mods, then try again.', 'If other games crash too, turn off any overclock.'], actions: [] };
-  }).sort((a, b) => (b.game - a.game) || b.times - a.times || b.last - a.last).slice(0, 6);
+  }).filter(Boolean).sort((a, b) => (b.game - a.game) || b.times - a.times || b.last - a.last).slice(0, 6);
   const blue = [].concat(raw.blue || []).map((x) => { const c = (/0x[0-9a-f]+/i.exec(x.code) || [''])[0], hit = BLUE.find(([r]) => r.test(c)); return { code: c.replace(/^0x0+/i, '0x').toLowerCase(), at: x.at, why: hit ? hit[1] : 'Windows stopped to protect your PC', steps: hit ? hit[2] : ['Install Windows updates and new drivers.', 'Run Repair Windows files below.', 'Run the memory test if it happens again.'] }; }).sort((a, b) => b.at - a.at).slice(0, 5);
   // Many programs failing in many places points at the PC, not at any one game.
   const wide = new Set(all.filter((x) => x.kind === 'crash').map((x) => tidy(x.app).toLowerCase())).size >= 4 && new Set(all.map((x) => x.module)).size >= 4; return { apps, blue, wide };

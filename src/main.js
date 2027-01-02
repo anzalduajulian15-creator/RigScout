@@ -36,6 +36,9 @@ app.on('child-process-gone', (_e, d) => { if (!['clean-exit', 'killed'].includes
 // Game pictures reach the window through this, so it never handles file paths.
 protocol.registerSchemesAsPrivileged([{ scheme: 'rigart', privileges: { standard: true, secure: true } }, { scheme: 'rigclip', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: false } }]);
 
+// Redrawing only part of a picture tile lost pieces of the menu on a laptop with Intel graphics, so a tile is always drawn whole.
+app.commandLine.appendSwitch('disable-partial-raster');
+
 // A debugging port would let any other program drive this window, so an installed copy refuses to open with one.
 const debugged = app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk'].some((x) => app.commandLine.hasSwitch(x));
 if (debugged || !app.requestSingleInstanceLock()) app.quit();
@@ -220,7 +223,7 @@ function steamLibrary() {
     let list = []; try { list = fs.readdirSync(path.join(d, 'steamapps')); } catch { continue; }
     for (const f of list.filter((x) => /^appmanifest_\d+\.acf$/.test(x))) {
       const t = read(path.join(d, 'steamapps', f)), v = (k) => (new RegExp(`"${k}"\\s+"([^"]*)"`).exec(t) || [])[1];
-      const name = v('name'); if (name && !/redistributable|proton|steam linux|steamworks|SteamVR/i.test(name)) out.push({ appid: v('appid'), name, dir: /^[^\\/:*?"<>|]+$/.test(v('installdir') || '') && !/^\.+$/.test(v('installdir')) ? path.join(d, 'steamapps', 'common', v('installdir')) : null, flags: v('StateFlags'), need: v('BytesToDownload'), have: v('BytesDownloaded'), at: v('LastUpdated') });
+      const name = v('name'); if (name && !/redistributable|proton|steam linux|steamworks|SteamVR/i.test(name)) out.push({ appid: v('appid'), name, dir: /^[^\\/:*?"<>|]+$/.test(v('installdir') || '') && !/^\.+$/.test(v('installdir')) ? path.join(d, 'steamapps', 'common', v('installdir')) : null, flags: v('StateFlags'), need: v('BytesToDownload'), have: v('BytesDownloaded'), at: v('LastUpdated'), gb: Math.round(+v('SizeOnDisk') / 1e9) || 0 });
     }
   }
   return out;
@@ -331,7 +334,6 @@ on('clip-remove', (id) => clips.remove(id));
 on('clip-folder', (clear) => clips.folder(!!clear));
 on('tv-get', () => tv.state()); on('tv-on', (id, name) => tv.enter(id, name && String(name).slice(0, 60))); on('tv-off', () => tv.leave()); on('tv-set', (c) => tv.set(c || {}));
 on('crashes', () => (DEMO ? explainCrashes(require('./lib/demo').crashes, (p) => p) : new Promise((ok, no) => { if (process.platform !== 'win32') return no(new Error('Only available on Windows.')); execFile(PS, psArgs('crashes.ps1'), { windowsHide: true, maxBuffer: 4e6, timeout: 60000 }, async (e, out) => { let j; try { j = A.normalize(JSON.parse(out.trim().split('\n').pop())); } catch { return no(new Error('Windows did not share its crash records.')); } await lib.list('1080p').catch(() => {}); ok(explainCrashes(j, (p) => lib.nameOf(p))); }); })));
-on('self-use', () => { const m = app.getAppMetrics(), cores = require('os').cpus().length || 1; return { mb: Math.round(m.reduce((n, x) => n + ((x.memory && (x.memory.privateBytes || x.memory.workingSetSize)) || 0), 0) / 1024), cpu: Math.round(m.reduce((n, x) => n + ((x.cpu && x.cpu.percentCPUUsage) || 0), 0) / cores * 10) / 10 }; });
 on('own-psu', (w, old) => { const n = +w; prefs.own = { psu: [350, 450, 500, 550, 600, 650, 700, 750, 850, 1000, 1200].includes(n) ? n : 0, old: !!old }; savePrefs(); return prefs.own; });
 on('fps-status', () => frames.status());
 on('fps-allow', (yes) => frames.allow(yes !== false));
@@ -475,7 +477,7 @@ on('fixer-ask', (t) => require('./lib/sense').find(t, !!(rig && rig.system.lapto
 on('find-say', (t) => require('./lib/sense').go(t));
 // Ask Wingman. It sees the scan and the calculators, and can only answer. Games hidden by the age setting stay hidden.
 let ballot = null; const votes = () => (ballot ||= require('./votes')({ load: () => load('votes.json', []), save: (l) => { if (!DEMO) save('votes.json', l); }, prefs, version: app.getVersion(), windows: process.platform === 'win32' ? `Windows ${+require('os').release().split('.')[2] >= 22000 ? 11 : 10}` : process.platform, title: (id) => wingman().title(id), post: (x) => talk.sendSlip(x) }));
-let wing = null; const wingman = () => (wing ||= require('./lib/talk')({ down: (q, id) => votes().down(q, id), pc: () => rig, live: () => live, own: () => prefs.own || {}, games: () => [...myGames(), ...(prefs.extra || []).map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || g), ...steamLibrary().map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || { name: g.name, appid: g.appid })], age: (g) => ages.see(ages.known(g.appid), g.name), worked: () => prefs.worked, repairs: repair.LIST, online: () => DEMO || require('electron').net.isOnline(), tips: () => tipList }));
+let wing = null; const wingman = () => (wing ||= require('./lib/talk')({ down: (q, id) => votes().down(q, id), pc: () => rig, live: () => live, own: () => prefs.own || {}, games: () => [...myGames(), ...(prefs.extra || []).map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || g), ...steamLibrary().map((g) => (steamCache[g.appid] && steamCache[g.appid].game) || { name: g.name, appid: g.appid })], age: (g) => ages.see(ages.known(g.appid), g.name), worked: () => prefs.worked, repairs: repair.LIST, online: () => DEMO || require('electron').net.isOnline(), tips: () => tipList, sizes: () => (DEMO ? [] : steamLibrary().filter((g) => g.gb > 5).map((g) => ({ name: g.name, gb: g.gb }))) }));
 // The full brain is a big file that belongs to this PC alone, so it lives beside the local data and not in the folder that Windows may sync.
 let brains = null; const brainDir = () => path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'RigWingman', 'brain');
 const MN = require('./lib/manner'); const brain = () => (brains ||= require('./brains')({ rules: () => MN.rule(sh.settings().manner), dir: brainDir(), prefs, savePrefs, send, memGB: require('os').totalmem() / 1024 ** 3, note: (u, w) => contacts.note(u, w), fetch: (u, o) => webNet.fetch(u, { ...o, credentials: 'omit' }),

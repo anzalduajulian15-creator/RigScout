@@ -78,4 +78,4 @@ function crashBody() {
 function crashBlock() { return h('section', null, h('h2', null, 'Why did my game crash?'), h('p', { cls: 'soft', style: 'margin:4px 0 14px' }, 'Windows keeps a record of every crash. RigWingman reads it and tells you what it means. Nothing leaves your PC.'), h('button', { cls: 'btn quiet', onclick: async () => { crash = 'wait'; paintCrash(); crash = await attempt(() => call('crashes')) || null; paintCrash(); } }, 'Check for crashes'), h('div', { id: 'crash', style: 'margin-top:14px' }, crashBody())); }
 
 // ---- How light is RigWingman? ----
-function lightRow(row) { const v = h('span', { cls: 'soft' }, 'Measuring'), look = () => call('self-use').then((u) => { v.textContent = `${u.mb} MB memory, ${u.cpu}% processor`; }).catch(() => { v.textContent = ''; }); call('self-use').catch(() => {}); setTimeout(look, 2500); return row('What RigWingman uses right now', 'It pauses every animation and checks your sensors less often as soon as you switch to a game.', v); }
+const lightRow = (row) => row('While you play', 'RigWingman pauses every animation and checks your sensors less often as soon as you switch to a game.', h('span'));

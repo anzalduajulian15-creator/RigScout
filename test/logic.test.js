@@ -249,7 +249,11 @@ t('clips are found, named and served in parts', async () => {
 t('crash records become plain reasons', () => {
   const { explain } = require('../src/lib/crashes'), at = Date.now(), c = (app, module, code = 'c0000005', more = {}) => ({ kind: 'crash', app, module, code, path: 'C:\\Games\\' + app, at, ...more }), one = (...x) => explain({ apps: x, blue: [] }, (p) => (/Games/.test(p) ? 'A game' : null)).apps[0];
   for (const [m, k] of [['nvwgf2umx.dll', 'driver'], ['amdxx64.dll', 'driver'], ['igd12umd64.dll', 'driver'], ['gameoverlayrenderer64.dll', 'overlay'], ['DiscordHook64.dll', 'overlay'], ['EasyAntiCheat_x64.dll', 'cheat'], ['VCRUNTIME140.dll', 'runtime'], ['d3d12core.dll', 'direct'], ['ntdll.dll', 'windows'], ['game.exe', 'game'], ['physics.dll', 'part']]) a.equal(one(c('game.exe', m)).kind, k, m);
-  a.equal(one({ kind: 'freeze', app: 'x.exe', path: '', at }).kind, 'freeze'); a.equal(explain({ apps: [c('svchost.exe', 'ntdll.dll')] }).apps.length, 0); a.match(one(c('g.exe', 'g.exe', '0xc000001d')).extra, /processor/);
+  const fz = { kind: 'freeze', app: 'x.exe', path: '', at }; a.equal(one(fz), undefined); a.equal(one(fz, fz).kind, 'freeze');
+  // Windows Media Player is not a game, so it gets no advice about a game store. One old crash of such a program is not shown.
+  const wm = { ...c('wmplayer.exe', 'combase.dll'), path: 'C:\\Program Files\\Windows Media Player\\wmplayer.exe' }, prog = (...x) => explain({ apps: x, blue: [] }, () => null).apps; a.equal(prog(wm).length, 0); a.equal(prog(wm, wm)[0].kind, 'program'); a.doesNotMatch(JSON.stringify(prog(wm, wm)[0].steps) + prog(wm, wm)[0].why, /game/i); for (const m of ['nvwgf2umx.dll', 'VCRUNTIME140.dll', 'd3d11.dll', 'ntdll.dll']) { const y = { ...wm, module: m, code: 'c0000374' }; const z = prog(y, y)[0]; a.doesNotMatch([z.why, z.extra, ...z.steps].join(' '), /\bgames?\b/i, m); }
+  a.equal(prog({ ...wm, app: 'odd.exe', path: 'D:\\SteamLibrary\\steamapps\\common\\Odd\\odd.exe' })[0].kind, 'part');
+  a.equal(explain({ apps: [c('svchost.exe', 'ntdll.dll')] }).apps.length, 0); a.match(one(c('g.exe', 'g.exe', '0xc000001d')).extra, /processor/);
   const w = explain({ apps: ['a', 'b', 'c', 'd'].map((x) => c(x + '.exe', x + '.dll')), blue: { code: '0x00000124 (0x0)', at } }); a.equal(w.wide, true); a.equal(w.blue[0].code, '0x124'); a.match(w.blue[0].why, /hardware/); a.equal(explain({}).wide, false); a.ok(explain({ apps: null, blue: [{ code: 'odd', at }] }).blue[0].steps.length);
 });
 t('processors at risk from an old BIOS', () => {
@@ -938,4 +942,31 @@ t('a picture is checked, read, and deleted again, whatever happens', async () =>
 t('an answer about memory or Minecraft stays away from a question that never mentions it', () => {
   const q = require('node:assert'), R = require('../src/lib/rank'), W = { d: {}, n: {}, all: 1 }; const top = (l, t) => R.byWords(W, l, t)[0][0];
   q.equal(top([['?memcontext', .95], ['?bootfast', .9]], 'how do i get my pc to start faster'), '?bootfast'); q.equal(top([['?memcontext', .95], ['?bootfast', .9]], 'my ddr5 pc starts slowly'), '?memcontext'); q.equal(top([['?meltedplug', .8], ['?lockpc', .75]], 'how do i stop my little brother from using my pc'), '?lockpc'); q.equal(top([['?mcmem', .8], ['x', .7]], 'the game is out of memory'), 'x');
+});
+
+t('every question the app suggests itself gets the answer that was meant', async () => {
+  const q = require('node:assert'), read = (f) => fs2.readFileSync(path2.join(__dirname, '..', f), 'utf8'), ui = read('src/ui/mate.js'), ask = new Set();
+  for (const m of /const MATE_TIPS = (\{.*?\});/s.exec(ui)[1].matchAll(/, '([^']+\?)'\]/g)) ask.add(m[1]); for (const m of ui.matchAll(/\[('[^\]]*\?')\]/g)) for (const x of m[1].matchAll(/'([A-Z][^']+\?)'/g)) ask.add(x[1]);
+  for (const m of read('src/lib/talk.js').matchAll(/'([A-Z][^'\n]{5,70}\?)'/g)) ask.add(m[1]); q.ok(ask.size > 55, String(ask.size));
+  // These only make sense in the middle of a talk, or are asked by Wingman and not by the person.
+  const inside = /^(And |What about |Will it |Which (part|game|one) (do|is)|For which|How do I fix it|Is it worth|What is the best upgrade\b.*for that)|^(How is your PC)|Want me to|Did you mean|How is your PC treating/;
+  const meant = { 'Is anything wrong?': '!ok', 'Is anything wrong with my PC?': '!ok', 'How do I free up space?': '!space', 'Which SSD fits my PC?': '!ssd', 'Which processors fit my PC?': '!chip', 'Are my temperatures okay?': '!temp', 'How hot is my PC?': '!temp', 'How hot is it?': '!temp', 'What is too hot?': '?cputemp', 'Which games can I play?': '!play', 'How good is my PC?': '!rate', 'What should I upgrade?': '!buy', 'What is the best upgrade?': '!buy', 'What holds my PC back?': '!limit', 'Does it hold back my graphics card?': '!limit', 'How do I add a friend?': '?addpal', 'How do I update RigWingman?': '?updateapp', 'How do I stay safe in chat?': '?chatsafe', 'Which performance mode should I use?': '?whichmode', 'Why should I restart my PC?': '?whyrestart', 'Is my PC safe?': '?pcsafe', 'What PC can I build for $900?': '!newpc' };
+  const A9 = require('../src/lib/analyze'), lap = structuredClone(D9.scan); lap.system.laptop = true;
+  for (const [kind, w] of [['desktop', wing9()], ['laptop', wing9({ pc: () => A9.describe(lap) })]]) for (const x of new Set([...ask, ...Object.keys(meant)])) { if (inside.test(x)) continue; w.clear(); const r = await w.reply(x), n = w.now(); q.ok(!r.lost && !r.doubt, `${kind}: ${x}`); if (meant[x]) q.equal(meant[x][0] === '!' ? '!' + n.did : '?' + n.id, meant[x], `${kind}: ${x}`); }
+});
+t('a full drive gets real numbers, and the biggest games by name', async () => {
+  const q = require('node:assert'), w = wing9({ sizes: () => [{ name: 'Small One', gb: 12 }, { name: 'Huge Game', gb: 140 }] }); for (const x of ['how do i free up space', 'i need more storage', 'clean up my c drive', 'my drive is almost full what can i delete']) { w.clear(); const s = words9(await w.reply(x)); q.match(s, /GB free of/, x); q.match(s, /Huge Game \(140 GB\) and Small One/, x); }
+  for (const x of ['how do i free up memory', 'clear storage on my ps5', 'free up space on my desk', 'free up space on my phone']) { w.clear(); q.doesNotMatch(words9(await w.reply(x)), /GB free of/, x); }
+});
+t('a question from school or the kitchen gets an honest answer, not the closest PC tip', async () => {
+  const q = require('node:assert'), w = wing9(); for (const x of ['what is the capital of france', 'who won the super bowl', 'how do i cook rice', 'what is the weather tomorrow', 'how tall is mount everest', 'who invented the telephone']) { w.clear(); const r = await w.reply(x); q.ok(r.lost && /outside what I know/.test(words9(r)), x); }
+  for (const x of ['what does capital of the game mean', 'my pc crashes when i play madden football', 'is football manager good on my laptop', 'how do i translate a game menu to english']) { w.clear(); q.doesNotMatch(words9(await w.reply(x)), /outside what I know/, x); }
+});
+t('a library name that lost its underscore in a picture is still found', () => {
+  const q = require('node:assert'), E = require('../src/lib/eyes'); for (const [line, want] of [['because VCRUNTIME140 1.dll was not found', 'VCRUNTIME140_1.dll'], ['XINPUT1 3.dll is missing', 'XINPUT1_3.dll'], ['XINPUT9 1 0.dll was not found', 'XINPUT9_1_0.dll'], ['d3dx9 43 .dll is missing', 'd3dx9_43.dll'], ['MSVCP140.dll was not found', 'MSVCP140.dll']]) { const r = E.read([line]); q.equal(r.said, want); q.equal(r.kind, 'dll'); }
+});
+t('nothing on an idle page moves without an end', () => {
+  const q = require('node:assert'), css = fs2.readFileSync(path2.join(__dirname, '../src/ui/mate.css'), 'utf8'); for (const m of css.matchAll(/([^{}]+)\{[^{}]*animation:[^;}]*infinite/g)) q.match(m[1], /is-talk|is-think/, m[1].trim()); q.ok(!fs2.readFileSync(path2.join(__dirname, '../src/ui/nine.css'), 'utf8').includes('data-still'));
+  // Two things with the same name once stretched every friend's picture.
+  const all = ['app', 'nine', 'depth', 'link', 'mate'].map((f) => fs2.readFileSync(path2.join(__dirname, `../src/ui/${f}.css`), 'utf8')); q.equal(all.filter((c) => /(^|[}\s])\.frpic \{/.test(c)).length, 1);
 });
