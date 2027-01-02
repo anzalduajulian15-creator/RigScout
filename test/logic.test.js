@@ -987,3 +987,9 @@ t('a short name means one thing, and a word for a state never changes a layout',
     if (/position: (absolute|fixed)|display:|grid-template/.test(m[2])) q.ok(!states.has(k), `.${k} is also a state`);
     if (/(^|[;\s])font: /.test(m[2])) { q.ok(!type.has(k) || type.get(k) === f, `.${k} is styled in ${type.get(k)} and ${f}`); type.set(k, f); } }
 });
+
+t('a busy Defender is asked again, and in the end it is said in plain words', () => {
+  const q = require('node:assert'), code = `const M=require('module'),cp=require('child_process');let n=0;const need=+process.argv[1];Object.defineProperty(process,'platform',{value:'win32'});const real=M._load;M._load=(r,...a)=>r==='electron'?{dialog:{}}:r==='child_process'?{...cp,execFile:(f,b,o,cb)=>{n++;setTimeout(()=>cb(null,JSON.stringify(n<need?{error:'Errors were encountered when attempted to scan your device.'}:{done:true,threats:[]}),''),2)}}:real(r,...a);const C=require(${JSON.stringify(path2.join(__dirname, '../src/care.js'))});C.wait=5;C({prefs:{},savePrefs(){},send:(k,v)=>v.result&&console.log(n+'|'+v.result.error),notify(){},win:()=>null,PS:'x',psArgs:(...a)=>a,DEMO:false,settings:()=>({})}).guard.scan('path','C:/a')`;
+  const go = (k) => String(require('child_process').spawnSync(process.execPath, ['-e', code, String(k)]).stdout).trim();
+  q.equal(go(1), '1|null'); q.equal(go(3), '3|null'); q.match(go(9), /^3\|Microsoft Defender could not scan right now/);
+});

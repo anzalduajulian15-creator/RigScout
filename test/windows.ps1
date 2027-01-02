@@ -111,11 +111,13 @@ $st = (RunScript 'guard.ps1' @('-Action', 'startup') | ConvertFrom-Json).items; 
 Check ($f.why -contains 'pretend' -and $f.why -contains 'unsigned' -and $f.why -contains 'place') 'a program pretending to be part of Windows is flagged'
 Remove-ItemProperty $key -Name 'Fake service'; Remove-Item $fake -Force
 $bad = 'C:\RigScoutTest\eicar'; New-Item -ItemType Directory -Force $bad | Out-Null; [IO.File]::WriteAllText("$bad\test.com", ('X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'))
-$sc = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); $sc
+# Defender on a fresh machine is sometimes busy with itself. The app waits and asks again, and so does this test.
+function ScanBad { foreach ($try in 1..6) { $x = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); if ($x -notmatch 'Errors were encountered') { break }; Start-Sleep 15 }; $x }
+$sc = ScanBad; $sc
 if (($g | ConvertFrom-Json).exclusions -contains 'C:\') {
   # This test machine skips its own drives. RigWingman must admit that, then find the file once the drive counts again.
   Check (($sc | ConvertFrom-Json).skipped -contains 'C:\') 'a scan of a skipped place says so'
-  Remove-MpPreference -ExclusionPath 'C:\', 'D:\'; Start-Sleep 3; $sc = RunScript 'guard.ps1' @('-Action', 'scan', '-Data', (Pack @{ kind = 'file'; path = $bad })); $sc
+  Remove-MpPreference -ExclusionPath 'C:\', 'D:\'; Start-Sleep 3; $sc = ScanBad; $sc
 }
 if (($g | ConvertFrom-Json).defender.on) { Check (@(($sc | ConvertFrom-Json).threats | Where-Object { $_.name -match 'EICAR' }).Count -ge 1) 'a scan finds the test virus' } else { 'note  the antivirus is switched off on this test machine, so the scan could not be proven' }
 
