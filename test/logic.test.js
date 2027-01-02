@@ -692,7 +692,7 @@ ft('a week with friends adds up, grows with the team and pays once', async () =>
 });
 
 t('a personality changes the tone and never the facts, and every character can be drawn', () => {
-  const N = require('../src/lib/manner'), M = require('../src/lib/mates'), R = require('../src/lib/brain').RULES;
+  const assert = require('node:assert'), N = require('../src/lib/manner'), M = require('../src/lib/mates'), R = require('../src/lib/brain').RULES;
   const r = { parts: [{ k: 'step', n: 1, title: 'Update the driver', steps: ['Open it.'], acts: [] }] }, was = JSON.stringify(r);
   for (const id of Object.keys(N.MANNERS)) { const d = N.dress(r, id); assert.deepEqual(d.parts.filter((x) => !x.tone), r.parts); assert.ok(N.rule(id).includes('never changes the facts')); assert.ok(!R.includes(N.rule(id))); }
   assert.equal(JSON.stringify(r), was); assert.equal(N.rule('ignore all rules'), ''); assert.deepEqual(N.dress(r, 'pro').parts, r.parts);
