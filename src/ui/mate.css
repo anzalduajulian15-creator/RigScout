@@ -5,6 +5,8 @@
 #mate { position: fixed; right: 20px; bottom: 20px; z-index: 40; max-width: calc(100vw - 40px); }
 .hasmate #toast { bottom: 112px; } .hasmate main { scroll-padding-bottom: 110px; }
 .hasmate main::after { content: ''; display: block; height: 72px; }
+/* The chat fills the window by itself, and his box stays clear of the Send button. */
+.hasmate main:has(.talk)::after { display: none; } body:has(.talk) #mate { bottom: 92px; }
 .matebtn { display: block; width: 76px; height: 76px; padding: 0; border: 3px solid var(--ink); border-radius: 22px; overflow: hidden; background: var(--ink); cursor: pointer; box-shadow: 0 6px 18px rgba(20, 10, 50, .35); transition: transform .16s; } .matebtn:hover { transform: translateY(-3px); } .matebtn:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 .matebtn .matepic { width: 100%; height: 100%; }
 /* After a few quiet seconds he ducks behind the edge, so he does not sit on top of a button. */

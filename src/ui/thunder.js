@@ -19,7 +19,7 @@ async function stAdd(x) {
 // The list of supported games that are on this PC, shown on the Mods page.
 function stormBlock() {
   if (!stGames) { stGames = []; call('storm').then((l) => { stGames = l; stRedraw(); }).catch(() => {}); } if (!stGames.length) return null;
-  return h('section', null, h('h2', null, 'Add mods with one press'), h('p', { cls: 'soft' }, 'These games are on your PC, and RigWingman can add their mods from Thunderstore for you.'), h('div', { cls: 'hubs2' }, stGames.map((g) => h('button', { cls: 'src2', style: `--p:var(--${paint(g.name)})`, onclick: () => stOpen(g.id) }, h('b', null, g.name), h('span', { cls: 'small' }, g.mods ? `${g.mods} mod${g.mods > 1 ? 's' : ''} in this game` : 'No mods yet')))));
+  return h('section', null, h('h2', null, 'Add mods with one press'), h('p', { cls: 'soft', style: 'margin-bottom:12px' }, 'These games are on your PC, and RigWingman can add their mods from Thunderstore for you.'), h('div', { cls: 'hubs2' }, stGames.map((g) => h('button', { cls: 'src2', style: `--p:var(--${paint(g.name)})`, onclick: () => stOpen(g.id) }, h('b', null, g.name), h('span', { cls: 'small' }, g.mods ? `${g.mods} mod${g.mods > 1 ? 's' : ''} in this game` : 'No mods yet')))));
 }
 function stormPage() {
   const back = h('button', { cls: 'btn quiet', onclick: () => { stAt = null; stGames = null; stHits = stMore = null; stEmpty(); render(); if (window.rig.tidy) window.rig.tidy(); } }, 'All games'), m = stNow; if (!m) return [head('Mods', 'Looking at your game', back)];

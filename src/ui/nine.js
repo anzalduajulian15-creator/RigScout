@@ -14,7 +14,7 @@ function fitRow(x, g) {
 }
 function setCard(c) {
   return h('div', { cls: 'up fitset', style: '--c:var(--good)' }, h('div', null, h('h3', null, c.parts.map((p) => p.name).join(' + ')), h('p', { cls: 'small soft', style: 'margin-top:4px' }, c.parts.map((p) => `${{ gpu: 'Graphics card', cpu: 'Processor', ram: 'Memory' }[p.kind]} ${money(p.usd)}`).join(', ')), h('p', { cls: 'small' + (c.short ? ' t-warn' : '') }, c.short ? `Needs a ${c.psu} W power supply, bigger than yours.` : `Works with a good ${c.psu} W power supply.`)),
-    h('div', null, h('div', { cls: 'gain' }, plus(c.gain)), h('div', { cls: 'small soft' }, `about ${c.fps} fps in demanding games`)), h('div', null, h('div', { cls: 'big2' }, money(c.usd)), h('button', { cls: 'btn quiet', onclick: () => afterCard(c) }, 'Before and after card')));
+    h('div', null, h('div', { cls: 'gain' }, plus(c.gain)), h('div', { cls: 'small soft' }, `about ${c.fps} fps in demanding games`)), h('div', null, h('div', { cls: 'fitprice' }, money(c.usd)), h('button', { cls: 'btn quiet', onclick: () => afterCard(c) }, 'Before and after card')));
 }
 function fitPage() {
   if (!fits || fits.res !== S.res) { fits = null; loadFits(); return [head('Every part that fits', 'Trying each part with your PC')]; }

@@ -978,3 +978,12 @@ t('every answer has a name of its own, and every phrase belongs to one answer', 
   const q = require('node:assert'), names = [], said = new Map(); for (const f of ['know', 'know2', 'know3', 'know4', 'know5']) for (const l of fs2.readFileSync(path2.join(__dirname, `../src/data/${f}.js`), 'utf8').split('\n')) { const m = /^(\w+) # ([^#]+) # /.exec(l); if (!m) continue; names.push(m[1]); for (const x of m[2].split(';')) { q.ok(!said.has(x.trim()), `${x} is in ${said.get(x.trim())} and ${m[1]}`); said.set(x.trim(), m[1]); } }
   q.equal(new Set(names).size, names.length, names.filter((x, i) => names.indexOf(x) !== i).join()); q.equal(names.length, Object.keys(TK.KNOW).length);
 });
+
+t('a short name means one thing, and a word for a state never changes a layout', () => {
+  // An undone change once became a green box in the corner, and games you do not own were squeezed into a narrow column. Both times two things shared a short name.
+  const q = require('node:assert'), d = path2.join(__dirname, '../src/ui'), list = (x) => fs2.readdirSync(d).filter((f) => f.endsWith(x)), js = list('.js').map((f) => fs2.readFileSync(path2.join(d, f), 'utf8')).join('\n');
+  const states = new Set([...js.matchAll(/\? ' ([a-z][a-z0-9-]*)'/g), ...js.matchAll(/: ' ([a-z][a-z0-9-]*)'\)/g)].map((m) => m[1])); q.ok(states.has('off') && states.has('away') && states.size > 15); const type = new Map();
+  for (const f of list('.css')) for (const m of fs2.readFileSync(path2.join(d, f), 'utf8').replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const s of m[1].split(',')) { if (!/^\s*\.[a-z0-9-]+\s*$/.test(s)) continue; const k = s.trim().slice(1);
+    if (/position: (absolute|fixed)|display:|grid-template/.test(m[2])) q.ok(!states.has(k), `.${k} is also a state`);
+    if (/(^|[;\s])font: /.test(m[2])) { q.ok(!type.has(k) || type.get(k) === f, `.${k} is styled in ${type.get(k)} and ${f}`); type.set(k, f); } }
+});
