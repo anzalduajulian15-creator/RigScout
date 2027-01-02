@@ -43,7 +43,7 @@ const ASK = {
 };
 // The words of a way to ask, as they are. The app suggests these itself, so they have to land.
 const ASKED = Object.fromEntries(Object.entries(ASK).flatMap(([id, l]) => l.split(';').map((q) => [slug(q), id])));
-const HOT = /\b(what|how)\b.*\b(temperature|temp|temps|hot)\b.*\b(my|the)\b.*\b(cpu|gpu|processor|graphics card|pc|laptop|computer)\b.*\b(right )?now\b|\b(what|whats|what's)( is| are)? (my|the) (current )?(cpu|gpu|processor|graphics card|pc|laptop)('s)? (temperatures?|temps?)\b/, ROOM = /\b(free|clear|make|get|need|gain)( up)?( some| more| disk| drive| storage| hard drive)* (space|room|storage)\b|\b(clean|clear)( up| out)? (my|the) (drive|disk|c drive|hard drive|ssd|storage)\b/;
+const TOOHOT = /\b(pc|laptop|computer|workstation|build|rig|system|cpu|gpu|processor|graphics card)\b.*\b(overheat\w*|(is|runs?|running|gets?|getting) (super|very|really|extremely|way|too|so|crazy)*\s?(super)?hot)\b/, HOT = /\b(what|how)\b.*\b(temperature|temp|temps|hot)\b.*\b(my|the)\b.*\b(cpu|gpu|processor|graphics card|pc|laptop|computer)\b.*\b(right )?now\b|\b(what|whats|what's)( is| are)? (my|the) (current )?(cpu|gpu|processor|graphics card|pc|laptop)('s)? (temperatures?|temps?)\b/, ROOM = /\b(free|clear|make|get|need|gain)( up)?( some| more| disk| drive| storage| hard drive)* (space|room|storage)\b|\b(clean|clear)( up| out)? (my|the) (drive|disk|c drive|hard drive|ssd|storage)\b/;
 const sentences = (t) => t.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]+["']?\s*/g) || [t];
 const phrases = () => [...Object.entries(KNOW).flatMap(([id, k]) => sentences(k.a).map((x) => x.trim()).filter((x) => x.split(' ').length > 4).map((t) => ['~?' + id, t])), ...FX.LIST.flatMap((x) => x.fixes.map((f) => ['~' + x.id, f.title])), ...Object.entries(KNOW).flatMap(([id, k]) => k.q.map((t) => ['?' + id, t])), ...Object.entries(ASK).flatMap(([id, l]) => l.split(';').map((t) => ['!' + id, t]))];
 let WORDS = null; const byWords = (ranked, text) => R.byWords(WORDS ||= R.wordsOf([...Object.entries(KNOW).map(([id, k]) => ['?' + id, k.q.join(' ') + ' ' + k.a]), ...FX.LIST.map((x) => [x.id, [x.name, x.say, ...x.fixes.map((f) => f.title)].join(' ')])]), ranked, text);
@@ -248,6 +248,8 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
       return done(chips(say(p(`${what} ${k.why}`), ...steps(k), acts(k)), near));
     }
     if (k && k.steps.length) return done(chips(say(p(`${s.kind === 'num' && k.kind === 'Device problem' ? `${k.code} means: ${low1(k.name)}.` : `${k.code}: ${low1(k.name)}.`} ${k.why || ''}`.trim()), ...steps(k), acts(k)), near));
+    // A code nobody explains, while a download from the Store or the Xbox app fails: what helps is the same every time.
+    if (k && k.said && /\b(store|xbox|game ?pass|forza|flight simulator|gaming services)\b/i.test(text) && FX.LIST.some((x) => x.id === 'store')) { const f = fix('store', null); return { ...f, hold: true, parts: [p(`In Windows' own words, ${k.code} means: ${k.said.replace(/\s+/g, ' ').trim()} With the Store and the Xbox app, this is nearly always their own saved data.`), ...f.parts] }; }
     if (k && k.said) return none(chips(say(p(`In Windows' own words, ${k.code} means: ${k.said.replace(/\s+/g, ' ').trim()}`), p('I know the name of it, but no sure fix. Check this first: restart the PC, try again, and note what you were doing when it came.')), near));
     if (s.kind === 'num' && !k) return null;
     const blue = s.kind === 'hex' && s.ctx, who = s.who || X.maker(t);
@@ -258,13 +260,15 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
   // ---- How sure is he? ----
   // An answer that only half fits the question is still shown, but he says so first and names one safe thing to check.
   async function weigh(r, text) {
-    if (!r || r.sure || r.hold || r.lost || r.ai || !r.from || r.from[0] === '!' || !r.parts) return r; const said = String(text || '').slice(0, 400), l = byWords(await S.ranked(said), said).filter(([id]) => id && id[0] !== '>'), me = l.find(([id]) => id === r.from), bad9 = down(said, r.from), word9 = r.from[0] === '?' ? 0 : .04 * Math.min(1.5, (FX.match(said, laptop()).find((x) => x.id === r.from) || { score: 0 }).score); // the fixer also knows its own words
+    if (!r || r.sure || r.hold || r.lost || r.ai || !r.from || r.from[0] === '!' || !r.parts) return r; const said = String(text || '').slice(0, 400), l = fair9(await S.ranked(said), said).filter(([id]) => id && id[0] !== '>'), me = l.find(([id]) => id === r.from), bad9 = down(said, r.from), word9 = r.from[0] === '?' ? 0 : .04 * Math.min(1.5, (FX.match(said, laptop()).find((x) => x.id === r.from) || { score: 0 }).score); // the fixer also knows its own words
    
     if (!bad9 && (!me || me[1] + word9 >= X.LINE || me[1] < l[0][1] - .05)) return r; if (!me && !bad9) return r;
     if (ELSE.test(low(said)) && !OURS.test(low(said))) return lost(low(said), [], true);
     const near = l.filter(([id, v]) => id !== r.from && v > .6 && !/^!(hi|thx|bye|joke|how)$/.test(id)).slice(0, 3).map(([id]) => name(id)).filter(Boolean), b = pc().board, broken = r.from[0] !== '?' || /\b(crash\w*|lag\w*|stutter\w*|freez\w*|won'?t|not work\w*|doesn'?t|stopped|broken|error|no (sound|picture|signal))\b/.test(low(said));
     return { ...r, doubt: true, parts: [{ ...note(bad9 ? X.DOWN : X.SAID), unsure: true }, ...r.parts, p(X.first(said, { broken, board: !laptop() && b && b.model ? `${short(b.maker).split(/[ ,]/)[0]} ${b.model}` : null }))], chips: [...new Set([...(r.chips || []).filter((c) => /fixed|broken/i.test(c)), ...near, ...(r.chips || [])])].slice(0, 4) };
   }
+  // Advice about lids, chargers and batteries has no place on a desktop, unless the person asks about one.
+  const LAPW = /\b(laptop|notebook|lid|charger|charging|battery|touchpad|trackpad|power (brick|adapter))\b/i, LAPO = new Set(Object.entries(KNOW).filter(([, k]) => k.q.every((x) => LAPW.test(x))).map(([id]) => '?' + id)), fair9 = (l, text) => byWords(laptop() || LAPW.test(text) ? l : l.filter(([id]) => !LAPO.has(id)), text);
   const sure = (r) => ({ ...r, sure: true }), grave = (r) => ({ ...sure(r), care: true }); // care: something serious, so he does not smile
   const reply = async (text) => weigh(await find(text), text);
   async function find(text) {
@@ -282,10 +286,10 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
     if (now.last && (e.watts || /\b(power supply|psu)\b/.test(t)) && (now.gpu || e.gpu.length) && !/\b(off|dead|smell|burn|click|noise|open|repair|cable)/.test(t)) return DO.fit(e);
     const ask9 = ASKED[slug(t)]; if (ask9 && DO[ask9]) return sure(DO[ask9](e)); if (HOT.test(t) && !/\b(room|summer|safe|normal|too hot for|max\w*|should|good|bad|high)\b/.test(t)) return DO.temp(e); if (ROOM.test(t) && !e.game && !/\b(phone|android|iphone|cloud|onedrive|google|icloud|gmail|discord|ps[45]|playstation|xbox|switch|steam ?deck|memory|ram|vram|desk|case)\b/.test(t)) return DO.space(e);
     if (vague(t) && !now.last) return sure(chips(say(p('I can help with that. What is going on? Tell me what you see or hear, and when it happens.')), 'My PC is slow', 'A game crashes or closes', 'No internet or no Wi-Fi', 'Is anything wrong with my PC?'));
-    const exact = FX.LIST.find((x) => slug(x.name) === slug(t) || (x.id === 'hot' && /^my (pc|laptop|computer) is overheating$/.test(slug(t)))); if (exact) return sure(fix(exact.id, null)); const kq = Object.keys(KNOW).find((k) => KNOW[k].q.some((x) => slug(x) === slug(t))); if (kq) return sure(know(kq)); const code = special(text, t); if (code) return code;
+    const exact = FX.LIST.find((x) => slug(x.name) === slug(t) || (x.id === 'hot' && TOOHOT.test(slug(t)) && t.split(' ').length < 12 && !/\b(charger|controller|phone|mouse|router|room|normal|summer|outside|ssd|drive)\b/.test(t))); if (exact) return sure(fix(exact.id, null)); const kq = Object.keys(KNOW).find((k) => KNOW[k].q.some((x) => slug(x) === slug(t))); if (kq) return sure(know(kq)); const code = special(text, t); if (code) return code;
     if (!has && !e.game && !e.usd && odd(t)) return lost(t, [], false);
     if (!e.game && !has && !bad0(t)) { const u = /\b(?:can|will|does|would|could) (?:\w+ ){0,3}(?:run|play|handle) ([^?.!,]{2,40})/.exec(t); if (u && odd(u[1])) return DO.run(e); }
-    const ranked = byWords(await S.ranked(text), text), mine = ranked.filter(([id]) => id[0] !== '>'), top = mine[0] || ['', 0], best = (c) => (mine.find(([id]) => id[0] === c) || ['', 0]), probs = S.choose(ranked, text, true), pv = probs.length ? (mine.find(([id]) => id === probs[0].id) || [0, 0])[1] : 0;
+    const ranked = fair9(await S.ranked(text), text), mine = ranked.filter(([id]) => id[0] !== '>'), top = mine[0] || ['', 0], best = (c) => (mine.find(([id]) => id[0] === c) || ['', 0]), probs = S.choose(ranked, text, true), pv = probs.length ? (mine.find(([id]) => id === probs[0].id) || [0, 0])[1] : 0;
     const bad = /\b(crash\w*|lag\w*|stutter\w*|freez\w*|frozen|black screen|won'?t (start|launch|open|run|load)|not (starting|launching|working|opening)|doesn'?t (start|launch|open|work)|closes|kicks me|low fps|drops?|broken|error|no sound)\b/.test(t);
     // Two parts side by side, or one part and a question about it.
     if (!bad && (e.gpu.length > 1 || e.cpu.length > 1)) { if (/\b(from|my|replace|instead of|upgrade)\b/.test(t) && pc().gpu && pc().gpu.match && e.gpu.length === 2 && e.gpu.some((g) => g.key === pc().gpu.match.key)) return DO.gain({ ...e, gpu: e.gpu.filter((g) => g.key !== pc().gpu.match.key) }); return DO.vs(e); }
@@ -337,7 +341,7 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
   // With the full brain on, every answer that is not certain is checked by it first, and it writes one of its own if none fits.
   let past = [];
   async function deep(text, ask, bit, halt) {
-    const was = { ...now }, ready = await find(text), told = (a) => { past = [...past, [String(text).slice(0, 200), B.clip(a, 260)]].slice(-2); }; const ranked = byWords(await S.ranked(String(text).slice(0, 400)), text).filter(([id]) => id[0] !== '>'), [a1, a2] = ranked;
+    const was = { ...now }, ready = await find(text), told = (a) => { past = [...past, [String(text).slice(0, 200), B.clip(a, 260)]].slice(-2); }; const ranked = fair9(await S.ranked(String(text).slice(0, 400)), text).filter(([id]) => id[0] !== '>'), [a1, a2] = ranked;
     if (now.id && a1[0] === '?' + now.id && a1[1] >= .86 && a1[1] - a2[1] >= .07) ready.sure = true; // as good as word for word
     if (ready.sure || ready.hold) { told(B.plain(ready)); return ready; }
     const r = await B.think({ text, ready, about: now.id ? KNOW[now.id].q[0] : now.fix ? now.fix.name : null, ranked, pc: elsewhere(text) ? 'Not important here. The question is about other hardware or another device.' : B.facts(pc(), live(), short), before: past.map(([a, b]) => `They asked: ${a}\nYou said: ${b}`).join('\n'), ask, bit, halt, math: now.did && !/^(hi|thx|bye|joke|how|play)$/.test(now.did) });
@@ -347,7 +351,7 @@ module.exports = function makeTalk({ pc, games = () => [], live = () => null, ow
   }
   // Looked up online for one question, after a press. With the brain it writes the answer and names its pages. Without it the pages speak for themselves.
   async function look(text, find, ask, bit, halt) {
-    const q = String(text || '').slice(0, 400), ranked = ask ? byWords(await S.ranked(q), q).filter(([id]) => id[0] !== '>') : [], r = await B.look({ text: q, find, ask, bit, halt, ranked, near: S.near }), pages = r.list.map((x, i) => ({ n: x.n || i + 1, title: x.title, from: x.from, url: x.url, text: r.text ? null : x.text.slice(0, 420) }));
+    const q = String(text || '').slice(0, 400), ranked = ask ? fair9(await S.ranked(q), q).filter(([id]) => id[0] !== '>') : [], r = await B.look({ text: q, find, ask, bit, halt, ranked, near: S.near }), pages = r.list.map((x, i) => ({ n: x.n || i + 1, title: x.title, from: x.from, url: x.url, text: r.text ? null : x.text.slice(0, 420) }));
     if (!pages.length) return { ...say(p('I looked at Microsoft and Wikipedia, and nothing there answers exactly this. What I told you before is still my best answer.')), looked: r.q, web: q }; if (r.text) past = [...past, [q.slice(0, 200), B.clip(r.text, 260)]].slice(-2);
     return { ...say(...(r.text ? r.text.split(/\n+/).filter(Boolean).map(p) : [p('Here is what I found.')]), { k: 'pages', pages }), looked: r.q, ai: !!r.text, q, web: q };
   }
